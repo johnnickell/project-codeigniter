@@ -68,29 +68,19 @@ effect; unknown/shared/durable/excluded or denied inspection holds without force
 suppressed cleanup errors. Resume only missing authorized effects and verify absence/preservation with finite
 recovery actions. Human merge stays separate; preserve open-PR remote heads.
 
-## Native Pi and retained workspace
+## Native Pi workflow selection
 
-Select `/skill:<name>` interactively in native Pi after confirming availability; carry the chosen TASK/checkout
-using the selected skill's documented arguments. The operator/trusted launcher selects workflow authority; a model
-or RPC prompt cannot promote itself. Inspect `/file-screening` (or the available `file_screening_status` tool):
-`workflow.skill/effect/taskId/checkout/mode` identify selection; `phase` alone does not (`build` uses `qa` phase).
-Jev is optional; native tools require neither enrollment nor a provider request. Roles and discovery are not
-OS isolation. Keep configured model identity separate from any actually reported execution identity.
+Select the installed `/skill:<name>` in native Pi with the intended TASK and checkout.
+Check `fight_workflow_status` or `/fight-workflow` for the selected skill, effect, TASK, mode and bound checkout.
+Build requires the same TASK in default mode. When the checkout is unbound, pass the chosen registered checkout.
+Build and Sync both report phase `qa`. The skill and effect identify the coordinator.
+For a selected Build TASK, use the installed provider’s `fight_build_stage` for each fresh role, including
+repairs and cleanup-only Land. If it is unavailable, report the missing capability and hold that stage.
+For an explicit Sync, follow the provider’s Sync skill for accepted-work integration.
 
-The retained `fight-terminal` RPC client refuses **every** `/skill:...` and `/file-screening` input locally,
-even if discovered. For an existing persistent session: exit it with Ctrl+Q, open `pi --session PATH` in the same
-checkout using its displayed exact session path, select the intended workflow in native Pi and verify
-`/file-screening`, exit native Pi, then `fight-terminal --session PATH`. Do not fork/clone, copy launcher flags or
-relaunch children. Resume alone does not select authority; an in-memory session cannot resume. If the command is
-not installed, name that operator prerequisite rather than installing it. Retain session, ownership and accounting
-state. Follow the actual installed provider's `harness/pi/WORKSPACE.md` and `README.md` resolved from its resources
-for supported options/recovery; do not infer full native parity from RPC command discovery.
-
-Optional native Herdr `/fight-workspace` companions need actual supported context/APIs and ownership proof.
-The provider currently describes a child-observation candidate and a placeholder log companion, not implemented
-native Docker-log observation. Retained RPC child/log readers have separate admission/source-binding contracts.
-Do not claim this checkout's children, logs, visual behavior or native-selection/resume were observed unless
-actually probed safely. Missing observation leaves ordinary Pi usable; no automatic RPC fallback or runtime startup.
+On resume, verify the original selection and reconcile the existing attempt before launching another child.
+Consult the installed provider’s `harness/pi/WORKSPACE.md` for optional observation and recovery.
+Record configured model identity separately from observed execution. Native tools retain the operator’s OS permissions.
 
 `/var/terminal/` and `/var/herdr-workspace/` are ignored operator/runtime state; unrelated application `var/` is
 not blanket-ignored. Preserve existing files and inspect ignores/status/staged paths before committing.
