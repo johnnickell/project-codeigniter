@@ -3,4 +3,4 @@ set -eu
 
 cd "$(dirname "$0")/.."
 
-exec ./bin/exec env XDEBUG_MODE=off php vendor/bin/phpunit --no-coverage "$@"
+exec php scripts/checkout-runtime.php phpunit "$@"

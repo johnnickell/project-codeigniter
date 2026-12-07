@@ -64,7 +64,7 @@ Package-upgrade decomposition is complete through TASK-00014. Enforcement decomp
 TASK-00015/00016/00017, with the [provider-check inventory](../tickets/00009-TICKET.md#existing-and-planned-provider-check-inventory)
 assigning applicable check outcomes, justified N/A and deferred upstream advisors. Planning approval is not
 execution authority; unavailable planned advisors are not claimed as delivered.
-The [adoption EPIC](../epics/00002-EPIC.md) remains `needs-info`, even when its investigation artifacts complete.
+See the [adoption EPIC](../epics/00002-EPIC.md) for the limits of the completed scopes.
 
 Planning migration is locally complete in [TASK-00008](00008-TASK.md); independent review remains pending.
 Neither the completed retirement nor planning migration means packages or all standards are adopted.
@@ -84,7 +84,6 @@ acceptance; no Wayfinder decision or external prerequisite was closed here.
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| 3 | [TASK-00017](00017-TASK.md) | Enforce a complete once-only read-only build locally and in CI | [TICKET-00009 — Enforce the CodeIgniter-adapted Agent OS engineering contract](../tickets/00009-TICKET.md) | ready-for-agent | — | — |
 | 4 | [TASK-00019](00019-TASK.md) | Activate the first administrator and sign in | [TICKET-00011 — Sign in, recover an account, and manage your sessions](../tickets/00011-TICKET.md) | ready-for-agent | — | — |
 | — | [TASK-00028](00028-TASK.md) | Qualify PostgreSQL for the starter's database integration tests | — (standalone chore) | ready-for-agent | — | — |
 
@@ -131,6 +130,7 @@ acceptance; no Wayfinder decision or external prerequisite was closed here.
 | 2 | [TASK-00010](00010-TASK.md) | Define the CodeIgniter engineering alignment contract | [TICKET-00007 — Specify the CodeIgniter-adapted engineering contract](../tickets/00007-TICKET.md) | done | — | [PR #15](https://github.com/johnnickell/project-codeigniter/pull/15) |
 | 2 | [TASK-00016](00016-TASK.md) | Collect meaningful coverage in one complete test run | [TICKET-00009 — Enforce the CodeIgniter-adapted Agent OS engineering contract](../tickets/00009-TICKET.md) | done | — | [PR #37](https://github.com/johnnickell/project-codeigniter/pull/37) |
 | 3 | [TASK-00013](00013-TASK.md) | Integrate CodeIgniter's shared Pi workflow binding | [TICKET-00010 — Integrate the shared Pi skills and next-work conventions](../tickets/00010-TICKET.md) | done | — | [PR #16](https://github.com/johnnickell/project-codeigniter/pull/16) |
+| 3 | [TASK-00017](00017-TASK.md) | Enforce a complete once-only read-only build locally and in CI | [TICKET-00009 — Enforce the CodeIgniter-adapted Agent OS engineering contract](../tickets/00009-TICKET.md) | done | — | [PR #39](https://github.com/johnnickell/project-codeigniter/pull/39) |
 | — | [TASK-00001](00001-TASK.md) | Establish the Governed CodeIgniter Starter Foundation | [TICKET-00001 — CodeIgniter Starter Product and Walking-Slice Acceptance](../tickets/00001-TICKET.md) | done | — | — |
 | — | [TASK-00002](00002-TASK.md) | Adopt the historical Fight Common 1.2 candidate | [TICKET-00002 — Fight Common Version Adoption and Support Evidence](../tickets/00002-TICKET.md) | done | — | — |
 | — | [TASK-00004](00004-TASK.md) | Establish the Complete CodeIgniter Platform Profile | [TICKET-00002 — Fight Common Version Adoption and Support Evidence](../tickets/00002-TICKET.md) | done | — | — |

@@ -1,8 +1,10 @@
 # Local Docker, worktrees and build evidence
 
-Use these commands when preparing, validating or retiring this repository. Python 3, Git, Docker with native
-Compose v2 `!override` support, and the target's normal dependency access are prerequisites. Worktrunk is needed
-only for guarded source removal and must support `remove --foreground --format=json --yes`.
+Use host PHP CLI 8.4 or newer, Git and Docker with Compose v2 for verification. `./bin/build` also requires
+host PCNTL for interruption handling. Image and Composer downloads belong to explicit setup. Python 3 remains
+necessary for the full web/ingress lifecycle, archive command and guarded source retirement, not the gate or
+its setup. The full web lifecycle also requires native Compose `!override` support. Worktrunk is needed only
+for guarded source removal and must support `remove --foreground --format=json --yes`.
 
 ## Select the checkout
 
@@ -25,22 +27,69 @@ renaming its resources. Worktree ports bind dynamically on loopback; inspect the
 ingress enrollment, custom DNS, certificate enrollment, database migrations or imported main data is implicit.
 Already-enrolled local projects maintain their host binding and HTTPS preview during startup as described below.
 
-From the selected isolated checkout prepare dependencies/runtime with:
+## Prepare the verification app
+
+From the selected isolated checkout, prepare the app and dependencies for the gate:
 
 ```sh
-./bin/up --worktree "$PWD"
+./bin/up --verification --worktree "$PWD"
 ./bin/composer install --no-interaction --prefer-dist --no-progress
 ./bin/build
 ./bin/build --force                           # Deliberate fresh application gate
 ./bin/exec php --version
-./bin/runtime inspect
+./bin/down --verification --worktree "$PWD"    # When no longer needed
 ```
 
-`bin/up --worktree PATH --build-only` builds images without starting the stack. This repository's tooling
-service is `app`. Composer/quality commands retain the local project's dependency and coverage policy.
-Main and worktrees have separate images, networks, source mounts and generated output. Explicit image preparation installs Xdebug 3.5.0;
-features are off except for the canonical PHPUnit coverage invocation. The native Git common
-directory is mounted read-only so linked-worktree locators function without a metadata copy.
+From main, omit `--worktree "$PWD"`. `--verification` runs only the `app` service on its private network, with
+no published port or ingress setup. It uses the same checkout project, image tag and source mount as the full
+web stack. If that stack is already prepared, use its `app` rather than starting another runtime; stop it with
+its existing lifecycle. `--verification` refuses to take over a web stack or shared resources. Its cleanup
+checks exact project and checkout labels, removes its app and private network, and leaves the local image tag
+and shared builder cache for later preparation. The hosted job runs this same setup and cleanup on its own
+runner, with cleanup set to run even on failure. Hosted results are separate from local logs.
+
+Main and worktrees have separate images, networks, source mounts and generated output. Explicit image
+preparation installs Xdebug 3.5.0; features are off except for canonical PHPUnit coverage. The native Git
+common directory is mounted read-only so linked-worktree locators work without a metadata copy.
+
+## Rebuild a rejected app
+
+If build preflight reports missing Composer or the wrong Xdebug version, replace the app from the checkout
+that ran `./bin/build`. Rebuilding alone can leave the same container running if the image and configuration
+are unchanged. Wait for builds and focused tests to finish, and keep the runtime mode you originally started.
+If unsure, list the selected checkout's containers and show their verification label:
+
+```sh
+./bin/runtime docker ps -a --format '{{.Names}} {{.Label "io.fight.verification-runtime"}}'
+```
+
+The verification app shows `1`; the full web app has no verification label. If you cannot confirm ownership
+or mode, stop rather than switch modes or rebuild another checkout.
+
+**Verification app only:** Remove the verification container and its private network, then rebuild and start
+it again. This keeps the checkout, installed dependencies and local image tag. From a linked checkout:
+
+```sh
+./bin/down --verification --worktree "$PWD" && ./bin/up --verification --worktree "$PWD"
+```
+
+From canonical main, omit `--worktree "$PWD"` from both commands. Never run unqualified `./bin/up` or
+`./bin/down` from a linked checkout: they target main.
+
+**Full web stack:** Do not bring the stack down. From the root of either checkout, `./bin/runtime docker
+compose` selects that checkout's project. Rebuild and forcibly replace only `app`, then reload the running
+Nginx service so it resolves the replacement app's address:
+
+```sh
+BUILDX_NO_DEFAULT_ATTESTATIONS=1 ./bin/runtime docker compose build --pull app &&
+    ./bin/runtime docker compose up --detach --no-build --no-deps --force-recreate --wait --wait-timeout 120 app &&
+    ./bin/runtime docker compose exec -T web nginx -s reload
+```
+
+Expect a brief interruption. The replacement discards the old app container's writable layer, not the checkout
+or mounted volumes. Preserve any needed files stored only in that layer before running the commands.
+Rerun `./bin/build` only after recovery succeeds. To deliberately switch modes for browser use, follow
+[the full web setup](#local-qa-and-shared-https).
 
 ## Two caches with different lifetimes
 
@@ -50,23 +99,47 @@ removes only reserved task image tags, project containers, private networks and 
 Main down preserves named data volumes. Unknown resource labels and foreign consumers, including stopped
 containers, hold the affected teardown instead of being treated as disposable.
 
-A normal `bin/build` first runs offline planning validation freshly. The checkout-local `var/build.json` points
-to the original successful full-gate receipt and log under ignored `.runs/build/`. Reuse requires identical
-source, installed dependencies/lockfile, governing instructions and generated artifacts (including
-`var/reports/coverage/`), plus unchanged
-original evidence. Database contents/schema/identity, containers, runtime tools and inherited environment
-values are not fingerprinted or queried for cache reuse. Ordinary planning record Markdown is
-excluded from application inputs; planning conventions, agent instructions, ADRs, templates and executable
-planning inputs remain covered. Symlink targets and bytes/modes are covered. Missing, changed or unreadable
-evidence cannot qualify a hit. Concurrent builds refuse the same checkout's lock.
+## The once-only build
 
-A cache hit skips build preparation, including dependency installation/update and image builds.
-On a miss, configured preparation runs first and its resulting dependency contents become the gate inputs.
-A miss executes the entire existing gate and reports its reason and original exit. `--force` invalidates the
-pointer before fresh execution; failures never publish a success. Changing Pi roles or recreating runtime
-services does not invalidate an otherwise qualifying receipt. Old cache formats require one fresh build.
-Report fresh planning separately from the named original application receipt; a cache hit does not provide
-independent Review/QA acceptance or permit publication/merge by itself.
+`./bin/build` checks a prepared checkout. Neither a hit nor a miss installs or updates dependencies, audits,
+builds images, starts services, exports configuration or fixes source. Composer network access is disabled.
+The host takes a Git/source snapshot, runs read-only PHP planning once, then verifies the registered Compose
+project, exactly one running `app` container, the `/app` bind and a checkout marker read inside that container.
+The app checks the prepared Composer, Xdebug and vendor tools before any reuse. Every fresh run then checks:
+
+1. Composer manifest/lock, installed platform, runtime policy and repository governance.
+2. PHP syntax/strict types/namespaces, Fight Common PHPCS, PHPStan, both Deptrac checks and Rector dry-run.
+3. One complete PHPUnit run with line coverage and JUnit output, followed by suite attribution/report generation.
+4. Safe production profile with test-only values, then public-package boundaries. If everything passes, the
+   gate moves coverage reports into `var/reports/coverage/` and verifies the expected artifacts.
+
+The gate stops on the first failing check and propagates its exit. Later checks did not run. The host compares
+starting and final tracked/unignored bytes, path types, modes, Git HEAD/index and status on both success and
+failure. A dirty starting tree is allowed; a change that leaves it dirty in the same way still fails if the bytes
+or mode differ. The gate does not restore anyone's work. This is a before/after check, not a live monitor; it
+cannot detect edits restored before the final observation. Unsupported or unreadable snapshots fail closed.
+
+Each admitted run prints its private `.runs/build/<run>/build.log` path, with ordered commands, durations,
+exits and warnings, and writes a `result.json` after final verification. Old coverage can remain after a failed
+attempt; use the current run outcome, not the report directory alone. The original success pointer is
+`var/build.json`. Reuse requires matching app container/image/start, source, governing instructions, installed
+`vendor/`, local `.env` bytes and mode if present, expected output artifacts, and unchanged original log and
+result. A symlinked `.env`, a symlink in tracked or unignored source, or a tracked path beneath a symlink makes
+application evidence ineligible for reuse. The host does not follow these links: an absolute link may resolve
+differently inside `/app`, and a relative link may point outside the files being checked. The gate runs the app
+checks freshly and does not save reusable evidence for redirected inputs. It does not prove arbitrary
+container-internal changes or external service state. Ordinary planning record contents are excluded only from
+application reuse; they are still snapshotted and checked freshly. Old formats, missing evidence and changed
+inputs miss. Do not rerun the full suite because only the worker role changed.
+`--force` invalidates prior reuse and deliberately runs the application gate fresh.
+
+Canonical builds, `./bin/phpunit` and verification runtime lifecycle share a checkout lock. The app also locks
+test/report work in case the Docker CLI disconnects before its child exits. Wait for the owner; never delete
+retained lock files to unblock a run. Do not change source, vendor or runtime or run raw tool commands that write
+shared output underneath a running gate. On interruption, wait for native processes to exit; then inspect the
+printed log and final result. A missing result or an interrupted attempt is not success. A hard kill may leave
+private `var/cache/coverage.*` staging and no final snapshot; preserve the log, confirm the writer is gone and
+run the gate again. No source cleanup or force reset is needed.
 
 Ignored `var/worktrees/<project>/` in canonical main contains generated Compose configuration and a locator,
 not a second resource inventory or a worker/PID admission ledger. Application boot never depends on `.runs/`.
@@ -116,10 +189,20 @@ application or QA environments use the Docker-first path above.
 
 ## Local QA and shared HTTPS
 
-Prepare dependencies and start the exact isolated checkout using the commands above. For a browser smoke
-check, use the loopback URL reported by `./bin/runtime docker compose ps`. To preview the same running
-checkout through shared HTTPS, run from that checkout with an absolute path to a Fight Agent OS supplier
-checkout that supports framework previews.
+Browser and HTTPS checks need the full web stack. The verification app has no published HTTP port. From
+inside the selected linked checkout, wait for any build or focused test to finish. If you started the
+verification app, stop it first with `./bin/down --verification --worktree "$PWD"`. Continue only after it
+succeeds: the two modes use the same Compose project and private network. Do not use full-stack teardown for
+this switch; verification teardown keeps dependencies and the image tag.
+
+Start the full stack with `./bin/up --worktree "$PWD"` (without `--verification`), and prepare dependencies
+with `./bin/composer install --no-interaction --prefer-dist --no-progress` if not already prepared. For main,
+run from the canonical checkout and omit `--worktree "$PWD"` in both lifecycle commands. `--build-only`
+prepares images without starting HTTP services and is not browser setup.
+
+For a browser smoke check, use the loopback URL reported by `./bin/runtime docker compose ps`. To preview the
+same running checkout through shared HTTPS, run from that checkout with an absolute path to a Fight Agent OS
+supplier checkout that supports framework previews.
 
 ```sh
 ./bin/ingress certificate --certificate-action setup --supplier "$supplier"
@@ -132,14 +215,15 @@ For multiple frameworks, render all consumers together using the supplier's docu
 Inspect, install, syntax-check and reload the owned Herd include explicitly. See
 `docs/engineering/RESOURCE_LIFECYCLE.md` in Fight Agent OS for details.
 
-The framework owns its HTTP service and readiness. Stop this checkout and its gateway together using
-`./bin/down --worktree "$PWD"`. Remove its preview leaf explicitly with
+The framework owns its HTTP service and readiness. Stop the linked web stack and its gateway together using
+`./bin/down --worktree "$PWD"` (or `./bin/down` from main). Remove its preview leaf explicitly with
 `./bin/ingress certificate --certificate-action remove --supplier "$supplier"` after teardown.
 
 ## Maintainer ownership
 
-`etc/local-tooling.json` binds local runtime setup, the gate and artifact paths. Update it whenever
-those contracts change. `scripts/local_tooling` owns this checkout's adapters. Guarded native removal modules
+`etc/local-tooling.json` binds the project name, runtime resource names and reusable output paths.
+`scripts/Tooling/` owns host verification and the app-only lifecycle; `scripts/local_tooling/` retains the full
+web, ingress and guarded retirement adapters. Guarded native removal modules
 (`resources.py`, `source.py`, `publication.py`, `worktrunk.py`) were adopted verbatim from Fight Agent OS
 `scripts/resource_lifecycle` at `cbdf91562b2a5a8afb1c67cb83f24891f52015c5` (2026-11-02). Runtime selection and
 build evidence are local adaptations, not copied provider application services. Changes require explicit

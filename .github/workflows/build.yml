@@ -6,17 +6,26 @@ on:
   pull_request:
     branches: [develop, main, 'release/**']
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Prepare runtime
-        run: ./bin/up
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          coverage: none
+      - name: Prepare verification app
+        run: ./bin/up --verification
       - name: Install locked dependencies
         run: ./bin/composer install --no-interaction --prefer-dist --no-progress
       - name: Canonical gate
         run: ./bin/build
       - name: Stop runtime
         if: always()
-        run: ./bin/down
+        run: ./bin/down --verification

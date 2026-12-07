@@ -6,19 +6,21 @@ tracked pending-merge queue or recurring post-merge planning chore. Historical e
 
 Public CodeIgniter 4 application composition for Fight Common and Fight AccessControl. It consumes those libraries only through their public Composer packages; CodeIgniter owns service discovery, configuration, HTTP, console, and presentation composition.
 
-Prepare the runtime and locked dependencies explicitly:
+Prepare the verification app and locked dependencies explicitly. Use host PHP 8.4+ with PCNTL, Git and Docker
+Compose. In a linked checkout, add `--worktree "$PWD"` to the lifecycle commands.
 
 ```sh
-./bin/up
+./bin/up --verification
 ./bin/composer install --no-interaction --prefer-dist --no-progress
 ./bin/build
 ```
 
-Open <http://localhost:18085/> for the hello-world runtime. `./bin/build` checks the already-running runtime;
-it does not build images, install/update dependencies, or certify lowest/latest dependency lanes. GitHub Actions
-performs the same preparation and delegates verification to that exact command for pushes and pull requests
-targeting `develop`, `main`, and `release/**`. Image preparation installs Xdebug 3.5.0 with its features off;
-the gate enables line coverage only for PHPUnit.
+This starts no HTTP listener. For the hello-world site, use the regular `./bin/up` web stack and open
+<http://localhost:18085/> in main; an already prepared web stack's `app` can run the same gate. Stop the
+verification-only app with `./bin/down --verification` before switching stacks. The gate does not prepare or
+repair the checkout. GitHub Actions uses the same setup and gate for pushes and pull requests targeting
+`develop`, `main`, and `release/**`, then always attempts its own app/network cleanup. Local results do not
+prove hosted execution.
 
 ## Stable package baseline
 
@@ -103,8 +105,8 @@ PHP contributors: read [maintained PHP standards](planning/agents/php-standards.
 scan paths, focused commands, plugin/discovery policy and exact native exceptions. Install the committed dev lock
 explicitly; a production-only installation cannot run the quality gate. The gate never runs `phpcbf` or applies
 Rector changes. It retains exactly one complete PHPUnit invocation; do not prepend focused test runs as phases.
-See the [test guide](tests/README.md#coverage-and-limits) for coverage results and limits. Stronger build
-orchestration remains TASK-00017's outcome.
+See the [test guide](tests/README.md#coverage-and-limits) for coverage limits and the
+[build guide](docs/engineering/LOCAL_TOOLING.md#the-once-only-build) for phase order, evidence and recovery.
 
 Dependency upgrades and compatibility exploration are explicit maintenance operations, not pre-submit tests.
 Framework-support receipts and their certification machinery were retired by
@@ -121,16 +123,16 @@ Adoption of shared engineering, delivery and Pi/skill conventions is approved by
 CodeIgniter adaptations. Upgrading both Fight packages to their **latest mutually compatible stable releases**
 is the destination; exact releases must be qualified before implementation. TASK-00014 implements the accepted
 stable pair and security refresh with local consumer verification; candidate A has independent Review acceptance
-and applicable non-visual QA PASS, while [PR #17](https://github.com/johnnickell/project-codeigniter/pull/17) is open against `develop` for human review/merge after Land's final remote-head verification. Hosted checks are optional and unrun. Engineering enforcement is **not complete**:
+and applicable non-visual QA PASS, while [PR #17](https://github.com/johnnickell/project-codeigniter/pull/17) is open against `develop` for human review/merge after Land's final remote-head verification. Hosted checks were optional and unrun at that checkpoint. The scoped engineering work is complete:
 [TASK-00015](planning/tasks/00015-TASK.md)'s candidate A has independent Review acceptance and applicable
 non-visual QA PASS; at the administrative-closeout checkpoint, publication and final remote-head verification
-remain pending in its [durable Land receipt](.runs/tasks/TASK-00015/runs/2026-10-25-land-20261025T105102-0500/receipt.md). [TASK-00016](planning/tasks/00016-TASK.md#completion-notes) delivers single-run coverage; stronger orchestration remains with TASK-00017. The [shared Pi binding](planning/agents/shared-workflows.md) supplies target
+remain pending in its [durable Land receipt](.runs/tasks/TASK-00015/runs/2026-10-25-land-20261025T105102-0500/receipt.md). [TASK-00016](planning/tasks/00016-TASK.md#completion-notes) delivers single-run coverage; [TASK-00017](planning/tasks/00017-TASK.md) delivers the complete read-only gate. The [shared Pi binding](planning/agents/shared-workflows.md) supplies target
 substitutions, native selection/retained RPC boundaries and runtime-file hygiene;
 [TASK-00013](planning/tasks/00013-TASK.md#current-delivery-status) records accepted local delivery evidence;
 [PR #16](https://github.com/johnnickell/project-codeigniter/pull/16) awaits human review/merge. Native capability
 qualification remains limited as recorded there.
 The [current planning handoffs](planning/ROADMAP.md#current-decomposition-handoffs)
-separate completed package implementation from unfinished engineering decisions. Planning migration and
+separate the completed implementation scopes from broader adoption and runtime qualification. Planning migration and
 certification removal alone were not package adoption.
 
 This repository is MIT-licensed source, not a release or package-distribution claim. Do not add copied shared source, credentials, production data, login, persistence, browser journeys, tags, Packagist publication, template enablement, or create-project distribution without a separately approved local TASK.

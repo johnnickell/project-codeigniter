@@ -1,4 +1,8 @@
 #!/usr/bin/env sh
 set -eu
 cd "$(dirname "$0")/.."
+if [ "${1:-}" = --verification ]; then
+    shift
+    exec php scripts/checkout-runtime.php down "$@"
+fi
 exec ./bin/runtime down "$@"
