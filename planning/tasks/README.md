@@ -23,4 +23,5 @@ Legacy TASK-00005 is reserved; see [MIGRATION.md](../MIGRATION.md). [Archived TA
 | [TASK-00015](00015-TASK.md) | Enforce native PHP coding and architecture standards | done | [TICKET-00009](../tickets/00009-TICKET.md) |
 | [TASK-00016](00016-TASK.md) | Collect meaningful coverage in one complete test run | ready-for-agent | [TICKET-00009](../tickets/00009-TICKET.md) |
 | [TASK-00017](00017-TASK.md) | Enforce a complete once-only read-only build locally and in CI | ready-for-agent | [TICKET-00009](../tickets/00009-TICKET.md) |
+| [TASK-00018](00018-TASK.md) | Separate CodeIgniter local tooling from deployable service configuration | needs-triage | — |
 <!-- /planning:records -->
