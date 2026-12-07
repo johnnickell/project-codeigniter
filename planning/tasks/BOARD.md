@@ -108,7 +108,7 @@ acceptance; no Wayfinder decision or external prerequisite was closed here.
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| None | — | — | — | — | — | — |
+| — | [TASK-00018](00018-TASK.md) | Separate CodeIgniter local tooling from deployable service configuration | — (standalone chore) | needs-triage | — | — |
 
 ## Recently Closed
 
