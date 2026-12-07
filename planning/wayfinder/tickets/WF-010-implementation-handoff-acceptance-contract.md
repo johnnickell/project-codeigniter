@@ -23,8 +23,8 @@ verifiable CodeIgniter reference starter rather than a collection of unproved co
   vulnerability gates, including honest handling of warnings, skips, and unavailable infrastructure.
 - Define clean-clone setup, deterministic Compose boot, migrations, administrator bootstrap, worker/task/hub
   health, build, teardown, intended persistence, and human UAT evidence. Follow
-  [WF-002's runtime scope](WF-002-codeigniter-local-development-runtime-contract.md): special worktree
-  runtimes and their isolation evidence are deferred to a future upgrade, not required for this handoff.
+  [WF-002's runtime scope](WF-002-codeigniter-local-development-runtime-contract.md), including evidence
+  for opt-in worktree isolation and local browser access to the Mailpit inbox.
 - Define complete documentation for environment variables, URLs, credentials/bootstrap, API/OpenAPI, workers,
   schedules, failures, Mercure subscriptions, SPA development, troubleshooting, and safe cleanup.
 - Define security acceptance for tokens, cookies, origin/CSRF, principals, authorization, enumeration,
