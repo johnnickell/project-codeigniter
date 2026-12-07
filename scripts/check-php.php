@@ -65,7 +65,8 @@ foreach ($paths as $path) {
             'tests/feature/'     => 'Tests\\Feature\\',
             'tests/integration/' => 'Tests\\Integration\\',
             'tests/unit/'        => 'Tests\\Unit\\',
-            'scripts/Quality/'   => 'Quality\\'
+            'scripts/Quality/'   => 'Quality\\',
+            'scripts/Tooling/'   => 'Tooling\\'
         ];
         $matched = false;
         foreach ($prefixes as $directory => $namespace) {

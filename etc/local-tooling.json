@@ -1,8 +1,5 @@
 {
   "project": "project-codeigniter",
-  "gate": [
-    "./bin/.build-full"
-  ],
   "outputs": [
     "var/reports",
     "writable/cache",

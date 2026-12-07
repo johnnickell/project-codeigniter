@@ -72,7 +72,7 @@ HTTP/authentication/authorization journeys remain with the open Wayfinder owners
 |---|---|---|
 | [TASK-00015](../tasks/00015-TASK.md) | Enforce native PHP coding and architecture standards | done |
 | [TASK-00016](../tasks/00016-TASK.md) | Collect meaningful coverage in one complete test run | done |
-| [TASK-00017](../tasks/00017-TASK.md) | Enforce a complete once-only read-only build locally and in CI | ready-for-agent |
+| [TASK-00017](../tasks/00017-TASK.md) | Enforce a complete once-only read-only build locally and in CI | in-progress |
 <!-- /planning:children -->
 
 ## Decisions and progress
@@ -176,6 +176,12 @@ no coverage driver or percentage claim. TASK-00016 still owns the single coverag
 TASK-00017 owns stronger orchestration/nonmutation/concurrency, and depends on both completed implementations.
 This TICKET stays unfinished and EPIC-00002 stays `needs-info`. Independent acceptance, hosted checks and delivery
 remain separate from TASK-00015's local implementation.
+
+TASK-00017's [local implementation and verification](../tasks/00017-TASK.md#completion-notes) preserve the
+applicable inventory: host PHP runs planning and the gate, and the prepared app runs the existing Composer,
+quality, test/coverage and contract checks. The provider's current selected passes do not add target-owned
+frontend, PostgreSQL, API exports or browser checks. TICKET-00044/00045 remain deferred; no advisor was called.
+Independent acceptance and eligible parent closure remain with delivery.
 
 No new framework-support certification, recurring audit lane, deliberately invalid tool fixture, product test of
 tooling, or provider suite is authorized. Planned assessments remain explicit deferrals; completion of the three

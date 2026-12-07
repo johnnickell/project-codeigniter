@@ -1,8 +1,10 @@
 # Local Docker, worktrees and build evidence
 
-Use these commands when preparing, validating or retiring this repository. Python 3, Git, Docker with native
-Compose v2 `!override` support, and the target's normal dependency access are prerequisites. Worktrunk is needed
-only for guarded source removal and must support `remove --foreground --format=json --yes`.
+Use host PHP CLI 8.4 or newer, Git and Docker with Compose v2 for verification. `./bin/build` also requires
+host PCNTL for interruption handling. Image and Composer downloads belong to explicit setup. Python 3 remains
+necessary for the full web/ingress lifecycle, archive command and guarded source retirement, not the gate or
+its setup. The full web lifecycle also requires native Compose `!override` support. Worktrunk is needed only
+for guarded source removal and must support `remove --foreground --format=json --yes`.
 
 ## Select the checkout
 
@@ -28,19 +30,26 @@ Already-enrolled local projects maintain their host binding and HTTPS preview du
 From the selected isolated checkout prepare dependencies/runtime with:
 
 ```sh
-./bin/up --worktree "$PWD"
+./bin/up --verification --worktree "$PWD"
 ./bin/composer install --no-interaction --prefer-dist --no-progress
 ./bin/build
 ./bin/build --force                           # Deliberate fresh application gate
 ./bin/exec php --version
-./bin/runtime inspect
+./bin/down --verification --worktree "$PWD"    # When no longer needed
 ```
 
-`bin/up --worktree PATH --build-only` builds images without starting the stack. This repository's tooling
-service is `app`. Composer/quality commands retain the local project's dependency and coverage policy.
-Main and worktrees have separate images, networks, source mounts and generated output. Explicit image preparation installs Xdebug 3.5.0;
-features are off except for the canonical PHPUnit coverage invocation. The native Git common
-directory is mounted read-only so linked-worktree locators function without a metadata copy.
+From main, omit `--worktree "$PWD"`. `--verification` runs only the `app` service on its private network, with
+no published port or ingress setup. It uses the same checkout project, image tag and source mount as the full
+web stack. If that stack is already prepared, use its `app` rather than starting another runtime; stop it with
+its existing lifecycle. `--verification` refuses to take over a web stack or shared resources. Its cleanup
+checks exact project and checkout labels, removes its app and private network, and leaves the local image tag
+and shared builder cache for later preparation. The hosted job runs this same setup and cleanup on its own
+runner, with cleanup set to run even on failure. Hosted results are separate from local logs.
+
+For web use, `bin/up --worktree PATH --build-only` still builds without starting the stack. Main and worktrees
+have separate images, networks, source mounts and generated output. Explicit image preparation installs
+Xdebug 3.5.0; features are off except for canonical PHPUnit coverage. The native Git common directory is
+mounted read-only so linked-worktree locators work without a metadata copy.
 
 ## Two caches with different lifetimes
 
@@ -50,23 +59,43 @@ removes only reserved task image tags, project containers, private networks and 
 Main down preserves named data volumes. Unknown resource labels and foreign consumers, including stopped
 containers, hold the affected teardown instead of being treated as disposable.
 
-A normal `bin/build` first runs offline planning validation freshly. The checkout-local `var/build.json` points
-to the original successful full-gate receipt and log under ignored `.runs/build/`. Reuse requires identical
-source, installed dependencies/lockfile, governing instructions and generated artifacts (including
-`var/reports/coverage/`), plus unchanged
-original evidence. Database contents/schema/identity, containers, runtime tools and inherited environment
-values are not fingerprinted or queried for cache reuse. Ordinary planning record Markdown is
-excluded from application inputs; planning conventions, agent instructions, ADRs, templates and executable
-planning inputs remain covered. Symlink targets and bytes/modes are covered. Missing, changed or unreadable
-evidence cannot qualify a hit. Concurrent builds refuse the same checkout's lock.
+## The once-only build
 
-A cache hit skips build preparation, including dependency installation/update and image builds.
-On a miss, configured preparation runs first and its resulting dependency contents become the gate inputs.
-A miss executes the entire existing gate and reports its reason and original exit. `--force` invalidates the
-pointer before fresh execution; failures never publish a success. Changing Pi roles or recreating runtime
-services does not invalidate an otherwise qualifying receipt. Old cache formats require one fresh build.
-Report fresh planning separately from the named original application receipt; a cache hit does not provide
-independent Review/QA acceptance or permit publication/merge by itself.
+`./bin/build` checks a prepared checkout. Neither a hit nor a miss installs or updates dependencies, audits,
+builds images, starts services, exports configuration or fixes source. Composer network access is disabled.
+The host takes a Git/source snapshot, runs read-only PHP planning once, then verifies the registered Compose
+project, exactly one running `app` container, the `/app` bind and a checkout marker read inside that container.
+The app checks the prepared Composer, Xdebug and vendor tools before any reuse. Every fresh run then checks:
+
+1. Composer manifest/lock, installed platform, runtime policy and repository governance.
+2. PHP syntax/strict types/namespaces, Fight Common PHPCS, PHPStan, both Deptrac checks and Rector dry-run.
+3. One complete PHPUnit run with line coverage and JUnit output, followed by suite attribution/report generation.
+4. Safe production profile with test-only values, then public-package boundaries. If everything passes, the
+   gate moves coverage reports into `var/reports/coverage/` and verifies the expected artifacts.
+
+The gate stops on the first failing check and propagates its exit. Later checks did not run. The host compares
+starting and final tracked/unignored bytes, path types, modes, Git HEAD/index and status on both success and
+failure. A dirty starting tree is allowed; a change that leaves it dirty in the same way still fails if the bytes
+or mode differ. The gate does not restore anyone's work. This is a before/after check, not a live monitor; it
+cannot detect edits restored before the final observation. Unsupported or unreadable snapshots fail closed.
+
+Each admitted run prints its private `.runs/build/<run>/build.log` path, with ordered commands, durations,
+exits and warnings, and writes a `result.json` after final verification. Old coverage can remain after a failed
+attempt; use the current run outcome, not the report directory alone. The original success pointer is
+`var/build.json`. Reuse requires matching app container/image/start, source, governing instructions, installed
+`vendor/`, local `.env` bytes and mode if present, expected output artifacts, and unchanged original log and
+result. It does not prove arbitrary container-internal changes or external service state. Ordinary planning
+records are excluded only from application reuse; they are still snapshotted and checked freshly. Old formats,
+missing evidence and changed inputs miss. Do not rerun the full suite because only the worker role changed.
+`--force` invalidates prior reuse and deliberately runs the application gate fresh.
+
+Canonical builds, `./bin/phpunit` and verification runtime lifecycle share a checkout lock. The app also locks
+test/report work in case the Docker CLI disconnects before its child exits. Wait for the owner; never delete
+retained lock files to unblock a run. Do not change source, vendor or runtime or run raw tool commands that write
+shared output underneath a running gate. On interruption, wait for native processes to exit; then inspect the
+printed log and final result. A missing result or an interrupted attempt is not success. A hard kill may leave
+private `var/cache/coverage.*` staging and no final snapshot; preserve the log, confirm the writer is gone and
+run the gate again. No source cleanup or force reset is needed.
 
 Ignored `var/worktrees/<project>/` in canonical main contains generated Compose configuration and a locator,
 not a second resource inventory or a worker/PID admission ledger. Application boot never depends on `.runs/`.
@@ -138,8 +167,9 @@ The framework owns its HTTP service and readiness. Stop this checkout and its ga
 
 ## Maintainer ownership
 
-`etc/local-tooling.json` binds local runtime setup, the gate and artifact paths. Update it whenever
-those contracts change. `scripts/local_tooling` owns this checkout's adapters. Guarded native removal modules
+`etc/local-tooling.json` binds the project name, runtime resource names and reusable output paths.
+`scripts/Tooling/` owns host verification and the app-only lifecycle; `scripts/local_tooling/` retains the full
+web, ingress and guarded retirement adapters. Guarded native removal modules
 (`resources.py`, `source.py`, `publication.py`, `worktrunk.py`) were adopted verbatim from Fight Agent OS
 `scripts/resource_lifecycle` at `cbdf91562b2a5a8afb1c67cb83f24891f52015c5` (2026-11-02). Runtime selection and
 build evidence are local adaptations, not copied provider application services. Changes require explicit

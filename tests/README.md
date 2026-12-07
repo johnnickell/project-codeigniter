@@ -3,12 +3,13 @@
 Prepare the CodeIgniter runtime and locked dependencies before testing:
 
 ```sh
-./bin/up
+./bin/up --verification
 ./bin/composer install --no-interaction --prefer-dist --no-progress
 ./bin/build
 ```
 
-For a registered worktree, use `./bin/up --worktree "$PWD"` instead of plain `./bin/up`.
+For a registered worktree, use `./bin/up --verification --worktree "$PWD"`. An already prepared full web
+stack can supply the same `app` service.
 Image preparation installs Xdebug 3.5.0 for PHP 8.5.12, with Xdebug features off by default. Rebuild with that
 same `up` command if the gate reports a missing or wrong driver. Neither verification command installs or
 updates dependencies. PHPUnit 10 uses CodeIgniter's native bootstrap. The gate runs PHPUnit exactly once,
@@ -91,8 +92,9 @@ lines remain in scope. Outside the denominator: Composer `vendor/`
 (upstream implementations), `tests/` (test code), `scripts/` and `rector.php` (verification/tooling, not runtime),
 and ignored `.runs/`, `var/` and `writable/` generated/runtime data. Non-PHP assets are not scanned.
 
-Use the successful build receipt, not file presence alone, to establish a current measurement. The full gate
-checks the checkout-owned output directories, clears the old report, and writes to ignored private staging.
+Use the successful build result, not file presence alone, to establish a current measurement. The gate writes
+ignored private staging and replaces the report only after the application phases pass. A failed or interrupted
+run may leave a previous report; see the current [build log and result](../docs/engineering/LOCAL_TOOLING.md#the-once-only-build).
 It generates the required HTML report directly from the raw same-run coverage; rendering errors or a missing or
 empty HTML index fail the gate. Only after all checks pass does the gate publish the complete report. Build reuse
 validates the original evidence and report bytes; changed or missing outputs prevent reuse. An interrupted or

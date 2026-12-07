@@ -10,10 +10,13 @@ resolution, native selection, retained RPC resume and independent delivery bound
 explicit `/skill:build` coordinates delivery, while `./bin/build` only verifies locally. Runtime observations are
 not canonical Review/QA evidence. Do not install resources, enroll or run paid probes as implicit setup.
 
-For a fresh checkout, use `./bin/up` followed by `./bin/composer install`; PHP and Composer run in the repository
-Docker service, so host PHP and Composer versions are not prerequisites. The host planning check requires Python 3
-and Git. Keep the runtime running for `./bin/phpunit` and `./bin/build`; neither command installs dependencies.
-GitHub Actions performs preparation separately and invokes the same gate. Use `./bin/down` to stop the runtime.
+For a fresh verification checkout, use host PHP 8.4+ with PCNTL, Git and Docker Compose. Run
+`./bin/up --verification` (add `--worktree "$PWD"` in a linked checkout), then
+`./bin/composer install --no-interaction --prefer-dist --no-progress`. The application tools run in `app`;
+planning and orchestration use host PHP. Keep `app` running for `./bin/build`, which never installs dependencies
+or starts services. GitHub Actions uses the same gate and always calls `./bin/down --verification` for its own
+app/network. See [local tooling](docs/engineering/LOCAL_TOOLING.md#the-once-only-build) for cache, locking,
+and failure recovery.
 Do not publish tags, packages, templates, or distributions as part of a code change.
 
 Dependency updates and compatibility exploration require deliberate maintenance work. Do not restore support

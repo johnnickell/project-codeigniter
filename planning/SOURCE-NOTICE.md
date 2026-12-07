@@ -1,9 +1,10 @@
 # Planning guidance and tooling provenance
 
-The planning templates and `scripts/planning_portfolio.py` / `scripts/archive_planning.py` are adapted from
+The planning templates, original Python planning validator and `scripts/archive_planning.py` are adapted from
 Fight Agent OS revision `a39bfc3b24ee1d7e8b782d0713b06c34ca544c6d`. Its planning conventions define the comparison
 baseline; CodeIgniter owns the resulting local policy, records, migration choices, and tool maintenance.
-No Agent OS product plans, approvals, runtime, or package source are imported.
+No Agent OS product plans, approvals, runtime, or package source are imported. TASK-00017 ports the local
+validator and generated views to host PHP; this notice and the local archive caller still apply.
 
 Local adaptations include cumulative generated-block updates within one file, the existing Wayfinder Gate
 column, and CodeIgniter's identity migration and decision frontier. See [MIGRATION.md](MIGRATION.md).
