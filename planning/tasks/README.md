@@ -36,4 +36,5 @@ Legacy TASK-00005 is reserved; see [MIGRATION.md](../MIGRATION.md). [Archived TA
 | [TASK-00028](00028-TASK.md) | Qualify PostgreSQL for the starter's database integration tests | ready-for-agent | — |
 | [TASK-00029](00029-TASK.md) | Run the PHP build natively in GitHub Actions | done | — |
 | [TASK-00030](00030-TASK.md) | Validate the public Fight Agent OS ingress command | done | — |
+| [TASK-00031](00031-TASK.md) | Use the selected checkout's Fight HTTPS origin | needs-info | — |
 <!-- /planning:records -->
