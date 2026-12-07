@@ -16,6 +16,7 @@ def main():
     parser.add_argument('--worktree', help='Exact isolated checkout path. Defaults to this linked checkout.')
     parser.add_argument('--certificate-action', choices=('setup', 'renew', 'restore', 'status', 'remove'))
     args = parser.parse_args()
+    require(args.worktree != '', 'Select an exact isolated worktree path')
 
     from .ingress_client import supplier as discover
     supplier = args.supplier or discover()
@@ -26,7 +27,9 @@ def main():
             'Fight Agent OS supplier bin/ingress must be an executable file')
     root = Path.cwd().resolve()
     canonical = resolve(root)[0]
-    selector = args.worktree or (str(root) if args.action != 'herd-config' and root != canonical else None)
+    selector = args.worktree
+    if selector is None and args.action != 'herd-config' and root != canonical:
+        selector = str(root)
     safe, checkout, _, _ = resolve(root, selector)
     command = [executable, args.action, '--consumer-root', str(safe)]
     if args.action == 'herd-config':
