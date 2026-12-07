@@ -78,7 +78,7 @@ acceptance; no Wayfinder decision or external prerequisite was closed here.
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| None | — | — | — | — | — | — |
+| — | [TASK-00029](00029-TASK.md) | Run the PHP build natively in GitHub Actions | — (standalone chore) | in-progress | — | — |
 
 ## Ready Frontier
 

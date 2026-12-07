@@ -1,6 +1,6 @@
 # Application and Integration Tests
 
-Prepare the CodeIgniter runtime and locked dependencies before testing:
+Prepare the local Docker app and locked dependencies before testing:
 
 ```sh
 ./bin/up --verification
@@ -13,6 +13,8 @@ stack can supply the same `app` service. Image preparation installs Xdebug 3.5.0
 features off by default. If the gate reports a missing or wrong driver, follow the
 [rejected app recovery steps](../docs/engineering/LOCAL_TOOLING.md#rebuild-a-rejected-app) for your runtime mode
 and checkout. Neither `./bin/up --verification` nor `./bin/build` installs or updates dependencies.
+[GitHub Actions prepares native PHP](../docs/engineering/LOCAL_TOOLING.md#prepare-php-for-native-ci) and
+runs the same suite and attribution step through `./bin/build --native`.
 
 PHPUnit 10 uses CodeIgniter's native bootstrap. The gate runs PHPUnit exactly once,
 unfiltered, with `XDEBUG_MODE=coverage` for that invocation only. Focused iteration does not collect coverage
