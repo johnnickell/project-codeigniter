@@ -78,7 +78,7 @@ acceptance; no Wayfinder decision or external prerequisite was closed here.
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| None | — | — | — | — | — | — |
+| — | [TASK-00030](00030-TASK.md) | Validate the public Fight Agent OS ingress command | — (standalone bug) | in-progress | — | — |
 
 ## Ready Frontier
 
