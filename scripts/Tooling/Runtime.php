@@ -133,20 +133,17 @@ final class Runtime
                 }
             }
         }
-        // The same native project and labels also support existing guarded worktree retirement.
-        $services = [];
+        // Keep app in the down model: Compose drops its default network if no service uses it.
+        $services = ['app' => ['image' => $this->project.'-app', 'labels' => $labels]];
         $common = null;
-        if ($action === 'up') {
-            $services['app'] = ['image' => $this->project.'-app', 'labels' => $labels];
-            if ($this->main !== $this->root) {
-                $common = trim(Command::capture(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir']));
-                $services['app']['volumes'][] = [
-                    'type' => 'bind', 'source' => $common, 'target' => $common, 'read_only' => true
-                ];
-            }
+        if ($action === 'up' && $this->main !== $this->root) {
+            $common = trim(Command::capture(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir']));
+            $services['app']['volumes'][] = [
+                'type' => 'bind', 'source' => $common, 'target' => $common, 'read_only' => true
+            ];
         }
         $model = [
-            'services' => (object) $services,
+            'services' => $services,
             'networks' => ['default' => ['name' => $this->project.'_default', 'labels' => $labels]]
         ];
         // Compose treats dollar signs as interpolation even in JSON.
