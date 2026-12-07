@@ -4,17 +4,14 @@
 **Mode:** HITL
 **Status:** Open
 **Frontier:** Current
-**Gate:** Fight Agent OS proxy contract: ingress network, hostname conventions, and TLS ownership
+**Gate:** Fight Agent OS support for the local Mailpit HTTPS hostname
 **Map:** [CodeIgniter AccessControl Starter Application](../codeigniter-access-control-application-map.md)
 **Depends on:** —
 
 ## Question
 
 What local-development runtime contract makes the complete CodeIgniter starter understandable, healthy,
-and persistent where intended, with one runtime per project behind the Fight Agent OS proxy?
-
-The original concurrent-worktree runtime requirement is explicitly deferred to a future upgrade; it is not
-part of this decision's current scope.
+and persistent where intended, with one primary runtime and opt-in isolated worktree runtimes behind local HTTPS?
 
 ## Must decide
 
@@ -27,8 +24,8 @@ part of this decision's current scope.
 - Define host ports, internal networks, bind mounts, named volumes, persistence and cleanup policy, source and
   asset mounts, and cross-container ownership/permission behavior.
 - Define clean-clone bootstrap and the contracts of `./bin/composer`, `./bin/phpunit`, `./bin/up`, `./bin/down`,
-  `./bin/exec`, and `./bin/build` for one runtime per project. Defer special worktree containers, identities,
-  hostnames, ports, and data isolation to a future upgrade.
+  `./bin/exec`, and `./bin/build` for the primary runtime and explicitly selected isolated worktrees.
+- Define the local-only HTTPS browser route for Mailpit without publishing SMTP or the Mailpit service port.
 - Separate local-development certification from production deployment, distribution, and availability claims.
 - Keep Swagger UI and operational dashboards local-only by default and fail closed outside development.
 
@@ -40,24 +37,26 @@ certify production infrastructure.
 
 ## Resolution
 
-Open. The maintainer accepted the following policy checkpoint in the WF-002 interview and approved recording
-it while keeping this decision open pending the external Fight Agent OS proxy contract. This remains the
-current Wayfinder frontier, not an implementation authorization or a claim of runtime readiness.
+Open. The original interview accepted the runtime policy while deferring worktree runtimes and awaiting the
+Fight Agent OS proxy contract. The maintainer has since brought isolated worktree runtimes into scope,
+accepted the supplier's current HTTPS naming, and required browser access to the Mailpit inbox. The contract
+is available; the Mailpit route remains open. This is a planning decision, not implementation authority or
+proof of runtime readiness.
 
 ### Accepted runtime policy
 
 1. **Complete default startup.** `./bin/up` starts project Nginx, PHP-FPM, MySQL, Redis, PHP-CLI workers,
    Cron scheduling, and private Mercure together. Node's development server is opt-in; asset builds and
    maintenance commands run as one-shot containers.
-2. **Shared proxy ingress.** A Fight Agent OS–owned Nginx proxy supplies project hostnames. Assume that it
-   reaches project Nginx through a shared external Docker ingress network. Only project Nginx joins that
-   shared network; application infrastructure stays on project-private networks. Publish no project host
-   ports by default. Browser traffic, including API, private Mercure, and optional frontend development
-   traffic, goes through the project's hostname and Nginx. Exact ingress-network naming, hostname conventions,
-   and TLS ownership await the external proxy contract; no such contract is claimed implemented or verified.
-3. **One runtime per project.** Worktree-specific containers, Compose identities, hostnames, and data isolation
-   are deferred. The proposed checkout-path hash and per-worktree ingress aliases were not adopted. Git
-   worktrees remain available for code isolation; concurrent isolated runtimes are not promised.
+2. **Shared proxy ingress.** The supplier's Nginx terminates browser TLS and verifies TLS to the selected
+   gateway over `fight-local-ingress`. Only the gateway joins that bridge. Application infrastructure stays
+   private; publish no project host ports by default. The primary app uses `local.project-codeigniter.dev`.
+   API, private Mercure, and optional frontend development traffic go through the app gateway. DNS, trust,
+   and project certificate preparation stay explicit operator actions.
+3. **Isolated worktree runtimes.** Allow opt-in isolated runtimes with separate Compose identity and data.
+   Use generated identities, not custom slugs. Existing `fight-wt-<hash>` values identify Compose projects;
+   the current supplier's enrolled HTTPS names are `task-NNNNN-<10-hex-UUID-hash>.local.project-codeigniter.dev`.
+   Keep both formats as they are; the Compose identity is not a browser hostname.
 4. **Persistent data and explicit cleanup.** Ordinary `./bin/down` preserves local application data. MySQL data
    survives shutdown, and generated dependencies/assets survive container recreation. Deletion requires an
    explicit destructive operation, not ordinary shutdown. Redis durability depends on whether it owns
@@ -86,16 +85,24 @@ current Wayfinder frontier, not an implementation authorization or a claim of ru
    are deliberate, verified maintenance, not silent normal-startup changes. Select and verify exact versions
    for added services during implementation compatibility checks; none are qualified by this decision.
 
+10. **Mailpit browser access.** The operator must be able to open the local inbox at
+    `https://mail.local.project-codeigniter.dev`. Keep Mailpit and SMTP private; expose only the browser
+    inbox through a local-only HTTPS route. This does not approve production or per-worktree inbox routes.
+
 ### Remaining gate and follow-up
 
-- Obtain the Fight Agent OS proxy contract for ingress-network naming, hostname conventions, and TLS ownership;
-  reconcile it with the accepted ingress assumptions before asking to close WF-002. Implementing that proxy
-  is outside this repository's decision scope.
+- Agree with the Fight Agent OS ingress owner on a supported route for the Mailpit hostname. The supplier
+  [route template](https://github.com/johnnickell/fight-agent-os/blob/e0c6ff8b42f6233db3b6d20913c0658389840c0f/etc/docker/ingress/routes.tmpl#L1-L9)
+  admits the enrolled base and generated TASK hostnames, not the `mail` label. DNS and a wildcard certificate
+  do not add a route. Do not bypass admission or publish Mailpit directly to make it work.
+- The maintainer will look into adding this route upstream for enrolled projects. The supplier documents
+  [ingress and TLS ownership](https://github.com/johnnickell/fight-agent-os/blob/e0c6ff8b42f6233db3b6d20913c0658389840c0f/docs/engineering/LOCAL_INGRESS.md)
+  and [enrollment and checkout naming](https://github.com/johnnickell/fight-agent-os/blob/e0c6ff8b42f6233db3b6d20913c0658389840c0f/docs/engineering/LOCAL_DOMAINS.md).
+  CodeIgniter's [enrollment adapter](../../../docs/engineering/LOCAL_TOOLING.md#automatic-local-domain-registration)
+  is documented; no live enrollment or browser readiness for these names was verified.
 - Concrete image pins, environment variable names, mounts/ownership mechanics, clean-clone command sequence,
   readiness probes/timings, and destructive-cleanup syntax must be documented and verified in later authorized
   implementation. The accepted policies above constrain those details; this checkpoint does not invent them.
 - Redis durability remains a downstream WF-007 decision, not an implied cache-only or durable-queue guarantee.
-- Worktree-runtime isolation is explicitly excluded from the current handoff, not remaining WF-002 fog.
 - No EPIC, requirement TICKET, implementation TASK, runtime configuration, dependency, wrapper, or service was
-  created or changed by this interview. No runtime test, package qualification, or deployment readiness is
-  claimed. The existing two-service Compose runtime is not evidence that this future policy is implemented.
+  created or changed by this decision. No runtime test, package qualification, or deployment readiness is claimed.
