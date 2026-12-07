@@ -6,7 +6,7 @@ Markdown is the committed source of truth for Fight CodeIgniter Starter planning
 - [TASK Board](tasks/BOARD.md): active and executable work, blockers, and human action
 - [Roadmap](ROADMAP.md): strategy, EPIC status, and decomposition/closeout frontier
 - [EPICs](epics/README.md), [TICKETs](tickets/README.md), [TASKs](tasks/README.md)
-- [Adoption EPIC](epics/00002-EPIC.md): completed/approved slices versus unfinished package and engineering adoption
+- [Adoption EPIC](epics/00002-EPIC.md): completed scopes and limits of package and engineering qualification
 - [Migration map](MIGRATION.md): old PRD/T identities, preserved history, and the reserved legacy T-00005 gap
 - [Wayfinder](wayfinder/README.md), [ADRs](adr/README.md), and [focused instructions](agents/issue-tracker.md)
 - [Baseline and license notice](SOURCE-NOTICE.md)
@@ -18,7 +18,7 @@ truth: records own state, generated views project it, and historical prose does 
 Run `./bin/planning-check --write`, then `./bin/planning-check` after editing records. The canonical build checks
 without rewriting views. Archive only on explicit request; scratch remains under ignored `.runs/`.
 
-**Adoption by default is approved; implementation is incomplete.** The 2026-10-24
+**Adoption by default is approved; broader qualification remains separate.** The 2026-10-24
 [TASK-00011 amendment](tasks/00011-TASK.md) preserves CodeIgniter's standard approach and requires the latest
 mutually compatible stable Fight packages, not merely the former Common 1.2+/AccessControl 0.4+ floors.
 Explicitly authorized [TASK-00009](tasks/00009-TASK.md) now supplies the locally verified
@@ -46,15 +46,14 @@ orchestration after both. Its provider-check inventory explicitly assigns applic
 upstream advisors. TASK-00015's candidate A has independent Review acceptance and applicable non-visual QA PASS,
 with [qualified tool versions, paths and exceptions](agents/php-standards.md). At its administrative-closeout
 checkpoint, publication and final remote-head verification remain pending in the TASK's durable Land receipt;
-TASK-00016 delivers single-run coverage; TASK-00017 still owns stronger orchestration. The third requirement is locally implemented through
+TASK-00016 delivers single-run coverage; TASK-00017 completes read-only orchestration. The third requirement is locally implemented through
 [TASK-00013](tasks/00013-TASK.md) and the [target binding](agents/shared-workflows.md). Its parent closes
 automatically; independent Review accepted and applicable QA passed for the accepted candidate, and
 [PR #16](https://github.com/johnnickell/project-codeigniter/pull/16) awaits human review/merge. Hosted checks
 are optional and unrun. Source walkthroughs and safe discovery/status checks are labeled separately from
 unavailable live native selection/resume and child/log qualification; this is not full Pi capability certification.
-Native coding checks and single-run coverage do not complete engineering enforcement or the broader adoption.
-Package dependencies changed in TASK-00014, not in these planning operations.
-Investigation completion may close its narrowed parent, but cannot close the broader adoption EPIC while these
-requirements remain unfinished. Use the
+Native coding checks, single-run coverage and the read-only gate complete the scoped engineering requirement.
+Package dependencies changed in TASK-00014, not in these planning operations. Closing the recorded child
+scopes does not qualify broader adoption or runtime capabilities. Use the
 [Roadmap handoffs](ROADMAP.md#current-decomposition-handoffs), not child counts, to select the planning phase.
 TASK-00008 retains its historical verification and outstanding independent review.

@@ -2,7 +2,7 @@
 id: TICKET-00009
 epic: EPIC-00002
 title: Enforce the CodeIgniter-adapted Agent OS engineering contract
-status: in-progress
+status: done
 ---
 
 # Enforce the CodeIgniter-adapted Agent OS engineering contract
@@ -72,7 +72,7 @@ HTTP/authentication/authorization journeys remain with the open Wayfinder owners
 |---|---|---|
 | [TASK-00015](../tasks/00015-TASK.md) | Enforce native PHP coding and architecture standards | done |
 | [TASK-00016](../tasks/00016-TASK.md) | Collect meaningful coverage in one complete test run | done |
-| [TASK-00017](../tasks/00017-TASK.md) | Enforce a complete once-only read-only build locally and in CI | in-progress |
+| [TASK-00017](../tasks/00017-TASK.md) | Enforce a complete once-only read-only build locally and in CI | done |
 <!-- /planning:children -->
 
 ## Decisions and progress
@@ -132,10 +132,9 @@ outcome, normally one PR:
 Decomposition of this accepted requirement is complete. The maintainer subsequently invoked Build for
 TASK-00015 in the main checkout; it delivered locally passing coding checks on its feature branch. Its later
 independent Review acceptance and applicable QA PASS are recorded in the current delivery handoff below.
-TASK-00016 now delivers independently accepted single-run coverage. TASK-00017 remains unfinished. Use the TASK Board for execution
-selection; do not treat this first implementation as completion of the requirement. No commit, publication
-or execution authority is added by approval of this decomposition. The unrelated application Wayfinder remains
-Open at WF-002 with its external proxy prerequisite unchanged.
+TASK-00016 delivers independently accepted single-run coverage, and TASK-00017 completes the scoped
+read-only gate. Approval of the decomposition itself added no commit, publication or execution authority.
+The unrelated application Wayfinder remains open at WF-002 with its external proxy prerequisite unchanged.
 
 ### Existing and planned provider-check inventory
 
@@ -181,7 +180,9 @@ TASK-00017's [local implementation and verification](../tasks/00017-TASK.md#comp
 applicable inventory: host PHP runs planning and the gate, and the prepared app runs the existing Composer,
 quality, test/coverage and contract checks. The provider's current selected passes do not add target-owned
 frontend, PostgreSQL, API exports or browser checks. TICKET-00044/00045 remain deferred; no advisor was called.
-Independent acceptance and eligible parent closure remain with delivery.
+[Independent acceptance and the limits of that evidence](../tasks/00017-TASK.md#independent-acceptance-and-land-closeout)
+are recorded in TASK-00017. All three scoped TASKs are complete; this does not qualify deferred provider
+capabilities or substitute for hosted results.
 
 No new framework-support certification, recurring audit lane, deliberately invalid tool fixture, product test of
 tooling, or provider suite is authorized. Planned assessments remain explicit deferrals; completion of the three

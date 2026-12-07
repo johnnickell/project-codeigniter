@@ -123,16 +123,16 @@ Adoption of shared engineering, delivery and Pi/skill conventions is approved by
 CodeIgniter adaptations. Upgrading both Fight packages to their **latest mutually compatible stable releases**
 is the destination; exact releases must be qualified before implementation. TASK-00014 implements the accepted
 stable pair and security refresh with local consumer verification; candidate A has independent Review acceptance
-and applicable non-visual QA PASS, while [PR #17](https://github.com/johnnickell/project-codeigniter/pull/17) is open against `develop` for human review/merge after Land's final remote-head verification. Hosted checks are optional and unrun. Engineering enforcement is **not complete**:
+and applicable non-visual QA PASS, while [PR #17](https://github.com/johnnickell/project-codeigniter/pull/17) is open against `develop` for human review/merge after Land's final remote-head verification. Hosted checks were optional and unrun at that checkpoint. The scoped engineering work is complete:
 [TASK-00015](planning/tasks/00015-TASK.md)'s candidate A has independent Review acceptance and applicable
 non-visual QA PASS; at the administrative-closeout checkpoint, publication and final remote-head verification
-remain pending in its [durable Land receipt](.runs/tasks/TASK-00015/runs/2026-10-25-land-20261025T105102-0500/receipt.md). [TASK-00016](planning/tasks/00016-TASK.md#completion-notes) delivers single-run coverage; [TASK-00017](planning/tasks/00017-TASK.md) owns the read-only gate. The [shared Pi binding](planning/agents/shared-workflows.md) supplies target
+remain pending in its [durable Land receipt](.runs/tasks/TASK-00015/runs/2026-10-25-land-20261025T105102-0500/receipt.md). [TASK-00016](planning/tasks/00016-TASK.md#completion-notes) delivers single-run coverage; [TASK-00017](planning/tasks/00017-TASK.md) delivers the complete read-only gate. The [shared Pi binding](planning/agents/shared-workflows.md) supplies target
 substitutions, native selection/retained RPC boundaries and runtime-file hygiene;
 [TASK-00013](planning/tasks/00013-TASK.md#current-delivery-status) records accepted local delivery evidence;
 [PR #16](https://github.com/johnnickell/project-codeigniter/pull/16) awaits human review/merge. Native capability
 qualification remains limited as recorded there.
 The [current planning handoffs](planning/ROADMAP.md#current-decomposition-handoffs)
-separate completed package implementation from unfinished engineering decisions. Planning migration and
+separate the completed implementation scopes from broader adoption and runtime qualification. Planning migration and
 certification removal alone were not package adoption.
 
 This repository is MIT-licensed source, not a release or package-distribution claim. Do not add copied shared source, credentials, production data, login, persistence, browser journeys, tags, Packagist publication, template enablement, or create-project distribution without a separately approved local TASK.

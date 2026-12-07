@@ -50,9 +50,9 @@ requirements are tracked, not marked complete or silently enforced.
   checks, capability-specific N/A and deferred upstream advisors. TASK-00015 now implements locally passing
   coding checks on the native source (26 tests / 130 assertions), with qualified versions/scan paths/exceptions
   in [PHP standards](agents/php-standards.md). Candidate A has independent Review acceptance and applicable
-  non-visual QA PASS; at the administrative-closeout checkpoint, publication and final remote-head verification
-  remain pending at that historical checkpoint. Single-run coverage is implemented with measured gaps;
-  stronger gate safeguards remain unfinished, so this requirement and EPIC-00002 do not close.
+  non-visual QA PASS; publication and final remote-head verification were pending at its historical
+  administrative-closeout checkpoint. Single-run coverage has measured gaps, and the complete
+  read-only gate closes the scoped engineering requirement.
 - [TICKET-00010](tickets/00010-TICKET.md#current-delivery-handoff): separately authorized
   [TASK-00013](tasks/00013-TASK.md#current-delivery-status) delivered the bounded runtime-ignore/binding/
   routing-verification slice and closes its parent automatically. Independent Review accepted and applicable QA
@@ -61,8 +61,8 @@ requirements are tracked, not marked complete or silently enforced.
   Herdr child/log qualification were not performed. The original seven planning paths were included with
   TASK-00009 by explicit instruction; implementation authority came later from the user's Build invocation.
 
-The narrowed TICKET-00006/00007 investigations may complete without completing these delivery requirements.
-Unfinished child TICKETs keep EPIC-00002 open under unchanged automatic parent completion. TASK-00014 candidate A
+The narrowed TICKET-00006/00007 investigations did not themselves complete the delivery requirements.
+Automatic parent completion now closes EPIC-00002's recorded scope without qualifying broader adoption. TASK-00014 candidate A
 has independent Review acceptance and applicable non-visual QA PASS; [PR #17](https://github.com/johnnickell/project-codeigniter/pull/17) is open against `develop` for human review/merge after Land's final remote-head verification. Hosted checks are optional and unrun. Engineering-enforcement TASK decomposition is approved and written under TICKET-00009; use the TASK Board for execution selection.
 No full adoption decomposition or completion is claimed; the unrelated application Wayfinder stays gated.
 
@@ -72,7 +72,7 @@ No full adoption decomposition or completion is claimed; the unrelated applicati
 | EPIC ID | Title | Target | Status |
 |---|---|---|---|
 | [EPIC-00001](epics/00001-EPIC.md) | Maintain the governed CodeIgniter starter and package integration | starter-foundation | needs-info |
-| [EPIC-00002](epics/00002-EPIC.md) | Adopt current Fight packages and Agent OS engineering conventions | qualified-codeigniter-adoption | needs-info |
+| [EPIC-00002](epics/00002-EPIC.md) | Adopt current Fight packages and Agent OS engineering conventions | qualified-codeigniter-adoption | done |
 | [EPIC-00003](epics/00003-EPIC.md) | Adopt the shared React frontend for human accounts and administration | production-ready-human-accounts | ready-for-agent |
 <!-- /planning:epics -->
 
