@@ -78,13 +78,13 @@ acceptance; no Wayfinder decision or external prerequisite was closed here.
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| None | — | — | — | — | — | — |
+| 2 | [TASK-00016](00016-TASK.md) | Collect meaningful coverage in one complete test run | [TICKET-00009 — Enforce the CodeIgniter-adapted Agent OS engineering contract](../tickets/00009-TICKET.md) | in-progress | — | — |
 
 ## Ready Frontier
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| 2 | [TASK-00016](00016-TASK.md) | Collect meaningful coverage in one complete test run | [TICKET-00009 — Enforce the CodeIgniter-adapted Agent OS engineering contract](../tickets/00009-TICKET.md) | ready-for-agent | — | — |
+| None | — | — | — | — | — | — |
 
 ## Waiting
 

@@ -5,7 +5,10 @@ cd "$(dirname "$0")/.."
 
 # Dependency installation is explicit preparation, not a pre-submit test.
 ./bin/planning-check
-./bin/exec sh -ec '
+./bin/exec sh -e <<'GATE'
+    export XDEBUG_MODE=off
+    report=var/reports/coverage
+    rm -rf -- "$report"
     if [ ! -f vendor/autoload.php ]; then
         echo "Dependencies are missing; run ./bin/composer install before ./bin/build." >&2
         exit 1
@@ -21,7 +24,18 @@ cd "$(dirname "$0")/.."
     php vendor/bin/deptrac analyse --no-progress --report-uncovered --fail-on-uncovered --cache-file=.runs/cache/deptrac.cache
     php vendor/bin/deptrac debug:unassigned --cache-file=.runs/cache/deptrac.cache
     php vendor/bin/rector process --dry-run --no-progress-bar
-    php vendor/bin/phpunit --no-coverage
+    driver=$(php -r 'echo phpversion("xdebug");')
+    if [ "$driver" != 3.5.0 ]; then
+        printf 'Coverage needs Xdebug 3.5.0 (found: %s). Rebuild with ./bin/up (use --worktree "$PWD" in a linked checkout).\n' "${driver:-missing}" >&2
+        exit 1
+    fi
+    mkdir -p var/cache var/reports
+    coverage=$(mktemp -d var/cache/coverage.XXXXXX)
+    trap 'rm -rf -- "$coverage"' EXIT
+    trap 'exit 1' HUP INT TERM
+    XDEBUG_MODE=coverage php vendor/bin/phpunit --configuration phpunit.dist.xml \
+        --coverage-php "$coverage/coverage.php" --coverage-html "$coverage/html" --log-junit "$coverage/junit.xml"
+    php scripts/report-coverage.php "$coverage"
 
     CI_ENVIRONMENT=production \
     fightcommon_jwtSecret=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
@@ -31,4 +45,6 @@ cd "$(dirname "$0")/.."
     fightcommon_twilioAuthToken=test-auth-token \
     php scripts/verify-production-profile.php
     php scripts/public-contract-check.php
-'
+    mv "$coverage" "$report"
+    printf 'Coverage reports: %s\n' "$report"
+GATE

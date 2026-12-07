@@ -11,35 +11,27 @@
     failOnWarning="true"
     cacheDirectory="var/cache/phpunit"
 >
-    <coverage pathCoverage="false" ignoreDeprecatedCodeUnits="true">
-        <report>
-            <clover outputFile="var/reports/clover.xml"/>
-            <html outputDirectory="var/reports/html"/>
-            <php outputFile="var/reports/coverage.serialized"/>
-            <text outputFile="php://stdout" showUncoveredFiles="false"/>
-        </report>
-    </coverage>
+    <coverage pathCoverage="false" includeUncoveredFiles="true" disableCodeCoverageIgnore="true"/>
 
     <testsuites>
-        <testsuite name="App">
-            <directory>./tests</directory>
+        <testsuite name="Unit">
+            <directory>./tests/unit</directory>
+        </testsuite>
+        <testsuite name="Integration">
+            <directory>./tests/integration</directory>
+        </testsuite>
+        <testsuite name="Functional">
+            <directory>./tests/feature</directory>
         </testsuite>
     </testsuites>
-
-    <logging>
-        <testdoxHtml outputFile="var/reports/testdox.html"/>
-        <testdoxText outputFile="var/reports/testdox.txt"/>
-        <junit outputFile="var/reports/logfile.xml"/>
-    </logging>
 
     <source>
         <include>
             <directory suffix=".php">./app</directory>
+            <directory suffix=".php">./public</directory>
+            <file>./spark</file>
+            <file>./preload.php</file>
         </include>
-        <exclude>
-            <directory suffix=".php">./app/Views</directory>
-            <file>./app/Config/Routes.php</file>
-        </exclude>
     </source>
 
     <php>

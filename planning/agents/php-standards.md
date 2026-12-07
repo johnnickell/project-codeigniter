@@ -64,8 +64,7 @@ use case introduces behavior in that scope. Keep configuration and this inventor
 |---|---|
 | PHPCS `PSR1.Methods.CamelCapsMethodName`, `tests/*` | PHPUnit `test_...` discovery/behavior names are retained; production camelCase remains enforced. |
 | PHPCS `Squiz.Commenting.FunctionComment.Missing`, `tests/*` and `scripts/verify-production-profile.php` | PHPUnit scenario names and inline protocol doubles need no redundant method summaries. Named helper methods still receive Common's custom docblock enforcement; production methods are not exempt. |
-| PHPCS `PSR1.Classes.ClassDeclaration.MultipleClasses`, only the two `tests/feature/Fight*IntegrationTest.php` files | Scenario-local envelope/subscriber/recording doubles stay colocated. Their namespace is `Tests\\Feature`; other named types must match their path. |
-| Namespace checker, timestamped `ExampleMigration` support file | CodeIgniter migration discovery uses its timestamp filename, not a PSR-4 class basename. Existing migration behavior is retained. |
+| PHPCS `PSR1.Classes.ClassDeclaration.MultipleClasses`, only the two `tests/integration/Fight*IntegrationTest.php` files | Scenario-local envelope/subscriber/recording doubles stay colocated. Their namespace is `Tests\\Integration`; other named types must match their path. |
 | PHPCS `PSR1.Files.SideEffects.FoundWithSymbols`, `app/Config/Boot/*`, `public/index.php`, `spark`, `preload.php`, `scripts/verify-production-profile.php`, `scripts/analysis-bootstrap.php` | Native boots/entrypoints define constants while booting; the analysis bootstrap only declares static-analysis constants. No blanket configuration exclusion. |
 | PHPCS missing namespace / PascalCase, `preload.php`'s global `preload` class | Retains CodeIgniter's optional native preloader identity; syntax checker recognizes only this global class. Preloading is not enabled or production-qualified here. |
 | PHPCS `Generic.Files.LineLength`, `app/Config/DocTypes.php`, `app/Views/errors/html/error_exception.php`, `app/Views/welcome_message.php` | Native literal DTD tables, mixed debug markup, embedded SVG/CSS retain their lines. Other rules still scan them. |
@@ -73,7 +72,6 @@ use case introduces behavior in that scope. Keep configuration and this inventor
 | PHPStan four files: `app/Views/errors/html/{error_exception,error_400,error_404,production}.php` | Native renderer-injected variables, protected `static::` rendering context, translated scalar/array values and mixed assets are not standalone file scope. Syntax/style still scan them. Direct native render probes exercised 400/404/500 and production rendering; no new public error route. New owned behavior in these files requires revisiting this exception. |
 | PHPStan CLI `error_exception.php`: `offsetAccess.notFound` ×2; `isset.offset` ×1; `arrayValues.list` ×1 | Native engine trace rows pair file/line and class/type; retain native defensive field/list handling despite broader PHPStan trace declarations. Direct native exception/backtrace rendering passed. Strict-types adaptation explicitly string-casts the displayed numeric frame index. |
 | PHPStan `if.alwaysFalse` ×1 each, `public/index.php` and `spark`; three version-comparison identifiers ×1 each in `verify-composer-runtime-policy.php` | Retain executable runtime compatibility guards even though analysis already knows the locked PHP version. Exact identifiers/counts live in `phpstan.neon`; unmatched entries fail. |
-| PHPStan `method.alreadyNarrowedType` ×1, `HealthTest::testIsDefinedAppPath()` | Existing scaffold runtime bootstrap assertion is statically known; scaffold/coverage retirement belongs to TASK-00016. |
 | PHPStan `property.onlyWritten`, the private by-reference arrays in `RecordingReceiptEventSubscriber`, the transaction subscriber and production-profile Twilio double | External assertions read the referenced arrays. Local identifier annotations preserve private visibility instead of changing behavior to satisfy inference. |
 
 PHPStan's two `Quality\\` extensions resolve **literal** native `service()`/`config()` names and shared-factory
@@ -103,25 +101,18 @@ Measured local observations: PHPCS about 1.1–4.4 seconds / 20 MB; initial unca
 allowance. First complete gate: 37.3 seconds, PHPUnit 1.2 seconds / 28 MB.
 These are individual local observations, not enforced limits or hosted capacity guarantees. Compose has no new
 resource caps; idle app/web snapshots were about 55/9 MiB. PCNTL remains absent (queue signal warning); PHPUnit
-still proves bounded job processing/retry. Planned coverage and stronger read-only/concurrency orchestration stay
-with TASK-00016/00017. TASK-00015 already passes the current complete gate with exactly one full PHPUnit run.
+still proves bounded job processing/retry. TASK-00016 adds measurement to the existing single PHPUnit run;
+stronger read-only/concurrency orchestration remains with TASK-00017.
 The [provider inventory](../tickets/00009-TICKET.md#existing-and-planned-provider-check-inventory) owns applicable,
 N/A and deferred checks. Unavailable upstream AI advisors are not installed, simulated, called or required.
 
 ## Test quality and suite balance
 
-Require **100% Unit-only line coverage** of owned unit-testable production behavior. Report the source
-denominator, covered/total executable lines, driver and exact justified exclusions; include unexecuted source.
-Generated/vendor code and non-behavioral composition may have explicit, justified exclusions. Do not exclude
-difficult behavior or simple DTOs to reach the number. Integration/Functional hits cannot fill Unit gaps.
-Report branch coverage separately where available. Missing proof or a result below 100% is an unmet requirement,
-not a pass. Preserve existing stronger gates; identify missing enforcement and its bounded correction honestly.
-This guidance alone does not change the gate or establish a coverage result.
-
-Current PHPUnit source includes `app/` and excludes `app/Views` and `app/Config/Routes.php`. These existing
-exclusions are not automatic exemptions for future behavior: qualify their scope and rationale when implementing
-the required denominator. Unit-only line enforcement remains planned with TASK-00016; this guidance supplies no
-new test setup or coverage result. Preserve the current single full PHPUnit run and TASK-00017 gate ownership.
+Aim for **100% meaningful owned-behavior line coverage**, primarily through units, with integration and
+functional contribution reported separately. This is a goal, not a percentage gate. Report covered/total
+executable lines, driver, justified exclusions, and unexecuted source. Do not hide difficult behavior or treat
+line coverage as branch/path coverage. No report means no measurement. See the [test guide](../../tests/README.md#coverage-and-limits)
+for how to read the single-run reports. TASK-00017 must preserve the single complete PHPUnit run.
 
 Test one behavior with clear setup, one execution and preferably one assertion. A few related assertions may
 prove one outcome; do not split cohesive checks or hide them in a giant Boolean expression to satisfy a count.

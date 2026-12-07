@@ -38,7 +38,8 @@ From the selected isolated checkout prepare dependencies/runtime with:
 
 `bin/up --worktree PATH --build-only` builds images without starting the stack. This repository's tooling
 service is `app`. Composer/quality commands retain the local project's dependency and coverage policy.
-Main and worktrees have separate images, networks, source mounts and generated output. The native Git common
+Main and worktrees have separate images, networks, source mounts and generated output. Explicit image preparation installs Xdebug 3.5.0;
+features are off except for the canonical PHPUnit coverage invocation. The native Git common
 directory is mounted read-only so linked-worktree locators function without a metadata copy.
 
 ## Two caches with different lifetimes
@@ -51,7 +52,8 @@ containers, hold the affected teardown instead of being treated as disposable.
 
 A normal `bin/build` first runs offline planning validation freshly. The checkout-local `var/build.json` points
 to the original successful full-gate receipt and log under ignored `.runs/build/`. Reuse requires identical
-source, installed dependencies/lockfile, governing instructions and generated artifacts, plus unchanged
+source, installed dependencies/lockfile, governing instructions and generated artifacts (including
+`var/reports/coverage/`), plus unchanged
 original evidence. Database contents/schema/identity, containers, runtime tools and inherited environment
 values are not fingerprinted or queried for cache reuse. Ordinary planning record Markdown is
 excluded from application inputs; planning conventions, agent instructions, ADRs, templates and executable

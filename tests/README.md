@@ -8,26 +8,30 @@ Prepare the CodeIgniter runtime and locked dependencies before testing:
 ./bin/build
 ```
 
-PHPUnit 10 uses CodeIgniter's native test bootstrap and helpers. `./bin/phpunit` is a focused iteration tool;
-only `./bin/build` is the complete local/hosted gate. Neither command installs or updates dependencies.
-The gate runs PHPUnit exactly once, unfiltered. Optional focused iteration is separate, not a canonical phase:
+For a registered worktree, use `./bin/up --worktree "$PWD"` instead of plain `./bin/up`.
+Image preparation installs Xdebug 3.5.0 for PHP 8.5.12, with Xdebug features off by default. Rebuild with that
+same `up` command if the gate reports a missing or wrong driver. Neither verification command installs or
+updates dependencies. PHPUnit 10 uses CodeIgniter's native bootstrap. The gate runs PHPUnit exactly once,
+unfiltered, with `XDEBUG_MODE=coverage` for that invocation only. Focused iteration does not collect coverage
+or replace the canonical measurement:
 
 ```sh
-./bin/phpunit --filter 'FightCommonIntegrationTest|FightTransactionIntegrationTest|HelloWorldTest'
+./bin/phpunit --filter FightTransactionIntegrationTest
 ```
 
-Tests use `Tests\\Feature`, `Tests\\Database`, `Tests\\Session` and `Tests\\Unit` namespaces while preserving
-native discovery and the existing single-suite layout. The two Fight integration files retain scenario-local
-doubles. See [PHP standards](../planning/agents/php-standards.md) for analysis boundaries and narrow exceptions.
-TASK-00015 retains every existing test and integration outcome; its extra assertions establish usable native
-query results before inspecting them. This is not a coverage claim or suite reorganization.
+Each test belongs to one suite: Unit (`tests/unit`) isolates greeting and credential resolution; Integration
+(`tests/integration`) covers real package/framework boundaries, including deterministic doubles for transaction
+failure paths; Functional (`tests/feature`) exercises the routed HTTP home and native template rendering. Put new
+tests in one of these directories. This starter has unusually few unit targets and a wider package integration
+surface; do not manufacture business classes or relabel integration cases to change the ratio. See
+[PHP standards](../planning/agents/php-standards.md) for analysis boundaries and exceptions.
 
 ## Test boundaries
 
 Keep tests of application behavior and important consumer/package integration outcomes. The existing
 `FightCommonIntegrationTest` exercises configured services, transaction commit/rollback, database queue
 command/event envelopes and retries, local storage/process/scheduling effects, and safe provider transports.
-`HelloWorldTest` proves the public home response. Named URL generation uses the real `home` route, not a
+`HelloWorldTest` proves the routed public home response, title, heading, greeting and escaped dynamic text. Named URL generation uses the real `home` route, not a
 certification-only production route. On Common 1.4.0 / AccessControl 0.8.0 / HttpFoundation 8.1.9, the
 consumer tests also verify StreamId tuple deduplication/key replacement and canonical JSON, selected JSend
 status/headers/body, and intercepted PSR-18 network failure. The released JSend adapter double-encodes its envelope
@@ -52,11 +56,45 @@ with their causes rather than being reported as success. These errors are not ap
 PHPUnit does not invoke that checker to assert its stdout or exit status. Composer/runtime policy,
 governance, planning, and public dependency boundaries are likewise checked by their owning tools.
 
+The removed scaffold tested framework behavior: `APPPATH` bootstrap and URL syntax, an example model's seed count
+and soft delete, and a session round trip. The routed home and real named URL generation protect the starter's
+boot and routing; the retained selected-connection and queue SQLite tests protect the actual database contracts.
+There is no owned soft-delete model or session journey. The example migration, seeder, model and config reader
+had no remaining callers.
+
 ## Coverage and limits
 
-The current wrappers explicitly use `--no-coverage`; XML report settings alone do not establish coverage.
-There is no measured unit-coverage result or numeric coverage gate in this slice. Existing scaffold tests remain;
-this retirement is not a wholesale suite reorganization or an upstream-package correctness claim.
+After a successful `./bin/build`, open `var/reports/coverage/summary.json` for PHP line counts, per-file
+uncovered line numbers and executable files with no hits. `var/reports/coverage/html/index.html` shows the
+unadjusted combined PHPUnit coverage, including any literal template output lines counted by the tool.
+`coverage.php` (trusted local PHPUnit data, not an input to run from elsewhere) and `junit.xml` are the raw artifacts
+from that same invocation. The summary matches each expanded case's PHPUnit coverage ID to its JUnit suite and
+counts a line at most once per suite. Suite counts can overlap; do not add them to get combined coverage.
+A file with no executable lines is different from an executable file with no hits. The absent owned Domain and
+Application layers are N/A, not 100%. Line coverage is neither branch/path coverage nor proof of correctness.
+Aim for 100% meaningful owned behavior, primarily via units, without a new percentage gate. See
+[TASK-00016](../planning/tasks/00016-TASK.md#completion-notes) for the initial measurements and gap disposition.
+
+The denominator includes the complete `app/` PHP tree, `public/` PHP, `spark`, and `preload.php`:
+
+| Responsibility | Included source |
+|---|---|
+| Presentation and HTTP | `app/Controllers/`, `app/Services/StarterGreeting.php`, `app/Views/` (home, native error templates and dormant welcome view), `app/Config/Routes.php`, `public/index.php` |
+| Native bootstrap and configuration | `app/Common.php`, `app/Config/` (including Boot, Events, Database, routing and literal tables/settings), `app/Language/`, `spark`, `preload.php` |
+| Owned package composition and policy | `app/Config/Services.php` and `app/Config/FightCommon.php`, including unexecuted factories or failure paths |
+
+There are no path-level exclusions inside these roots. PHPUnit/Xdebug supply line attribution and the native
+total. The summary subtracts only attributed executable lines containing literal template output (`T_INLINE_HTML`)
+and no PHP code token; it lists those line numbers and retains the native total for comparison. Mixed PHP/HTML
+lines remain in scope. Outside the denominator: Composer `vendor/`
+(upstream implementations), `tests/` (test code), `scripts/` and `rector.php` (verification/tooling, not runtime),
+and ignored `.runs/`, `var/` and `writable/` generated/runtime data. Non-PHP assets are not scanned.
+
+Use the successful build receipt, not file presence alone, to establish a current measurement. The full gate
+clears the old canonical report at startup, writes to ignored staging and publishes the report only after its
+checks pass. Build reuse validates the original evidence and report bytes; changed/missing outputs prevent reuse.
+An interrupted or failed check is not a successful measurement. Production-profile checks run separately (with
+coverage off), so their evidence does not count toward PHPUnit line totals.
 
 The gate no longer generates or validates framework-support receipts, resolves lowest/latest dependencies, or
 installs a separate `--no-dev` dependency tree. Dependency compatibility exploration and production deployment

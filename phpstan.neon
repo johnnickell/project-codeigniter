@@ -53,11 +53,6 @@ parameters:
             identifier: booleanOr.alwaysFalse
             path: scripts/verify-composer-runtime-policy.php
             count: 1
-        # The scaffold explicitly checks runtime bootstrap; static constants already exist.
-        -
-            identifier: method.alreadyNarrowedType
-            path: tests/unit/HealthTest.php
-            count: 1
     level: 7
     paths:
         - app

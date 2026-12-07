@@ -71,7 +71,7 @@ HTTP/authentication/authorization journeys remain with the open Wayfinder owners
 | ID | Title | Status |
 |---|---|---|
 | [TASK-00015](../tasks/00015-TASK.md) | Enforce native PHP coding and architecture standards | done |
-| [TASK-00016](../tasks/00016-TASK.md) | Collect meaningful coverage in one complete test run | ready-for-agent |
+| [TASK-00016](../tasks/00016-TASK.md) | Collect meaningful coverage in one complete test run | in-progress |
 | [TASK-00017](../tasks/00017-TASK.md) | Enforce a complete once-only read-only build locally and in CI | ready-for-agent |
 <!-- /planning:children -->
 
