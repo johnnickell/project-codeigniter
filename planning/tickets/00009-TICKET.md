@@ -71,7 +71,7 @@ HTTP/authentication/authorization journeys remain with the open Wayfinder owners
 | ID | Title | Status |
 |---|---|---|
 | [TASK-00015](../tasks/00015-TASK.md) | Enforce native PHP coding and architecture standards | done |
-| [TASK-00016](../tasks/00016-TASK.md) | Collect meaningful coverage in one complete test run | ready-for-agent |
+| [TASK-00016](../tasks/00016-TASK.md) | Collect meaningful coverage in one complete test run | done |
 | [TASK-00017](../tasks/00017-TASK.md) | Enforce a complete once-only read-only build locally and in CI | ready-for-agent |
 <!-- /planning:children -->
 
@@ -108,7 +108,7 @@ This made the requirement `ready-for-agent` for TASK decomposition, not done or 
 The decision-recording operation allocated no TASKs; the subsequent approved decomposition is recorded below.
 Execution needs separate authority.
 At this decision's intake, coverage was unmeasured and analysis tools were unqualified. TASK-00015's current
-implementation evidence below now qualifies the coding tools; coverage remains TASK-00016's unfinished outcome.
+implementation evidence below qualifies the coding tools; TASK-00016 now supplies single-run coverage evidence.
 The unavailable dirty legacy T-00005 evidence remains a limit. Existing local gate results do not prove adoption of absent tools.
 This unfinished requirement keeps EPIC-00002 open; parent automation and the separate Wayfinder gates stay unchanged.
 
@@ -132,7 +132,7 @@ outcome, normally one PR:
 Decomposition of this accepted requirement is complete. The maintainer subsequently invoked Build for
 TASK-00015 in the main checkout; it delivered locally passing coding checks on its feature branch. Its later
 independent Review acceptance and applicable QA PASS are recorded in the current delivery handoff below.
-TASK-00016/00017 remain unfinished. Use the TASK Board for execution
+TASK-00016 now delivers independently accepted single-run coverage. TASK-00017 remains unfinished. Use the TASK Board for execution
 selection; do not treat this first implementation as completion of the requirement. No commit, publication
 or execution authority is added by approval of this decomposition. The unrelated application Wayfinder remains
 Open at WF-002 with its external proxy prerequisite unchanged.
@@ -151,7 +151,7 @@ implementation and explain any additional applicable checks before claiming full
 |---|---|
 | Composer version/manifest/lock/platform checks; read-only planning | Retain existing target checks and explicit warning policy; complete phase/availability and no-registry-access behavior in TASK-00017. No dependency updates or audits hidden in acceptance. |
 | PHP syntax/namespaces, installed Fight Common PHPCS, PHPStan level-7 intent, Deptrac, Rector dry-run | Implemented and locally passing through TASK-00015 and the canonical gate: actual shipped rules, level 7, native collectors plus unassigned-token rejection, one narrow Rector rule. [Versions, paths, resources and exceptions](../agents/php-standards.md) are qualified; candidate A has independent Review acceptance and applicable non-visual QA PASS. |
-| One complete backend run with coverage and separate suite attribution | Implement in TASK-00016; TASK-00017 retains exactly one invocation. Adapt to the maintainer's combined 100% goal, not the provider's hard inner-layer threshold. |
+| One complete backend run with coverage and separate suite attribution | Implemented in TASK-00016; TASK-00017 must retain exactly one invocation. Adapt to the maintainer's combined 100% goal, not the provider's hard inner-layer threshold. |
 | Source/index/content/mode stability on success/failure; concurrency protection; setup checks and diagnostic logs | Implement in TASK-00017 without copying provider gate source or introducing certification authorities. |
 | OpenAPI/public-validation freshness | N/A for this starter: no owned exported metadata/API contract. Revisit with an approved API TASK, not by creating one here. |
 | PostgreSQL identity/reset/migration/concurrency phase | Provider-specific, not transplanted. Preserve current safe SQLite transaction integration and native configuration; future persistence requirements belong to the application Wayfinder. |
@@ -187,5 +187,5 @@ Candidate A `377806f486532dd1910ed39a9a2fa98bfb7a91d4`, against reviewed base
 `21b8f73420a26dad52c08fa87f09ae6be4119f96`, has independent Review acceptance and applicable non-visual
 QA PASS with no findings. At the administrative-closeout checkpoint, publication and final remote-head
 verification remain pending in `.runs/tasks/TASK-00015/runs/2026-10-25-land-20261025T105102-0500/receipt.md`.
-TASK-00016 and TASK-00017 remain unfinished, so this TICKET stays `in-progress` and EPIC-00002 stays
-`needs-info`; use the Board for the next implementation selection.
+At that checkpoint, TASK-00016 and TASK-00017 were unfinished. This TICKET stays `in-progress` and
+EPIC-00002 stays `needs-info` while TASK-00017 remains unfinished.

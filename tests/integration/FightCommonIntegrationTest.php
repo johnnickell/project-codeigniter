@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tests\Feature;
+namespace Tests\Integration;
 
 use CodeIgniter\Config\Services as CoreServices;
 use CodeIgniter\Events\Events;

@@ -59,14 +59,13 @@ foreach ($paths as $path) {
             continue; // Native opt-in global preloader, not application discovery.
         }
         $prefixes = [
-            'app/Config/'      => 'Config\\',
-            'app/'             => 'App\\',
-            'tests/_support/'  => 'Tests\\Support\\',
-            'tests/feature/'   => 'Tests\\Feature\\',
-            'tests/database/'  => 'Tests\\Database\\',
-            'tests/session/'   => 'Tests\\Session\\',
-            'tests/unit/'      => 'Tests\\Unit\\',
-            'scripts/Quality/' => 'Quality\\'
+            'app/Config/'        => 'Config\\',
+            'app/'               => 'App\\',
+            'tests/_support/'    => 'Tests\\Support\\',
+            'tests/feature/'     => 'Tests\\Feature\\',
+            'tests/integration/' => 'Tests\\Integration\\',
+            'tests/unit/'        => 'Tests\\Unit\\',
+            'scripts/Quality/'   => 'Quality\\'
         ];
         $matched = false;
         foreach ($prefixes as $directory => $namespace) {
@@ -75,12 +74,10 @@ foreach ($paths as $path) {
             }
             $expected = $namespace.str_replace('/', '\\', substr($relative, strlen($directory), -4));
             $fixture = in_array($relative, [
-                'tests/feature/FightCommonIntegrationTest.php',
-                'tests/feature/FightTransactionIntegrationTest.php'
-            ], true) && str_starts_with($name, 'Tests\\Feature\\');
-            $migration = $relative === 'tests/_support/Database/Migrations/2020-02-22-222222_example_migration.php'
-                && $name === 'Tests\\Support\\Database\\Migrations\\ExampleMigration';
-            if ($name !== $expected && !$fixture && !$migration) {
+                'tests/integration/FightCommonIntegrationTest.php',
+                'tests/integration/FightTransactionIntegrationTest.php'
+            ], true) && str_starts_with($name, 'Tests\\Integration\\');
+            if ($name !== $expected && !$fixture) {
                 throw new RuntimeException('Namespace/path mismatch: '.$relative.' declares '.$name);
             }
             $matched = true;

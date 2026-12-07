@@ -30,6 +30,11 @@ RUN apt-get update \
     && docker-php-ext-install intl \
     && rm -rf /var/lib/apt/lists/*
 
+# Install during explicit image preparation; the test phase alone enables coverage.
+RUN pecl install xdebug-3.5.0 \
+    && docker-php-ext-enable xdebug \
+    && printf 'xdebug.mode=off\n' > /usr/local/etc/php/conf.d/99-xdebug-mode.ini
+
 WORKDIR /app
 
 # Preserve the distro executable path without retaining its affected Git package.

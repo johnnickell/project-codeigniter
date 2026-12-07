@@ -20,8 +20,8 @@
         <exclude-pattern>scripts/verify-production-profile.php</exclude-pattern>
     </rule>
     <rule ref="PSR1.Classes.ClassDeclaration.MultipleClasses">
-        <exclude-pattern>tests/feature/FightCommonIntegrationTest.php</exclude-pattern>
-        <exclude-pattern>tests/feature/FightTransactionIntegrationTest.php</exclude-pattern>
+        <exclude-pattern>tests/integration/FightCommonIntegrationTest.php</exclude-pattern>
+        <exclude-pattern>tests/integration/FightTransactionIntegrationTest.php</exclude-pattern>
     </rule>
     <!-- Native entrypoints define constants as part of boot. -->
     <rule ref="PSR1.Files.SideEffects.FoundWithSymbols">

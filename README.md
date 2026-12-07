@@ -17,7 +17,8 @@ Prepare the runtime and locked dependencies explicitly:
 Open <http://localhost:18085/> for the hello-world runtime. `./bin/build` checks the already-running runtime;
 it does not build images, install/update dependencies, or certify lowest/latest dependency lanes. GitHub Actions
 performs the same preparation and delegates verification to that exact command for pushes and pull requests
-targeting `develop`, `main`, and `release/**`.
+targeting `develop`, `main`, and `release/**`. Image preparation installs Xdebug 3.5.0 with its features off;
+the gate enables line coverage only for PHPUnit.
 
 ## Stable package baseline
 
@@ -90,20 +91,20 @@ These local checks are not deployment, external exposure, incident-response, or 
 ## Commands
 
 - `./bin/composer install` installs dependencies in the CodeIgniter runtime.
-- `./bin/phpunit` runs the PHPUnit application/integration suite in the prepared runtime.
+- `./bin/phpunit` supports focused PHPUnit runs without coverage in the prepared runtime.
 - `./bin/exec php spark list` runs the CodeIgniter-native Spark console.
 - `./bin/build` is the complete noninteractive quality gate used locally and by GitHub Actions. It checks
   planning, Composer metadata/platform/runtime policy, governance, PHP syntax/strict-types/namespaces, installed
   Fight Common PHPCS, PHPStan level 7, Deptrac (including unassigned tokens), narrow Rector dry-run, one complete
-  PHPUnit execution, the safe production profile, and public dependency boundaries.
+  PHPUnit execution with line coverage, the safe production profile, and public dependency boundaries.
 - `./bin/down` stops the complete Compose runtime.
 
 PHP contributors: read [maintained PHP standards](planning/agents/php-standards.md) for qualified versions,
 scan paths, focused commands, plugin/discovery policy and exact native exceptions. Install the committed dev lock
 explicitly; a production-only installation cannot run the quality gate. The gate never runs `phpcbf` or applies
 Rector changes. It retains exactly one complete PHPUnit invocation; do not prepend focused test runs as phases.
-Coverage remains TASK-00016's outcome and stronger orchestration remains TASK-00017's, not prerequisites deferred
-to rescue these coding checks.
+See the [test guide](tests/README.md#coverage-and-limits) for coverage results and limits. Stronger build
+orchestration remains TASK-00017's outcome.
 
 Dependency upgrades and compatibility exploration are explicit maintenance operations, not pre-submit tests.
 Framework-support receipts and their certification machinery were retired by
@@ -123,7 +124,7 @@ stable pair and security refresh with local consumer verification; candidate A h
 and applicable non-visual QA PASS, while [PR #17](https://github.com/johnnickell/project-codeigniter/pull/17) is open against `develop` for human review/merge after Land's final remote-head verification. Hosted checks are optional and unrun. Engineering enforcement is **not complete**:
 [TASK-00015](planning/tasks/00015-TASK.md)'s candidate A has independent Review acceptance and applicable
 non-visual QA PASS; at the administrative-closeout checkpoint, publication and final remote-head verification
-remain pending in its [durable Land receipt](.runs/tasks/TASK-00015/runs/2026-10-25-land-20261025T105102-0500/receipt.md). Coverage and stronger orchestration remain TASK-00016/00017. The [shared Pi binding](planning/agents/shared-workflows.md) supplies target
+remain pending in its [durable Land receipt](.runs/tasks/TASK-00015/runs/2026-10-25-land-20261025T105102-0500/receipt.md). [TASK-00016](planning/tasks/00016-TASK.md#completion-notes) delivers single-run coverage; stronger orchestration remains with TASK-00017. The [shared Pi binding](planning/agents/shared-workflows.md) supplies target
 substitutions, native selection/retained RPC boundaries and runtime-file hygiene;
 [TASK-00013](planning/tasks/00013-TASK.md#current-delivery-status) records accepted local delivery evidence;
 [PR #16](https://github.com/johnnickell/project-codeigniter/pull/16) awaits human review/merge. Native capability
