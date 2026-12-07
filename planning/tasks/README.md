@@ -21,7 +21,7 @@ Legacy TASK-00005 is reserved; see [MIGRATION.md](../MIGRATION.md). [Archived TA
 | [TASK-00013](00013-TASK.md) | Integrate CodeIgniter's shared Pi workflow binding | done | [TICKET-00010](../tickets/00010-TICKET.md) |
 | [TASK-00014](00014-TASK.md) | Adopt the qualified stable Fight package baseline | done | [TICKET-00008](../tickets/00008-TICKET.md) |
 | [TASK-00015](00015-TASK.md) | Enforce native PHP coding and architecture standards | done | [TICKET-00009](../tickets/00009-TICKET.md) |
-| [TASK-00016](00016-TASK.md) | Collect meaningful coverage in one complete test run | in-progress | [TICKET-00009](../tickets/00009-TICKET.md) |
+| [TASK-00016](00016-TASK.md) | Collect meaningful coverage in one complete test run | done | [TICKET-00009](../tickets/00009-TICKET.md) |
 | [TASK-00017](00017-TASK.md) | Enforce a complete once-only read-only build locally and in CI | ready-for-agent | [TICKET-00009](../tickets/00009-TICKET.md) |
 | [TASK-00018](00018-TASK.md) | Separate CodeIgniter local tooling from deployable service configuration | needs-triage | — |
 | [TASK-00019](00019-TASK.md) | Activate the first administrator and sign in | ready-for-agent | [TICKET-00011](../tickets/00011-TICKET.md) |
