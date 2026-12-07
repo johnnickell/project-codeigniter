@@ -27,7 +27,9 @@ renaming its resources. Worktree ports bind dynamically on loopback; inspect the
 ingress enrollment, custom DNS, certificate enrollment, database migrations or imported main data is implicit.
 Already-enrolled local projects maintain their host binding and HTTPS preview during startup as described below.
 
-From the selected isolated checkout prepare dependencies/runtime with:
+## Prepare the verification app
+
+From the selected isolated checkout, prepare the app and dependencies for the gate:
 
 ```sh
 ./bin/up --verification --worktree "$PWD"
@@ -46,10 +48,30 @@ checks exact project and checkout labels, removes its app and private network, a
 and shared builder cache for later preparation. The hosted job runs this same setup and cleanup on its own
 runner, with cleanup set to run even on failure. Hosted results are separate from local logs.
 
-For web use, `bin/up --worktree PATH --build-only` still builds without starting the stack. Main and worktrees
-have separate images, networks, source mounts and generated output. Explicit image preparation installs
-Xdebug 3.5.0; features are off except for canonical PHPUnit coverage. The native Git common directory is
-mounted read-only so linked-worktree locators work without a metadata copy.
+Main and worktrees have separate images, networks, source mounts and generated output. Explicit image
+preparation installs Xdebug 3.5.0; features are off except for canonical PHPUnit coverage. The native Git
+common directory is mounted read-only so linked-worktree locators work without a metadata copy.
+
+## Rebuild a rejected app
+
+If build preflight reports missing Composer or the wrong Xdebug version, rebuild from the checkout that ran
+`./bin/build`. Keep the runtime mode you originally started. If unsure, list the selected checkout's containers
+and show their verification label:
+
+```sh
+./bin/runtime docker ps -a --format '{{.Names}} {{.Label "io.fight.verification-runtime"}}'
+```
+
+The verification app shows `1`; the full web app has no verification label. If you cannot confirm ownership
+or mode, stop rather than switch modes or rebuild another checkout.
+
+| Runtime mode | Linked checkout (from its root) | Canonical main checkout |
+|---|---|---|
+| Verification app only | `./bin/up --verification --worktree "$PWD"` | `./bin/up --verification` |
+| Full web stack | `./bin/up --worktree "$PWD"` | `./bin/up` |
+
+Rerun `./bin/build` after setup succeeds. Never run unqualified `./bin/up` to recover a linked checkout:
+it targets main. To deliberately switch to browser use, follow [the full web setup](#local-qa-and-shared-https).
 
 ## Two caches with different lifetimes
 
@@ -149,10 +171,20 @@ application or QA environments use the Docker-first path above.
 
 ## Local QA and shared HTTPS
 
-Prepare dependencies and start the exact isolated checkout using the commands above. For a browser smoke
-check, use the loopback URL reported by `./bin/runtime docker compose ps`. To preview the same running
-checkout through shared HTTPS, run from that checkout with an absolute path to a Fight Agent OS supplier
-checkout that supports framework previews.
+Browser and HTTPS checks need the full web stack. The verification app has no published HTTP port. From
+inside the selected linked checkout, wait for any build or focused test to finish. If you started the
+verification app, stop it first with `./bin/down --verification --worktree "$PWD"`. Continue only after it
+succeeds: the two modes use the same Compose project and private network. Do not use full-stack teardown for
+this switch; verification teardown keeps dependencies and the image tag.
+
+Start the full stack with `./bin/up --worktree "$PWD"` (without `--verification`), and prepare dependencies
+with `./bin/composer install --no-interaction --prefer-dist --no-progress` if not already prepared. For main,
+run from the canonical checkout and omit `--worktree "$PWD"` in both lifecycle commands. `--build-only`
+prepares images without starting HTTP services and is not browser setup.
+
+For a browser smoke check, use the loopback URL reported by `./bin/runtime docker compose ps`. To preview the
+same running checkout through shared HTTPS, run from that checkout with an absolute path to a Fight Agent OS
+supplier checkout that supports framework previews.
 
 ```sh
 ./bin/ingress certificate --certificate-action setup --supplier "$supplier"
@@ -165,8 +197,8 @@ For multiple frameworks, render all consumers together using the supplier's docu
 Inspect, install, syntax-check and reload the owned Herd include explicitly. See
 `docs/engineering/RESOURCE_LIFECYCLE.md` in Fight Agent OS for details.
 
-The framework owns its HTTP service and readiness. Stop this checkout and its gateway together using
-`./bin/down --worktree "$PWD"`. Remove its preview leaf explicitly with
+The framework owns its HTTP service and readiness. Stop the linked web stack and its gateway together using
+`./bin/down --worktree "$PWD"` (or `./bin/down` from main). Remove its preview leaf explicitly with
 `./bin/ingress certificate --certificate-action remove --supplier "$supplier"` after teardown.
 
 ## Maintainer ownership

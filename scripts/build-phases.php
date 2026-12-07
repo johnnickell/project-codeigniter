@@ -28,7 +28,10 @@ try {
             throw new RuntimeException('The running app cannot read the verification checkout marker.');
         }
         if (phpversion('xdebug') !== '3.5.0' || !is_executable('/usr/bin/composer')) {
-            throw new RuntimeException('Expected Composer and Xdebug 3.5.0; explicitly rebuild the app with ./bin/up.');
+            $guide = 'docs/engineering/LOCAL_TOOLING.md#rebuild-a-rejected-app';
+            throw new RuntimeException(
+                'Expected Composer and Xdebug 3.5.0. See '.$guide.' to rebuild this checkout in its current mode.'
+            );
         }
         foreach (['autoload.php', 'bin/phpcs', 'bin/phpstan', 'bin/deptrac', 'bin/rector', 'bin/phpunit'] as $tool) {
             if (!is_readable('vendor/'.$tool)) {
