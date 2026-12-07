@@ -34,5 +34,5 @@ Legacy TASK-00005 is reserved; see [MIGRATION.md](../MIGRATION.md). [Archived TA
 | [TASK-00026](00026-TASK.md) | Browse Roles and Permissions | ready-for-agent | [TICKET-00013](../tickets/00013-TICKET.md) |
 | [TASK-00027](00027-TASK.md) | Maintain custom Roles and their grants | ready-for-agent | [TICKET-00013](../tickets/00013-TICKET.md) |
 | [TASK-00028](00028-TASK.md) | Qualify PostgreSQL for the starter's database integration tests | ready-for-agent | — |
-| [TASK-00029](00029-TASK.md) | Run the PHP build natively in GitHub Actions | in-progress | — |
+| [TASK-00029](00029-TASK.md) | Run the PHP build natively in GitHub Actions | done | — |
 <!-- /planning:records -->
