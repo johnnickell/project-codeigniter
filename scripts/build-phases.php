@@ -9,17 +9,18 @@ require __DIR__.'/Tooling/Command.php';
 require __DIR__.'/Tooling/Storage.php';
 
 $operation = $argv[1] ?? '';
+$native = $operation === '--native';
+$root = getcwd();
+$remove = ['rm', '-rf', PHP_OS_FAMILY === 'Darwin' ? '-x' : '--one-file-system', '--'];
 $lock = null;
 $stage = null;
 $status = 1;
 try {
-    if (getcwd() !== '/app') {
-        throw new RuntimeException('Verification phases require the prepared /app service.');
+    if ($root === false || (!$native && $root !== '/app')) {
+        throw new RuntimeException('Verification phases require the native checkout or the prepared /app service.');
     }
     $lock = Storage::lock(Storage::directory('.runs/build').'/container.lock');
-    if ($operation === '--focused') {
-        $status = Command::run([PHP_BINARY, 'vendor/bin/phpunit', '--no-coverage', ...array_slice($argv ?? [], 2)]);
-    } elseif ($operation === '--preflight') {
+    if ($operation === '--preflight') {
         $proof = $argv[2] ?? '';
         if (
             !preg_match('~^\.runs/build/[a-f0-9]{24}/mount$~D', $proof)
@@ -33,10 +34,31 @@ try {
                 'Expected Composer and Xdebug 3.5.0. See '.$guide.' to rebuild this checkout in its current mode.'
             );
         }
+    } elseif ($native) {
+        $guide = 'docs/engineering/LOCAL_TOOLING.md#prepare-php-for-native-ci';
+        foreach (['xdebug', 'sqlite3'] as $extension) {
+            if (!extension_loaded($extension)) {
+                throw new RuntimeException('Native PHP needs '.$extension.'; see '.$guide.'.');
+            }
+        }
+        try {
+            $composer = Command::capture(['composer', '--version', '--no-interaction']);
+        } catch (RuntimeException $error) {
+            throw new RuntimeException('Native PHP needs Composer 2 on PATH; see '.$guide.'.', previous: $error);
+        }
+        if (!str_starts_with($composer, 'Composer version 2.')) {
+            throw new RuntimeException('Native PHP needs Composer 2 on PATH; see '.$guide.'.');
+        }
+    }
+    if ($operation === '--preflight' || $native) {
         foreach (['autoload.php', 'bin/phpcs', 'bin/phpstan', 'bin/deptrac', 'bin/rector', 'bin/phpunit'] as $tool) {
             if (!is_readable('vendor/'.$tool)) {
-                $install = './bin/composer install --no-interaction --prefer-dist --no-progress';
-                throw new RuntimeException('Missing vendor/'.$tool.'; run '.$install.' before ./bin/build.');
+                $composer = $native ? 'composer' : './bin/composer';
+                throw new RuntimeException(sprintf(
+                    'Missing vendor/%s; run %s install --no-interaction --prefer-dist --no-progress before the gate.',
+                    $tool,
+                    $composer
+                ));
             }
         }
         printf(
@@ -44,8 +66,12 @@ try {
             PHP_VERSION,
             phpversion('xdebug')
         );
+    }
+    if ($operation === '--focused') {
+        $status = Command::run([PHP_BINARY, 'vendor/bin/phpunit', '--no-coverage', ...array_slice($argv ?? [], 2)]);
+    } elseif ($operation === '--preflight') {
         $status = 0;
-    } elseif ($operation === '--run') {
+    } elseif ($operation === '--run' || $native) {
         Storage::directory('var/reports');
         $cache = Storage::directory('var/cache');
         $stage = Storage::directory($cache.'/coverage.'.bin2hex(random_bytes(12)));
@@ -108,7 +134,7 @@ try {
             if (is_link($previous)) {
                 throw new RuntimeException('Coverage output must not be redirected.');
             }
-            $status = Command::run(['rm', '-rf', '--one-file-system', '--', $previous], STDOUT);
+            $status = Command::run([...$remove, $previous], STDOUT);
             if ($status === 0 && !rename($stage, $previous)) {
                 throw new RuntimeException('Could not move fresh coverage into '.$previous);
             }
@@ -124,8 +150,8 @@ try {
     fwrite(STDERR, 'Application verification incomplete: '.$error->getMessage()."\n");
     $status = 1;
 } finally {
-    if ($stage !== null && !is_link($stage) && realpath($stage) === '/app/'.$stage) {
-        $cleanup = Command::run(['rm', '-rf', '--one-file-system', '--', $stage], STDOUT);
+    if ($stage !== null && !is_link($stage) && realpath($stage) === $root.'/'.$stage) {
+        $cleanup = Command::run([...$remove, $stage], STDOUT);
         $status = $status === 0 ? $cleanup : $status;
     }
     if (is_resource($lock)) {

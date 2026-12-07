@@ -15,17 +15,25 @@ final class Build
     public const DIRECTORY = '.runs/build';
 
     private const POINTER = 'var/build.json';
+    private const PHASE_ENV = ['env', 'XDEBUG_MODE=off', 'COMPOSER_DISABLE_NETWORK=1', 'COMPOSER_NO_INTERACTION=1'];
 
     private int $signal = 0;
 
     /**
      * Runs the canonical gate or verifies the exact previous application result
      */
-    public function run(bool $force): int
+    public function run(bool $force, bool $native): int
     {
         putenv('GIT_OPTIONAL_LOCKS=0');
         putenv('GIT_NO_LAZY_FETCH=1');
-        foreach ([self::DIRECTORY, '.runs/cache', 'var/cache/', 'var/reports/coverage', self::POINTER] as $path) {
+        if (
+            $native && (getenv('GIT_INDEX_FILE') !== false
+            || trim(Command::capture(['git', 'rev-parse', '--show-toplevel'])) !== getcwd())
+        ) {
+            throw new RuntimeException('Use the checkout root and its native Git index.');
+        }
+        $paths = [self::DIRECTORY, '.runs/cache', 'var/cache/', 'var/reports/coverage'];
+        foreach ($native ? $paths : [...$paths, self::POINTER] as $path) {
             Storage::ignored($path);
         }
         Storage::directory('var');
@@ -43,7 +51,7 @@ final class Build
                 throw new RuntimeException('Could not create a private build log.');
             }
             try {
-                return $this->verify($force, $directory, $log);
+                return $this->verify($force, $native, $directory, $log);
             } finally {
                 fclose($log);
             }
@@ -56,10 +64,11 @@ final class Build
      * Records the result only after a final source/index snapshot on any outcome
      *
      * @param boolean $force
+     * @param boolean $native
      * @param string $directory
      * @param resource $log
      */
-    private function verify(bool $force, string $directory, $log): int
+    private function verify(bool $force, bool $native, string $directory, $log): int
     {
         $root = getcwd();
         $started = hrtime(true);
@@ -70,7 +79,7 @@ final class Build
         try {
             $before = Source::snapshot();
             Command::line($log, 'Starting source/index snapshot: '.Source::digest($before)."\n");
-            $status = $this->runChecks($force, $directory, $log, $before['files'], $key, $outputs, $reused);
+            $status = $this->runChecks($force, $native, $directory, $log, $before['files'], $key, $outputs, $reused);
         } catch (Throwable $error) {
             Command::line($log, 'Build incomplete: '.$error->getMessage()."\n");
         } finally {
@@ -124,6 +133,7 @@ final class Build
      * Runs fresh planning and runtime checks before attempting application reuse
      *
      * @param boolean $force
+     * @param boolean $native
      * @param string $directory
      * @param resource $log
      * @param array<string, string> $files
@@ -137,6 +147,7 @@ final class Build
      */
     private function runChecks(
         bool $force,
+        bool $native,
         string $directory,
         $log,
         array $files,
@@ -144,7 +155,7 @@ final class Build
         ?string &$outputs,
         ?string &$reused
     ): int {
-        if (is_link(self::POINTER) || (file_exists(self::POINTER) && !is_file(self::POINTER))) {
+        if (!$native && (is_link(self::POINTER) || (file_exists(self::POINTER) && !is_file(self::POINTER)))) {
             throw new RuntimeException('Build evidence pointer is not a checkout-owned file.');
         }
         if ($force) {
@@ -160,6 +171,23 @@ final class Build
         if ($root === false) {
             throw new RuntimeException('Cannot read the working directory.');
         }
+        $home = Storage::directory($directory.'/composer');
+        // Composer may look in default repositories even for `prohibits php --locked`.
+        Storage::write($home.'/config.json', '{"repositories":{"packagist.org":false}}'."\n");
+        $phaseRoot = $native ? $root : '/app';
+        $command = [...self::PHASE_ENV, 'COMPOSER_HOME='.$phaseRoot.'/'.$home,
+            'COMPOSER_CACHE_DIR='.$phaseRoot.'/var/cache/composer', $native ? PHP_BINARY : 'php',
+            'scripts/build-phases.php'];
+        if ($native) {
+            Command::line($log, "Native PHP; running fresh application checks without Docker or reuse.\n");
+            $this->prepareOutputs();
+            $status = $this->interrupted() ? 1 : Command::run([...$command, '--native'], $log);
+            if ($status === 0) {
+                $outputs = Source::outputs();
+            }
+
+            return $status;
+        }
         $runtime = new Runtime($root);
         $app = $runtime->app();
         Command::line(
@@ -168,9 +196,6 @@ final class Build
         );
         $proof = $directory.'/mount';
         Storage::write($proof, random_bytes(32));
-        $command = ['env', 'XDEBUG_MODE=off', 'COMPOSER_DISABLE_NETWORK=1', 'COMPOSER_NO_INTERACTION=1',
-            'COMPOSER_HOME=/app/var/cache/composer-home', 'COMPOSER_CACHE_DIR=/app/var/cache/composer',
-            'php', 'scripts/build-phases.php'];
         $ready = Command::run($runtime->exec($app['id'], [...$command, '--preflight', $proof,
             Source::fileHash($proof)]), $log);
         if ($ready !== 0 || $this->interrupted()) {
@@ -178,11 +203,7 @@ final class Build
 
             return $ready;
         }
-        $writable = ['.runs/cache', 'var/cache', 'var/reports', 'writable/cache', 'writable/logs',
-            'writable/fight-common-storage'];
-        foreach ($writable as $path) {
-            Storage::writableTree($path);
-        }
+        $this->prepareOutputs();
         try {
             $key = Source::application($files, $app);
         } catch (Throwable $error) {
@@ -209,6 +230,18 @@ final class Build
         }
 
         return $status;
+    }
+
+    /**
+     * Checks writable output directories before running application tools
+     */
+    private function prepareOutputs(): void
+    {
+        $writable = ['.runs/cache', 'var/cache', 'var/reports', 'writable/cache', 'writable/logs',
+            'writable/fight-common-storage'];
+        foreach ($writable as $path) {
+            Storage::writableTree($path);
+        }
     }
 
     /**

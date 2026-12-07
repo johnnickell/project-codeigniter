@@ -45,8 +45,7 @@ no published port or ingress setup. It uses the same checkout project, image tag
 web stack. If that stack is already prepared, use its `app` rather than starting another runtime; stop it with
 its existing lifecycle. `--verification` refuses to take over a web stack or shared resources. Its cleanup
 checks exact project and checkout labels, removes its app and private network, and leaves the local image tag
-and shared builder cache for later preparation. The hosted job runs this same setup and cleanup on its own
-runner, with cleanup set to run even on failure. Hosted results are separate from local logs.
+and shared builder cache for later preparation. GitHub Actions does not use this Docker lifecycle.
 
 Main and worktrees have separate images, networks, source mounts and generated output. Explicit image
 preparation installs Xdebug 3.5.0; features are off except for canonical PHPUnit coverage. The native Git
@@ -99,13 +98,33 @@ removes only reserved task image tags, project containers, private networks and 
 Main down preserves named data volumes. Unknown resource labels and foreign consumers, including stopped
 containers, hold the affected teardown instead of being treated as disposable.
 
+## Prepare PHP for native CI
+
+The [GitHub workflow](../../.github/workflows/build.yml) sets up PHP 8.5 (at least 8.5.12), Xdebug with
+features off by default, Composer 2, and the extensions for the lock and gate, including PCNTL and SQLite3.
+It then installs the committed lock, including dev tools, on the runner. To check an equivalent prepared
+native environment, make that PHP and Composer available on `PATH`, then run:
+
+```sh
+composer install --no-interaction --prefer-dist --no-progress
+./bin/build --native
+```
+
+Native verification never checks or starts a Compose project. If a prerequisite fails, fix the runner setup
+or install the locked dependencies; the gate stops without falling back to Docker. It requires working Git
+checkout metadata and rejects an alternate Git index. Native runs always execute the application checks freshly
+and do not write the local Docker reuse pointer. Check GitHub Actions for the actual hosted revision and result;
+a native run elsewhere or a local Docker run is not hosted evidence.
+
 ## The once-only build
 
-`./bin/build` checks a prepared checkout. Neither a hit nor a miss installs or updates dependencies, audits,
-builds images, starts services, exports configuration or fixes source. Composer network access is disabled.
-The host takes a Git/source snapshot, runs read-only PHP planning once, then verifies the registered Compose
-project, exactly one running `app` container, the `/app` bind and a checkout marker read inside that container.
-The app checks the prepared Composer, Xdebug and vendor tools before any reuse. Every fresh run then checks:
+`./bin/build` and `./bin/build --native` check a prepared checkout. Neither installs or updates dependencies,
+audits, builds images, starts services, exports configuration or fixes source. The gate disables Composer network
+access and the default Packagist repository in a private Composer home so locked PHP-version checks work offline.
+Both take a Git/source snapshot and run read-only PHP planning once. The local Docker entry also verifies the
+registered Compose project, exactly one running `app` container, the `/app` bind and a checkout marker read
+inside that container. Both check the prepared Composer, Xdebug and vendor tools. Every fresh run shares these
+ordered checks:
 
 1. Composer manifest/lock, installed platform, runtime policy and repository governance.
 2. PHP syntax/strict types/namespaces, Fight Common PHPCS, PHPStan, both Deptrac checks and Rector dry-run.
@@ -121,7 +140,7 @@ cannot detect edits restored before the final observation. Unsupported or unread
 
 Each admitted run prints its private `.runs/build/<run>/build.log` path, with ordered commands, durations,
 exits and warnings, and writes a `result.json` after final verification. Old coverage can remain after a failed
-attempt; use the current run outcome, not the report directory alone. The original success pointer is
+attempt; use the current run outcome, not the report directory alone. The local Docker success pointer is
 `var/build.json`. Reuse requires matching app container/image/start, source, governing instructions, installed
 `vendor/`, local `.env` bytes and mode if present, expected output artifacts, and unchanged original log and
 result. A symlinked `.env`, a symlink in tracked or unignored source, or a tracked path beneath a symlink makes
@@ -133,8 +152,8 @@ application reuse; they are still snapshotted and checked freshly. Old formats, 
 inputs miss. Do not rerun the full suite because only the worker role changed.
 `--force` invalidates prior reuse and deliberately runs the application gate fresh.
 
-Canonical builds, `./bin/phpunit` and verification runtime lifecycle share a checkout lock. The app also locks
-test/report work in case the Docker CLI disconnects before its child exits. Wait for the owner; never delete
+Both build modes, `./bin/phpunit` and the verification runtime lifecycle share a checkout lock. The phase
+runner also locks test/report work in case the Docker CLI disconnects before its child exits. Wait for the owner; never delete
 retained lock files to unblock a run. Do not change source, vendor or runtime or run raw tool commands that write
 shared output underneath a running gate. On interruption, wait for native processes to exit; then inspect the
 printed log and final result. A missing result or an interrupted attempt is not success. A hard kill may leave

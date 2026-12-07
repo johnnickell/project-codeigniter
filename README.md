@@ -18,9 +18,9 @@ Compose. In a linked checkout, add `--worktree "$PWD"` to the lifecycle commands
 This starts no HTTP listener. For the hello-world site, use the regular `./bin/up` web stack and open
 <http://localhost:18085/> in main; an already prepared web stack's `app` can run the same gate. Stop the
 verification-only app with `./bin/down --verification` before switching stacks. The gate does not prepare or
-repair the checkout. GitHub Actions uses the same setup and gate for pushes and pull requests targeting
-`develop`, `main`, and `release/**`, then always attempts its own app/network cleanup. Local results do not
-prove hosted execution.
+repair the checkout. GitHub Actions uses native PHP, Xdebug and locked runner dependencies, not Docker, for
+pushes and pull requests targeting `develop`, `main`, and `release/**`. It runs the same checks through
+`./bin/build --native`. Local results do not prove hosted execution.
 
 ## Stable package baseline
 
@@ -95,9 +95,10 @@ These local checks are not deployment, external exposure, incident-response, or 
 - `./bin/composer install` installs dependencies in the CodeIgniter runtime.
 - `./bin/phpunit` supports focused PHPUnit runs without coverage in the prepared runtime.
 - `./bin/exec php spark list` runs the CodeIgniter-native Spark console.
-- `./bin/build` is the complete noninteractive quality gate used locally and by GitHub Actions. It checks
-  planning, Composer metadata/platform/runtime policy, governance, PHP syntax/strict-types/namespaces, installed
-  Fight Common PHPCS, PHPStan level 7, Deptrac (including unassigned tokens), narrow Rector dry-run, one complete
+- `./bin/build` verifies the prepared local Docker app; `./bin/build --native` verifies the prepared CI runner.
+  Both are noninteractive and check planning, Composer metadata/platform/runtime policy, governance,
+  PHP syntax/strict-types/namespaces, installed Fight Common PHPCS, PHPStan level 7, Deptrac (including
+  unassigned tokens), narrow Rector dry-run, one complete
   PHPUnit execution with line coverage, the safe production profile, and public dependency boundaries.
 - `./bin/down` stops the complete Compose runtime.
 

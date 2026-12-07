@@ -7,16 +7,16 @@ generated Board/index rows. See `planning/tasks/BOARD.md` for execution and `pla
 
 For shared Pi skills, use the [target workflow binding](planning/agents/shared-workflows.md) for capability
 resolution, native selection, retained RPC resume and independent delivery boundaries. `next` recommends only;
-explicit `/skill:build` coordinates delivery, while `./bin/build` only verifies locally. Runtime observations are
+explicit `/skill:build` coordinates delivery, while `./bin/build` only verifies a checkout. Runtime observations are
 not canonical Review/QA evidence. Do not install resources, enroll or run paid probes as implicit setup.
 
 For a fresh verification checkout, use host PHP 8.4+ with PCNTL, Git and Docker Compose. Run
 `./bin/up --verification` (add `--worktree "$PWD"` in a linked checkout), then
 `./bin/composer install --no-interaction --prefer-dist --no-progress`. The application tools run in `app`;
 planning and orchestration use host PHP. Keep `app` running for `./bin/build`, which never installs dependencies
-or starts services. GitHub Actions uses the same gate and always calls `./bin/down --verification` for its own
-app/network. See [local tooling](docs/engineering/LOCAL_TOOLING.md#the-once-only-build) for cache, locking,
-and failure recovery.
+or starts services. GitHub Actions instead prepares [native PHP and Composer](docs/engineering/LOCAL_TOOLING.md#prepare-php-for-native-ci)
+and runs `./bin/build --native` with the same checks and no Docker. See the
+[gate guide](docs/engineering/LOCAL_TOOLING.md#the-once-only-build) for logs, locking and failure recovery.
 Do not publish tags, packages, templates, or distributions as part of a code change.
 
 Dependency updates and compatibility exploration require deliberate maintenance work. Do not restore support
