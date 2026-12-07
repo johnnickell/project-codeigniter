@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use PHPUnit\Runner\Version;
 use SebastianBergmann\CodeCoverage\CodeCoverage;
 use SebastianBergmann\CodeCoverage\Node\File;
+use SebastianBergmann\CodeCoverage\Report\Html\Facade as HtmlReport;
 
 require __DIR__.'/../vendor/autoload.php';
 
@@ -146,8 +148,23 @@ $result = [
     'unexecuted' => array_keys($unexecuted),
     'files'      => $files
 ];
-$json = json_encode($result, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT);
-if (file_put_contents($directory.'/summary.json', $json."\n") === false) {
+// Run the native renderer directly so its exceptions and asset-copy warnings fail the gate.
+$index = $directory.'/html/index.html';
+set_error_handler(static function (int $severity, string $message): never {
+    throw new RuntimeException('Could not write HTML coverage: '.$message);
+}, E_WARNING);
+try {
+    $renderer = new HtmlReport(sprintf(' and <a href="https://phpunit.de/">PHPUnit %s</a>', Version::id()));
+    $renderer->process($coverage, $directory.'/html');
+} finally {
+    restore_error_handler();
+}
+if (!is_file($index) || !filesize($index)) {
+    throw new RuntimeException('Incomplete coverage: expected a nonempty HTML index.');
+}
+
+$json = json_encode($result, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT)."\n";
+if (file_put_contents($directory.'/summary.json', $json) !== strlen($json)) {
     throw new RuntimeException('Could not write the coverage summary.');
 }
 

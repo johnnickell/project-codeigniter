@@ -49,18 +49,19 @@ Do not test receipt machinery, Composer output parsing, quality-tool behavior, b
 in the product suite. Do not manufacture fake Composer executables or invalid tool fixtures. TASK-00007 removes the
 framework-support receipt and verifier-wrapper tests rather than moving them to another test suite.
 
-The gate invokes `scripts/verify-production-profile.php` directly to check production credential rejection and
-safe configured provider behavior. Its transports are intercepted/local: no external provider delivery is
+The gate invokes `scripts/verify-production-profile.php` directly to check the committed HTTP base URL with
+CodeIgniter's `SiteURI`, without PHPUnit or environment overrides, and to check production credential rejection
+and safe configured provider behavior. Its transports are intercepted/local: no external provider delivery is
 claimed. The production check also verifies intercepted Twilio 503 and public/private Mercure failures propagate
 with their causes rather than being reported as success. These errors are not approved public diagnostics.
 PHPUnit does not invoke that checker to assert its stdout or exit status. Composer/runtime policy,
 governance, planning, and public dependency boundaries are likewise checked by their owning tools.
 
-The removed scaffold tested framework behavior: `APPPATH` bootstrap and URL syntax, an example model's seed count
-and soft delete, and a session round trip. The routed home and real named URL generation protect the starter's
-boot and routing; the retained selected-connection and queue SQLite tests protect the actual database contracts.
-There is no owned soft-delete model or session journey. The example migration, seeder, model and config reader
-had no remaining callers.
+The retired URL check protected the starter's committed HTTP default; the direct `SiteURI` check preserves that
+assurance. The routed home and real named URL generation protect boot and routing. The retained SQLite tests
+protect actual transaction and queue behavior. The rest of the scaffold checked a framework bootstrap constant,
+an example model's seed count and soft delete, and a framework session round trip. There is no owned soft-delete
+model or session journey.
 
 ## Coverage and limits
 
@@ -91,10 +92,12 @@ lines remain in scope. Outside the denominator: Composer `vendor/`
 and ignored `.runs/`, `var/` and `writable/` generated/runtime data. Non-PHP assets are not scanned.
 
 Use the successful build receipt, not file presence alone, to establish a current measurement. The full gate
-clears the old canonical report at startup, writes to ignored staging and publishes the report only after its
-checks pass. Build reuse validates the original evidence and report bytes; changed/missing outputs prevent reuse.
-An interrupted or failed check is not a successful measurement. Production-profile checks run separately (with
-coverage off), so their evidence does not count toward PHPUnit line totals.
+checks the checkout-owned output directories, clears the old report, and writes to ignored private staging.
+It generates the required HTML report directly from the raw same-run coverage; rendering errors or a missing or
+empty HTML index fail the gate. Only after all checks pass does the gate publish the complete report. Build reuse
+validates the original evidence and report bytes; changed or missing outputs prevent reuse. An interrupted or
+failed check is not a successful measurement. Production-profile checks run separately with coverage off, so
+their evidence does not count toward PHPUnit line totals.
 
 The gate no longer generates or validates framework-support receipts, resolves lowest/latest dependencies, or
 installs a separate `--no-dev` dependency tree. Dependency compatibility exploration and production deployment

@@ -70,8 +70,12 @@ def main(root):
     config = configuration(root)
     require(all(arg in ['--force', *config.get('build_options', [])] for arg in sys.argv[1:]),
             'Usage: ./bin/build [--force]')
+    for relative in ('var', 'var/reports', 'var/cache'):
+        parent = root / relative
+        require(not parent.is_symlink() and (not parent.exists() or parent.is_dir()),
+                f'Build needs a checkout-owned directory at {relative} (not a redirect).')
     cache = root / 'var/build.json'
-    cache.parent.mkdir(parents=True, exist_ok=True)
+    cache.parent.mkdir(exist_ok=True)
     with (root / 'var/build.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         force = '--force' in sys.argv[1:]

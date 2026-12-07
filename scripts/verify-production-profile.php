@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use CodeIgniter\Boot;
 use CodeIgniter\Config\Services as CoreServices;
+use CodeIgniter\HTTP\SiteURI;
+use Config\App;
 use Config\Paths;
 use Fight\Common\Application\Observability\HealthCheck;
 use Fight\Common\Application\Observability\MetricsCollector;
@@ -35,6 +37,13 @@ require $paths->systemDirectory.'/Boot.php';
 Boot::bootConsole($paths);
 
 try {
+    // Check the committed default before BaseConfig can apply environment overrides.
+    $defaultApp = (new ReflectionClass(App::class))->newInstanceWithoutConstructor();
+    productionAssert(
+        'http://localhost:18085/' === (new SiteURI($defaultApp))->getBaseURL(),
+        'The committed HTTP base URL must resolve to http://localhost:18085/.'
+    );
+
     // Exercise application-owned credential guards directly, not this script's exit/output contract.
     $config = config('FightCommon');
     foreach (['jwtSecret', 'mercureUrl', 'mercureJwt', 'twilioAccountSid', 'twilioAuthToken'] as $property) {

@@ -7,8 +7,20 @@ cd "$(dirname "$0")/.."
 ./bin/planning-check
 ./bin/exec sh -e <<'GATE'
     export XDEBUG_MODE=off
-    report=var/reports/coverage
-    rm -rf -- "$report"
+    root=$(pwd -P)
+    enter_output_parent() {
+        if [ -L "$1" ] || ! cd -P -- "$1" || [ "$(pwd -P)" != "$root/$1" ]; then
+            printf 'Coverage needs a checkout-owned directory at %s (not a redirect).\n' "$1" >&2
+            exit 1
+        fi
+    }
+    for directory in var var/reports var/cache; do
+        if [ ! -e "$directory" ] && [ ! -L "$directory" ]; then
+            mkdir -- "$directory"
+        fi
+        (enter_output_parent "$directory")
+    done
+    (enter_output_parent var/reports; rm -rf --one-file-system -- coverage)
     if [ ! -f vendor/autoload.php ]; then
         echo "Dependencies are missing; run ./bin/composer install before ./bin/build." >&2
         exit 1
@@ -29,12 +41,12 @@ cd "$(dirname "$0")/.."
         printf 'Coverage needs Xdebug 3.5.0 (found: %s). Rebuild with ./bin/up (use --worktree "$PWD" in a linked checkout).\n' "${driver:-missing}" >&2
         exit 1
     fi
-    mkdir -p var/cache var/reports
-    coverage=$(mktemp -d var/cache/coverage.XXXXXX)
-    trap 'rm -rf -- "$coverage"' EXIT
+    staging=$(enter_output_parent var/cache; mktemp -d coverage.XXXXXX)
+    coverage="$root/var/cache/$staging"
+    trap '(enter_output_parent var/cache; rm -rf --one-file-system -- "$staging")' EXIT
     trap 'exit 1' HUP INT TERM
     XDEBUG_MODE=coverage php vendor/bin/phpunit --configuration phpunit.dist.xml \
-        --coverage-php "$coverage/coverage.php" --coverage-html "$coverage/html" --log-junit "$coverage/junit.xml"
+        --coverage-php "$coverage/coverage.php" --log-junit "$coverage/junit.xml"
     php scripts/report-coverage.php "$coverage"
 
     CI_ENVIRONMENT=production \
@@ -45,6 +57,8 @@ cd "$(dirname "$0")/.."
     fightcommon_twilioAuthToken=test-auth-token \
     php scripts/verify-production-profile.php
     php scripts/public-contract-check.php
-    mv "$coverage" "$report"
-    printf 'Coverage reports: %s\n' "$report"
+    (enter_output_parent var/cache)
+    (enter_output_parent var/reports; mv -T -- "$coverage" coverage)
+    trap - EXIT
+    printf 'Coverage reports: var/reports/coverage\n'
 GATE
