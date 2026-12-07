@@ -105,6 +105,7 @@ acceptance; no Wayfinder decision or external prerequisite was closed here.
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
 | — | [TASK-00003](00003-TASK.md) | Prepare Fight Common 2.0 Migration | [TICKET-00003 — Qualify a future Fight Common 2.0 migration](../tickets/00003-TICKET.md) | needs-info | — | — |
+| — | [TASK-00031](00031-TASK.md) | Use the selected checkout's Fight HTTPS origin | — (standalone bug) | needs-info | — | — |
 
 ## Human Action
 
