@@ -138,5 +138,5 @@ acceptance; no Wayfinder decision or external prerequisite was closed here.
 | — | [TASK-00007](00007-TASK.md) | Retire Framework Support Certification | [TICKET-00004 — Retire recurring framework-support certification](../tickets/00004-TICKET.md) | done | — | [PR #9](https://github.com/johnnickell/project-codeigniter/pull/9) |
 | — | [TASK-00011](00011-TASK.md) | Amend the CodeIgniter adoption plan | — (standalone chore) | done | — | [PR #12](https://github.com/johnnickell/project-codeigniter/pull/12) |
 | — | [TASK-00029](00029-TASK.md) | Run the PHP build natively in GitHub Actions | — (standalone chore) | done | — | [PR #40](https://github.com/johnnickell/project-codeigniter/pull/40) |
-| — | [TASK-00030](00030-TASK.md) | Validate the public Fight Agent OS ingress command | — (standalone bug) | done | — | — |
+| — | [TASK-00030](00030-TASK.md) | Validate the public Fight Agent OS ingress command | — (standalone bug) | done | — | [PR #42](https://github.com/johnnickell/project-codeigniter/pull/42) |
 <!-- /planning:board -->
