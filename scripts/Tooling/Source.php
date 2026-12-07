@@ -12,6 +12,8 @@ use RuntimeException;
  */
 final class Source
 {
+    private const LINK = 'link:';
+
     /**
      * Reads HEAD, index bytes, Git status, and every tracked or unignored path
      *
@@ -63,6 +65,13 @@ final class Source
      */
     public static function application(array $files, array $runtime): string
     {
+        $environment = self::entry('.env');
+        // A host symlink destination need not be the file that the container reads.
+        foreach (['.env' => $environment] + $files as $path => $entry) {
+            if ($entry === 'shadowed' || str_starts_with($entry, self::LINK)) {
+                throw new RuntimeException('Evidence reuse does not follow redirected application inputs: '.$path);
+            }
+        }
         $governing = '~/(agents|adr)/|/(CONVENTIONS|AGENTS|CLAUDE|SKILL)\.md$|_TEMPLATE\.md$~';
         $files = array_filter($files, static fn (string $path): bool => !str_starts_with($path, 'planning/')
             || !str_ends_with($path, '.md') || preg_match($governing, $path) === 1, ARRAY_FILTER_USE_KEY);
@@ -71,7 +80,7 @@ final class Source
             throw new RuntimeException('Vendor became unavailable.');
         }
 
-        return self::digest([$files, $dependencies, self::entry('.env'), $runtime]);
+        return self::digest([$files, $dependencies, $environment, $runtime]);
     }
 
     /**
@@ -139,7 +148,9 @@ final class Source
             throw new RuntimeException('Cannot read link '.$path);
         }
 
-        return decoct($mode).':'.$value;
+        $type = ($mode & 0170000) === 0120000 ? self::LINK : '';
+
+        return $type.decoct($mode).':'.$value;
     }
 
     /**
@@ -166,7 +177,7 @@ final class Source
     private static function tree(string $path): string
     {
         $entry = self::entry($path);
-        if (is_link($path)) {
+        if (str_starts_with($entry, self::LINK)) {
             throw new RuntimeException('Evidence reuse does not follow redirected dependencies or artifacts: '.$path);
         }
         if (!is_dir($path)) {

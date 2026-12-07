@@ -84,9 +84,13 @@ exits and warnings, and writes a `result.json` after final verification. Old cov
 attempt; use the current run outcome, not the report directory alone. The original success pointer is
 `var/build.json`. Reuse requires matching app container/image/start, source, governing instructions, installed
 `vendor/`, local `.env` bytes and mode if present, expected output artifacts, and unchanged original log and
-result. It does not prove arbitrary container-internal changes or external service state. Ordinary planning
-records are excluded only from application reuse; they are still snapshotted and checked freshly. Old formats,
-missing evidence and changed inputs miss. Do not rerun the full suite because only the worker role changed.
+result. A symlinked `.env`, a symlink in tracked or unignored source, or a tracked path beneath a symlink makes
+application evidence ineligible for reuse. The host does not follow these links: an absolute link may resolve
+differently inside `/app`, and a relative link may point outside the files being checked. The gate runs the app
+checks freshly and does not save reusable evidence for redirected inputs. It does not prove arbitrary
+container-internal changes or external service state. Ordinary planning record contents are excluded only from
+application reuse; they are still snapshotted and checked freshly. Old formats, missing evidence and changed
+inputs miss. Do not rerun the full suite because only the worker role changed.
 `--force` invalidates prior reuse and deliberately runs the application gate fresh.
 
 Canonical builds, `./bin/phpunit` and verification runtime lifecycle share a checkout lock. The app also locks
