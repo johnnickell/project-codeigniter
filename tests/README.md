@@ -9,10 +9,12 @@ Prepare the CodeIgniter runtime and locked dependencies before testing:
 ```
 
 For a registered worktree, use `./bin/up --verification --worktree "$PWD"`. An already prepared full web
-stack can supply the same `app` service.
-Image preparation installs Xdebug 3.5.0 for PHP 8.5.12, with Xdebug features off by default. Rebuild with that
-same `up` command if the gate reports a missing or wrong driver. Neither verification command installs or
-updates dependencies. PHPUnit 10 uses CodeIgniter's native bootstrap. The gate runs PHPUnit exactly once,
+stack can supply the same `app` service. Image preparation installs Xdebug 3.5.0 for PHP 8.5.12, with Xdebug
+features off by default. If the gate reports a missing or wrong driver, follow the
+[rejected app recovery steps](../docs/engineering/LOCAL_TOOLING.md#rebuild-a-rejected-app) for your runtime mode
+and checkout. Neither `./bin/up --verification` nor `./bin/build` installs or updates dependencies.
+
+PHPUnit 10 uses CodeIgniter's native bootstrap. The gate runs PHPUnit exactly once,
 unfiltered, with `XDEBUG_MODE=coverage` for that invocation only. Focused iteration does not collect coverage
 or replace the canonical measurement:
 
