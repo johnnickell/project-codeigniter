@@ -16,4 +16,7 @@ these records. Use `_TICKET_TEMPLATE.md`; [archived TICKETs](archive/README.md) 
 | [TICKET-00008](00008-TICKET.md) | Upgrade both Fight packages to the qualified latest stable releases | done | [EPIC-00002](../epics/00002-EPIC.md) |
 | [TICKET-00009](00009-TICKET.md) | Enforce the CodeIgniter-adapted Agent OS engineering contract | in-progress | [EPIC-00002](../epics/00002-EPIC.md) |
 | [TICKET-00010](00010-TICKET.md) | Integrate the shared Pi skills and next-work conventions | done | [EPIC-00002](../epics/00002-EPIC.md) |
+| [TICKET-00011](00011-TICKET.md) | Sign in, recover an account, and manage your sessions | ready-for-agent | [EPIC-00003](../epics/00003-EPIC.md) |
+| [TICKET-00012](00012-TICKET.md) | Manage Users, invitations, and other users' sessions | ready-for-agent | [EPIC-00003](../epics/00003-EPIC.md) |
+| [TICKET-00013](00013-TICKET.md) | Manage custom Roles and browse Permissions | ready-for-agent | [EPIC-00003](../epics/00003-EPIC.md) |
 <!-- /planning:records -->
