@@ -54,9 +54,10 @@ common directory is mounted read-only so linked-worktree locators work without a
 
 ## Rebuild a rejected app
 
-If build preflight reports missing Composer or the wrong Xdebug version, rebuild from the checkout that ran
-`./bin/build`. Keep the runtime mode you originally started. If unsure, list the selected checkout's containers
-and show their verification label:
+If build preflight reports missing Composer or the wrong Xdebug version, replace the app from the checkout
+that ran `./bin/build`. Rebuilding alone can leave the same container running if the image and configuration
+are unchanged. Wait for builds and focused tests to finish, and keep the runtime mode you originally started.
+If unsure, list the selected checkout's containers and show their verification label:
 
 ```sh
 ./bin/runtime docker ps -a --format '{{.Names}} {{.Label "io.fight.verification-runtime"}}'
@@ -65,13 +66,30 @@ and show their verification label:
 The verification app shows `1`; the full web app has no verification label. If you cannot confirm ownership
 or mode, stop rather than switch modes or rebuild another checkout.
 
-| Runtime mode | Linked checkout (from its root) | Canonical main checkout |
-|---|---|---|
-| Verification app only | `./bin/up --verification --worktree "$PWD"` | `./bin/up --verification` |
-| Full web stack | `./bin/up --worktree "$PWD"` | `./bin/up` |
+**Verification app only:** Remove the verification container and its private network, then rebuild and start
+it again. This keeps the checkout, installed dependencies and local image tag. From a linked checkout:
 
-Rerun `./bin/build` after setup succeeds. Never run unqualified `./bin/up` to recover a linked checkout:
-it targets main. To deliberately switch to browser use, follow [the full web setup](#local-qa-and-shared-https).
+```sh
+./bin/down --verification --worktree "$PWD" && ./bin/up --verification --worktree "$PWD"
+```
+
+From canonical main, omit `--worktree "$PWD"` from both commands. Never run unqualified `./bin/up` or
+`./bin/down` from a linked checkout: they target main.
+
+**Full web stack:** Do not bring the stack down. From the root of either checkout, `./bin/runtime docker
+compose` selects that checkout's project. Rebuild and forcibly replace only `app`, then reload the running
+Nginx service so it resolves the replacement app's address:
+
+```sh
+BUILDX_NO_DEFAULT_ATTESTATIONS=1 ./bin/runtime docker compose build --pull app &&
+    ./bin/runtime docker compose up --detach --no-build --no-deps --force-recreate --wait --wait-timeout 120 app &&
+    ./bin/runtime docker compose exec -T web nginx -s reload
+```
+
+Expect a brief interruption. The replacement discards the old app container's writable layer, not the checkout
+or mounted volumes. Preserve any needed files stored only in that layer before running the commands.
+Rerun `./bin/build` only after recovery succeeds. To deliberately switch modes for browser use, follow
+[the full web setup](#local-qa-and-shared-https).
 
 ## Two caches with different lifetimes
 
