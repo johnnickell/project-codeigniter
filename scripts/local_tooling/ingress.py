@@ -1,5 +1,6 @@
 """Operate shared HTTPS for this framework's own registered worktree."""
 import argparse
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -15,17 +16,22 @@ def main():
     parser.add_argument('--worktree', help='Exact isolated checkout path. Defaults to this linked checkout.')
     parser.add_argument('--certificate-action', choices=('setup', 'renew', 'restore', 'status', 'remove'))
     args = parser.parse_args()
+    require(args.worktree != '', 'Select an exact isolated worktree path')
 
     from .ingress_client import supplier as discover
     supplier = args.supplier or discover()
     require(supplier is not None, 'Select --supplier or install a local ingress supplier first')
-    require(supplier.is_absolute() and supplier == supplier.resolve()
-            and (supplier / 'scripts/local_ingress.py').is_file(), 'Select an exact Fight Agent OS supplier checkout')
+    require(supplier.is_absolute() and supplier == supplier.resolve(), 'Select an exact Fight Agent OS supplier checkout')
+    executable = supplier / 'bin/ingress'
+    require(executable.is_file() and os.access(executable, os.X_OK),
+            'Fight Agent OS supplier bin/ingress must be an executable file')
     root = Path.cwd().resolve()
     canonical = resolve(root)[0]
-    selector = args.worktree or (str(root) if args.action != 'herd-config' and root != canonical else None)
+    selector = args.worktree
+    if selector is None and args.action != 'herd-config' and root != canonical:
+        selector = str(root)
     safe, checkout, _, _ = resolve(root, selector)
-    command = [supplier / 'bin/ingress', args.action, '--consumer-root', str(safe)]
+    command = [executable, args.action, '--consumer-root', str(safe)]
     if args.action == 'herd-config':
         require(not args.worktree, 'Herd config includes all registered previews for this framework')
     else:
