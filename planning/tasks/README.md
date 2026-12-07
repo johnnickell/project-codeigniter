@@ -33,4 +33,5 @@ Legacy TASK-00005 is reserved; see [MIGRATION.md](../MIGRATION.md). [Archived TA
 | [TASK-00025](00025-TASK.md) | Inspect and revoke another user's sessions | ready-for-agent | [TICKET-00012](../tickets/00012-TICKET.md) |
 | [TASK-00026](00026-TASK.md) | Browse Roles and Permissions | ready-for-agent | [TICKET-00013](../tickets/00013-TICKET.md) |
 | [TASK-00027](00027-TASK.md) | Maintain custom Roles and their grants | ready-for-agent | [TICKET-00013](../tickets/00013-TICKET.md) |
+| [TASK-00028](00028-TASK.md) | Qualify PostgreSQL for the starter's database integration tests | ready-for-agent | — |
 <!-- /planning:records -->
