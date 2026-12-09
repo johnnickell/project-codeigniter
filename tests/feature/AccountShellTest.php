@@ -19,6 +19,8 @@ final class AccountShellTest extends CIUnitTestCase
     #[DataProvider('browserRoutes')]
     public function test_direct_browser_get_serves_the_same_credential_free_boot_contract(string $path): void
     {
+        service('superglobals')->setServer('REQUEST_URI', $path);
+
         $result = $this->get($path);
 
         $result->assertOK();
@@ -40,11 +42,13 @@ final class AccountShellTest extends CIUnitTestCase
         yield 'sign-in' => ['/login'];
         yield 'activation' => ['/activate'];
         yield 'account' => ['/account'];
+        yield 'query does not change the path' => ['/login?source=invite'];
     }
 
     #[DataProvider('nativeMisses')]
     public function test_requests_outside_the_browser_allowlist_keep_native_routing(string $method, string $path): void
     {
+        service('superglobals')->setServer('REQUEST_URI', $path);
         $this->expectException(PageNotFoundException::class);
 
         $this->call($method, $path);
@@ -63,5 +67,9 @@ final class AccountShellTest extends CIUnitTestCase
         yield 'operational miss' => ['get', '/healthz'];
         yield 'unknown browser URL' => ['get', '/account/missing'];
         yield 'wrong browser method' => ['post', '/login'];
+        yield 'sign-in with trailing slash' => ['get', '/login/'];
+        yield 'activation with trailing slash' => ['get', '/activate/'];
+        yield 'account with trailing slash' => ['get', '/account/'];
+        yield 'dot segment normalized by routing' => ['get', '/extra/../activate'];
     }
 }

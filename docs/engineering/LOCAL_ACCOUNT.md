@@ -72,7 +72,7 @@ cannot be recovered, this slice has no resend, reset or administrative replaceme
 
 | Route | Contract |
 |---|---|
-| `GET /login`, `/activate`, `/account` | CodeIgniter boot schema 2; React owns in-page URL/history. No other path or method falls through to the shell. |
+| `GET /login`, `/activate`, `/account` | Exact paths only; trailing-slash variants return 404. Query strings do not change path matching. CodeIgniter serves boot schema 2; React owns in-page URL/history. No other path or method falls through to the shell. |
 | `GET /api/v1/auth/csrf` | Nonce-bound proof and host-only Secure, HttpOnly, SameSite=Strict cookie. |
 | `GET /api/v1/validations/{form}` | Public `login` and `invitation_activation` form metadata only. |
 | `POST /api/v1/auth/{activate,login,refresh,logout}` | Same-origin JSON, exact HTTPS Origin and `X-CSRF-Proof`; Secure refresh cookie scoped to `/api/v1/auth`. Logout revokes the current session. |

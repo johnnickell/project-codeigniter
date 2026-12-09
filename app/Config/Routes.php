@@ -12,7 +12,7 @@ use Fight\AccessControl\Domain\AccessControl\Permission\PermissionName;
 $routes->get('/', 'Home::index', ['as' => 'home']);
 
 // Only these browser paths fall through to the account shell.
-$routes->get('(account|activate|login)', 'AccountShell::index');
+$routes->get('(account|activate|login)', 'AccountShell::index/$1');
 
 $routes->get('api/v1/auth/csrf', 'AccountApi::csrf');
 $routes->post('api/v1/auth/(activate|login|refresh|logout)', 'AccountApi::mutate/$1');
