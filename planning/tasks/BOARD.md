@@ -84,6 +84,7 @@ acceptance; no Wayfinder decision or external prerequisite was closed here.
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
+| 1 | [TASK-00032](00032-TASK.md) | Make CodeIgniter adapter and coverage conventions reviewable | — (standalone chore) | ready-for-agent | — | — |
 | 4 | [TASK-00019](00019-TASK.md) | Activate the first administrator and sign in | [TICKET-00011 — Sign in, recover an account, and manage your sessions](../tickets/00011-TICKET.md) | ready-for-agent | — | — |
 | — | [TASK-00028](00028-TASK.md) | Qualify PostgreSQL for the starter's database integration tests | — (standalone chore) | ready-for-agent | — | — |
 
