@@ -1,0 +1,186 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Integration;
+
+use App\Database\Migrations\CreateAccountActivationGrants;
+use App\Database\Migrations\CreateAccountSessions;
+use App\Database\Migrations\CreateAccountUsers;
+use App\Persistence\AccountActivationStore;
+use App\Persistence\AccountPolicy;
+use App\Persistence\AccountSessionStore;
+use App\Persistence\AccountUserStore;
+use App\Security\InvitationSecrets;
+use App\Services\AccountClock;
+use App\Services\FirstAdministrator;
+use CodeIgniter\Database\BaseConnection;
+use Config\Database;
+use Config\Services;
+use DateTimeImmutable;
+use Fight\AccessControl\Domain\AccessControl\CredentialDelivery\CredentialDeliveryStatus;
+use Fight\AccessControl\Domain\AccessControl\RefreshSession\RefreshCredential;
+use Fight\AccessControl\Domain\AccessControl\RefreshSession\RefreshSession;
+use Fight\AccessControl\Domain\AccessControl\RefreshSession\RefreshSessionId;
+use Fight\AccessControl\Domain\AccessControl\User\Exception\DuplicateEmailException;
+use Fight\AccessControl\Domain\AccessControl\User\PasswordHash;
+use Fight\AccessControl\Domain\AccessControl\User\User;
+use Fight\AccessControl\Domain\AccessControl\User\UserId;
+use Fight\AccessControl\Domain\AccessControl\User\UserState;
+use Fight\Common\Adapter\Persistence\CodeIgniter\CodeIgniterTransactionalUnitOfWork;
+use Fight\Common\Domain\Value\Internet\EmailAddress;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Class AccountUserStoreTest
+ */
+final class AccountUserStoreTest extends TestCase
+{
+    /** @var BaseConnection<mixed, mixed> */
+    private BaseConnection $db;
+    private AccountSessionStore $sessions;
+    private AccountUserStore $users;
+
+    protected function setUp(): void
+    {
+        $this->db = Database::connect(['DBDriver' => 'SQLite3', 'database' => ':memory:'], false);
+        require_once APPPATH.'Database/Migrations/2026-12-07-000000_CreateAccountSessions.php';
+        require_once APPPATH.'Database/Migrations/2026-12-07-000001_CreateAccountUsers.php';
+        require_once APPPATH.'Database/Migrations/2026-12-07-000002_CreateAccountActivationGrants.php';
+        $forge = Database::forge($this->db);
+        (new CreateAccountSessions($forge))->up();
+        (new CreateAccountUsers($forge))->up();
+        (new CreateAccountActivationGrants($forge))->up();
+        $this->sessions = new AccountSessionStore($this->db);
+        $this->users = new AccountUserStore($this->db);
+    }
+
+    protected function tearDown(): void
+    {
+        $this->db->close();
+    }
+
+    public function test_authority_and_session_commit_together_and_refuse_stale_replacement(): void
+    {
+        $at = new DateTimeImmutable('2026-12-07T10:00:00.123456+00:00');
+        $user = User::invite(UserId::generate(), EmailAddress::fromString('First@example.test'), $at);
+        self::assertTrue($this->db->transBegin());
+        $this->users->add($user);
+        self::assertTrue($this->db->transCommit());
+
+        $pending = $this->users->getByEmail(EmailAddress::fromString('first@example.test'));
+        self::assertNotNull($pending);
+        $active = clone $pending;
+        $active->activate(PasswordHash::fromString(password_hash('synthetic password only', PASSWORD_BCRYPT)), $at);
+        $session = $this->session($active, $at);
+
+        self::assertTrue($this->db->transBegin());
+        self::assertTrue($this->users->replaceAuthenticationAuthorityAndAddRefreshSession($pending, $active, $session));
+        self::assertTrue($this->db->transRollback());
+        self::assertSame(UserState::PENDING_ACTIVATION, $this->users->getById($user->getId())?->getState());
+        self::assertNull($this->sessions->getById($session->getId()));
+
+        self::assertTrue($this->db->transBegin());
+        self::assertTrue($this->users->replaceAuthenticationAuthorityAndAddRefreshSession($pending, $active, $session));
+        $loser = $this->session($active, $at);
+        self::assertFalse($this->users->replaceAuthenticationAuthorityAndAddRefreshSession($pending, $active, $loser));
+        self::assertTrue($this->db->transCommit());
+        self::assertSame(UserState::ACTIVE, $this->users->getById($user->getId())?->getState());
+        self::assertNotNull($this->sessions->getById($session->getId()));
+        self::assertNull($this->sessions->getById($loser->getId()));
+    }
+
+    public function test_a_second_identity_cannot_claim_the_same_canonical_email(): void
+    {
+        $at = new DateTimeImmutable('2026-12-07T10:00:00+00:00');
+        self::assertTrue($this->db->transBegin());
+        $this->users->add(User::invite(UserId::generate(), EmailAddress::fromString('First@example.test'), $at));
+        self::assertTrue($this->db->transCommit());
+        self::assertTrue($this->db->transBegin());
+
+        $this->expectException(DuplicateEmailException::class);
+        try {
+            $this->users->add(User::invite(UserId::generate(), EmailAddress::fromString('first@example.test'), $at));
+        } finally {
+            $this->db->transRollback();
+        }
+    }
+
+    public function test_only_the_current_managed_role_can_reserve_the_first_admin(): void
+    {
+        $at = new DateTimeImmutable('2026-12-07T10:00:00+00:00');
+        $policy = new AccountPolicy($this->db);
+        $role = $policy->administrator();
+        $user = User::invite(UserId::generate(), EmailAddress::fromString('first@example.test'), $at);
+        $user->assignRole($role->getId(), $at);
+        $second = User::invite(UserId::generate(), EmailAddress::fromString('second@example.test'), $at);
+        $second->assignRole($role->getId(), $at);
+
+        self::assertTrue($this->db->transBegin());
+        self::assertFalse($this->users->addWithRoleAssignments($user, [$role->reconcileManaged(
+            $role->getName(),
+            [],
+            $at
+        )]));
+        self::assertTrue($this->users->addWithRoleAssignments($user, [$role]));
+        self::assertFalse($this->users->addWithRoleAssignments($second, [$role]));
+        self::assertTrue($this->db->transCommit());
+        self::assertTrue($this->users->getById($user->getId())?->hasRole($role->getId()));
+        self::assertNull($this->users->getById($second->getId()));
+    }
+
+    public function test_first_admin_setup_delivers_once_and_reconciles_the_same_invitation(): void
+    {
+        $policy = new AccountPolicy($this->db);
+        $grants = new AccountActivationStore($this->db);
+        $directory = rtrim(WRITEPATH, '/').'/account-capture/'.bin2hex(random_bytes(12));
+        $setup = new FirstAdministrator(
+            $policy,
+            $this->users,
+            $grants,
+            new CodeIgniterTransactionalUnitOfWork($this->db),
+            new InvitationSecrets(bin2hex(random_bytes(32))),
+            new AccountClock(),
+            Services::fightSynchronousEventDispatcher(false),
+            'https://accounts.example.test',
+            $directory
+        );
+        $email = EmailAddress::fromString('first@example.test');
+        self::assertTrue(mkdir($directory, 0700, true));
+        try {
+            self::assertSame(CredentialDeliveryStatus::DELIVERED, $setup->invite($email));
+            $id = $policy->reservedAdministrator();
+            self::assertNotNull($id);
+            $grant = $grants->getLatestByUserId($id);
+            self::assertNotNull($grant);
+            self::assertNull($grant->getDelivery()->getEncryptedMaterial());
+            self::assertSame(CredentialDeliveryStatus::DELIVERED, $setup->invite($email));
+            self::assertSame($grant->getRevision(), $grants->getById($grant->getId())?->getRevision());
+            $files = glob($directory.'/*.eml');
+            self::assertIsArray($files);
+            self::assertCount(1, $files);
+        } finally {
+            foreach (glob($directory.'/*.eml') ?: [] as $file) {
+                unlink($file);
+            }
+            rmdir($directory);
+        }
+    }
+
+    /**
+     * Creates a new session for the given User authority
+     */
+    private function session(User $user, DateTimeImmutable $at): RefreshSession
+    {
+        return RefreshSession::start(
+            RefreshSessionId::generate(),
+            $user->getId(),
+            RefreshCredential::fromString(bin2hex(random_bytes(32))),
+            $at,
+            $at->modify('+1 hour'),
+            $at->modify('+2 hours'),
+            $user->getAuthenticationVersion(),
+            false
+        );
+    }
+}

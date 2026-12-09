@@ -4,14 +4,50 @@ declare(strict_types=1);
 
 namespace Config;
 
+use App\Persistence\AccountActivationStore;
+use App\Persistence\AccountPermissions;
+use App\Persistence\AccountPolicy;
+use App\Persistence\AccountRoles;
+use App\Persistence\AccountSessionStore;
+use App\Persistence\AccountUserStore;
+use App\Security\AccountBearer;
+use App\Security\AccountLoginThrottle;
+use App\Security\AccountRefreshCredentials;
+use App\Security\InvitationSecrets;
+use App\Services\AccountClock;
+use App\Services\AccountErrorProjection;
+use App\Services\AccountPrincipal;
+use App\Services\AccountReads;
+use App\Services\AccountSessions;
+use App\Services\FirstAdministrator;
 use App\Services\StarterGreeting;
 use CodeIgniter\Config\BaseService;
+use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
+use CodeIgniter\Router\Router;
 use CodeIgniter\Validation\ValidationInterface;
+use DateInterval;
+use Fight\AccessControl\Adapter\Http\CodeIgniter\PermissionFilter;
+use Fight\AccessControl\Adapter\Http\CodeIgniter\RequestAuthentication;
+use Fight\AccessControl\Adapter\Http\CodeIgniter\RequestContexts;
+use Fight\AccessControl\Adapter\Http\CodeIgniter\SafeErrorResponder;
+use Fight\AccessControl\Application\AccessControl\Authorization\Admission\RequestAuthority;
+use Fight\AccessControl\Application\AccessControl\Authorization\Service\AuthoritativePrincipalResolver;
+use Fight\AccessControl\Application\AccessControl\Authorization\Service\CurrentPrincipalProvider;
+use Fight\AccessControl\Application\AccessControl\RefreshSession\Service\SessionRevocationService;
+use Fight\AccessControl\Application\AccessControl\RefreshSession\SessionLifecycle;
+use Fight\AccessControl\Application\AccessControl\User\Authentication\TokenIssuer;
+use Fight\AccessControl\Application\AccessControl\User\Authentication\UserAuthentication;
+use Fight\AccessControl\Application\AccessControl\User\Security\AuthenticationTokenPolicy;
+use Fight\AccessControl\Domain\AccessControl\User\PasswordHash;
 use Fight\Common\Adapter\Auth\Security\JwtDecoder;
 use Fight\Common\Adapter\Auth\Security\JwtEncoder;
+use Fight\Common\Adapter\Auth\Security\PhpPasswordHasher;
+use Fight\Common\Adapter\Auth\Security\PhpPasswordValidator;
 use Fight\Common\Adapter\Cache\CodeIgniter\CodeIgniterCache;
+use Fight\Common\Adapter\Http\Error\SafeHttpDiagnostics;
+use Fight\Common\Adapter\Http\Error\SafeHttpErrorPolicy;
 use Fight\Common\Adapter\Messaging\CodeIgniter\QueueCommandBus;
 use Fight\Common\Adapter\Messaging\CodeIgniter\QueueEventDispatcher;
 use Fight\Common\Adapter\Messaging\Command\Sync\Routing\InMemoryCommandRouter;
@@ -57,6 +93,7 @@ use Symfony\Component\Mailer\Mailer;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mailer\Transport\NullTransport;
 use Symfony\Component\Mercure\HubInterface;
+use Throwable;
 use Twig\Environment;
 use Twig\Loader\ArrayLoader;
 
@@ -68,6 +105,163 @@ use Twig\Loader\ArrayLoader;
  */
 class Services extends BaseService
 {
+    /**
+     * Composes the native account read responses
+     */
+    public static function accountReads(bool $getShared = true): AccountReads
+    {
+        if ($getShared) {
+            return static::getSharedInstance('accountReads');
+        }
+
+        $settings = config(AccountTransport::class);
+
+        return new AccountReads($settings->origin, $settings->csrfKey);
+    }
+
+    /**
+     * Composes the released account and session lifecycle on one native connection
+     */
+    public static function accountSessions(bool $getShared = true): AccountSessions
+    {
+        if ($getShared) {
+            return static::getSharedInstance('accountSessions');
+        }
+        $key = config(AccountTransport::class)->accessSigningKey();
+        $db = db_connect();
+        $users = new AccountUserStore($db);
+        $sessions = new AccountSessionStore($db);
+        $clock = new AccountClock();
+        $credentials = new AccountRefreshCredentials();
+        $policy = new AuthenticationTokenPolicy(
+            new DateInterval('PT15M'),
+            new DateInterval('P1D'),
+            new DateInterval('P2D'),
+            new DateInterval('P30D'),
+            new DateInterval('P365D'),
+            new DateInterval('PT5S')
+        );
+        $issuer = new TokenIssuer(new JwtEncoder($key), $policy);
+        $transactions = static::fightTransactionalUnitOfWork();
+        $events = static::fightSynchronousEventDispatcher();
+        $dummy = '$argon2id$v=19$m=65536,t=4,p=1$MlVBUGRVamhLMmpFbElkRQ$jjFXmdvA20uS6K/IylXm26Gni6TT/+P+sA9CICbtu/Q';
+
+        return new AccountSessions(
+            new UserAuthentication(
+                $users,
+                new AccountActivationStore($db),
+                $transactions,
+                $clock,
+                new AccountLoginThrottle(static::throttler()),
+                $credentials,
+                new PhpPasswordHasher(PASSWORD_ARGON2ID),
+                new PhpPasswordValidator(PASSWORD_ARGON2ID),
+                $issuer,
+                PasswordHash::fromString($dummy),
+                $events
+            ),
+            new SessionLifecycle(
+                $users,
+                $sessions,
+                new SessionRevocationService($sessions),
+                $transactions,
+                $clock,
+                $credentials,
+                $issuer,
+                $policy,
+                $events
+            )
+        );
+    }
+
+    /**
+     * Creates the native route-bound permission gate for the current account read
+     */
+    public static function accountPermission(bool $getShared = true): PermissionFilter
+    {
+        if ($getShared) {
+            return static::getSharedInstance('accountPermission');
+        }
+        $authentication = new RequestAuthentication(static function (IncomingRequest $request): ?RequestAuthority {
+            $header = AccountReads::header($request, 'Authorization');
+            if ($header === '') {
+                return null;
+            }
+            $decoder = new JwtDecoder(config(AccountTransport::class)->accessSigningKey());
+            $db = db_connect();
+            $policy = new AccountPolicy($db);
+
+            return RequestAuthority::user(new CurrentPrincipalProvider(
+                new AccountBearer($decoder, $header ?? ''),
+                new AuthoritativePrincipalResolver(
+                    new AccountUserStore($db),
+                    new AccountSessionStore($db),
+                    new AccountRoles($policy),
+                    new AccountPermissions($policy),
+                    new AccountClock()
+                )
+            ));
+        }, static::accountContexts());
+        $diagnostics = new class implements SafeHttpDiagnostics {
+            /**
+             * Reports a fixed diagnostic without request or exception details
+             */
+            public function report(Throwable $failure): void
+            {
+                if ((new SafeHttpErrorPolicy())->status($failure) >= 500) {
+                    log_message('error', 'Account permission admission failed.');
+                }
+            }
+        };
+
+        return new PermissionFilter(
+            static fn (): Router => static::router(),
+            $authentication,
+            new SafeErrorResponder(config(App::class), $diagnostics, new AccountErrorProjection())
+        );
+    }
+
+    /**
+     * Creates request-keyed storage for the released admitted context
+     */
+    public static function accountContexts(bool $getShared = true): RequestContexts
+    {
+        if ($getShared) {
+            return static::getSharedInstance('accountContexts');
+        }
+
+        return new RequestContexts();
+    }
+
+    /**
+     * Creates the safe current-principal projection
+     */
+    public static function accountPrincipal(): AccountPrincipal
+    {
+        return new AccountPrincipal(static::accountContexts(), new AccountUserStore(db_connect()));
+    }
+
+    /**
+     * Composes the explicit local setup operation on the shared native connection
+     */
+    public static function firstAdministrator(): FirstAdministrator
+    {
+        $settings = config(AccountTransport::class);
+        $db = db_connect();
+
+        return new FirstAdministrator(
+            new AccountPolicy($db),
+            new AccountUserStore($db),
+            new AccountActivationStore($db),
+            static::fightTransactionalUnitOfWork(),
+            new InvitationSecrets($settings->localInvitationKey()),
+            new AccountClock(),
+            static::fightSynchronousEventDispatcher(),
+            $settings->origin,
+            rtrim(WRITEPATH, '/').'/account-capture'
+        );
+    }
+
     /**
      * Creates the presentation greeting
      */

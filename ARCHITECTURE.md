@@ -2,7 +2,11 @@
 
 CodeIgniter owns application configuration, `Config\\Services` discovery, routing, controllers, views, Spark console entry points, and future framework adapters. Fight Common and Fight AccessControl remain public Composer dependencies; copied Domain or Application trees and unpublished-package internals are prohibited.
 
-The bootstrap exposes only a public hello-world HTTP seam. Authentication, authorization flows, persistence, browser journeys, and production integrations require separately approved local TASKs and evidence.
+The bootstrap keeps the public hello-world seam. TASK-00019 adds a browser shell for `/login`, `/activate`,
+and `/account` without granting access. CodeIgniter serves the shell only for these GET routes. React owns
+history and hosts the published account components. API paths, assets, other methods and operational paths
+never fall back to the shell. CodeIgniter owns the account transport and keeps session and permission
+admission on the server. See the [first-admin runbook](docs/engineering/LOCAL_ACCOUNT.md) for routes and setup.
 
 `App\\` remains mapped to `app/`; CodeIgniter-native controllers, configuration, and service discovery are not
 relocated to another framework's layout. The named `home` route supplies URL-generation integration evidence;
@@ -16,12 +20,12 @@ of live delivery, deployment readiness, or a clean `--no-dev` installation.
 
 ## Stable consumer composition
 
-The selected baseline is Common **1.4.0** / AccessControl **0.8.0**, with HttpFoundation **8.1.9**.
+The selected lock is CodeIgniter **4.7.7**, Common **1.5.3** and AccessControl **0.11.1**, with
+HttpFoundation **8.1.9**.
 `Config\\Services::fightTransactionalUnitOfWork()` passes the selected shared `db_connect()` connection to the
 released `TransactionalUnitOfWork` adapter; no legacy `UnitOfWork` shim is needed. The tests demonstrate actual
-SQLite commit/rollback and selected-connection transaction depth, not shared AccessControl repositories (none
-are composed), SQL concurrency, or production database guarantees. Do not nest future AccessControl handlers
-inside another transaction: their required mutations/audit must use the same actual connection and fences.
+SQLite commit/rollback and selected-connection transaction depth. Do not nest AccessControl handlers inside
+another transaction: required writes must use the same actual connection and fences.
 
 Only publish success after confirmed commit. Subscriber failure after commit cannot undo committed state.
 The released adapter attempts rollback/status reset on callback failures and false status/commit returns,
@@ -30,20 +34,53 @@ without rollback/reset; a thrown commit clears only adapter activity, not connec
 outcome. Failed cleanup or lost acknowledgement requires connection recovery and authorized authoritative-state
 reconciliation, not blind replay. Queue submission is not an atomic outbox; retries repeat full event fan-out.
 
-The released native JSend adapter preserves selected status/headers, but with this CodeIgniter version its body
-is a JSON **string containing the envelope**, not a top-level object. This inherited limitation is explicitly
-verified, not repaired with a shim or exposed as a new API. Only hello-world is public. A future API task must
-resolve the representation contract and sanitize arbitrary diagnostics before exposing errors. Provider wrappers
-preserve causes and can retain diagnostic text; intercepted failure tests do not establish safe public errors.
+## First-admin request and commit boundaries
+
+This sequence describes the implemented slice. Arrows are runtime calls, not static dependencies.
+
+```text
+1. Spark -> FirstAdministrator -> AccountPolicy + User + ActivationGrant (one commit)
+2. Released delivery handler -> grant claim commit -> PrivateInvitationCapture -> outcome commit
+3. Browser HTTPS -> CodeIgniter AccountApi -> origin/CSRF -> released account/session operations
+4. GET /me -> native PermissionFilter -> live session + user + role/permission -> safe principal
+```
+
+- [`FirstAdministrator`](app/Services/FirstAdministrator.php) takes the initial managed role reservation
+  under a conditional write. It commits the pending user and encrypted invitation with the reservation.
+  The released delivery handler claims before invoking [`PrivateInvitationCapture`](app/Delivery/PrivateInvitationCapture.php)
+  and separately records the outcome. The local capture never opens a mail connection. No HTTP caller can
+  reserve an administrator or read capture. [`AccountPolicy`](app/Persistence/AccountPolicy.php) defines one
+  immutable initial role and permission; managed and custom catalog writes are not part of this slice.
+- [`AccountSessions`](app/Services/AccountSessions.php) passes validated input to released `UserAuthentication`
+  and `SessionLifecycle`. The caller's transaction couples grant consumption, User authority and a new
+  refresh session on activation. Login couples the new session and authority revision. The
+  [`AccountSessionStore`](app/Persistence/AccountSessionStore.php) uses indexed credential digests, never raw
+  refresh credentials, and compares the complete predecessor and revision for rotation or revocation.
+  Configure MySQL `READ COMMITTED` so a losing request can observe a concurrent winner.
+- [`AccountPermission`](app/Filters/AccountPermission.php) delegates the matched route to the released native
+  `PermissionFilter`. Its fresh bearer-derived request provider resolves actual current session, User, Role and
+  Permission. The controller can only project the admitted request context. Role labels and browser history do
+  not grant permission. The snapshot is confined to the short native PHP request, not reusable worker authority.
+- [`AccountReads`](app/Services/AccountReads.php) binds CSRF proof to the exact origin, short expiry and Secure
+  nonce cookie. Mutations require the exact HTTPS Origin. PHP may see an internal plain HTTP hop; don't expose
+  that origin publicly. Neither admission nor native cookie serialization trusts client forwarding headers.
+  The app sets exact `application/json` and `no-store` headers, as required by the released client, replacing
+  CodeIgniter's default combined cache directives. The inherited Common JSend adapter double-encodes with
+  this framework; it is unchanged. Account responses pass the envelope once or use AccessControl's native
+  safe error responder. Missing configuration fails closed, and account API requests bypass the debug toolbar.
+
+The diagram omits public schemas, failure branches, the shared ingress implementation and out-of-scope journeys.
+Transaction boundaries and header compatibility are separate from independent acceptance and production deployment.
 
 StreamId tuple/hash/JSON migration consequences are documented in the [README](README.md#stable-package-baseline).
-No repositories, schema/data migrations, new package capabilities or Wayfinder decisions are selected here.
 
 ## Maintained native dependency checks
 
 TASK-00015 enforces the current responsibility map through `deptrac.yaml`: controllers depend on framework,
-logging and presentation support; `StarterGreeting` has no outward dependencies; configuration is the concrete
-composition root; views and native procedural registration remain explicit outer seams. Common Domain,
+logging and presentation support; `StarterGreeting` has no outward dependencies. The account HTTP layer
+owns public form projections, session transport and the safe principal read. Native permission delegation,
+account setup, security and persistence use their selected AccessControl ports. Configuration is the concrete composition root;
+views and native procedural registration remain explicit outer seams. Common Domain,
 Application and Adapter contracts are separate external layers, not a universal `Fight\\` allowance. There is no
 owned Domain/Application layer today. New unclassified source fails the unassigned-token check and needs a
 reviewed responsibility/ruleset rather than a catch-all collector.

@@ -88,6 +88,8 @@ php_errors.log
 # Composer
 #-------------------------
 vendor/
+/node_modules/
+/public/assets/account/
 
 #-------------------------
 # IDE / Development Files
@@ -138,3 +140,4 @@ _modules/*
 /var/reports/
 
 /writable/fight-common-storage/
+/writable/account-capture/

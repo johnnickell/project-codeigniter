@@ -1,0 +1,52 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filters;
+
+use App\Services\AccountReads;
+use CodeIgniter\Filters\FilterInterface;
+use CodeIgniter\HTTP\IncomingRequest;
+use CodeIgniter\HTTP\RequestInterface;
+use CodeIgniter\HTTP\ResponseInterface;
+use Config\AccountTransport;
+use Fight\Common\Application\Error\Exception\PermissionDenied;
+use Throwable;
+
+/**
+ * Class AccountPermission
+ */
+final class AccountPermission implements FilterInterface
+{
+    /**
+     * Checks the registered native route through the released permission filter
+     */
+    public function before(RequestInterface $request, $arguments = null): ?ResponseInterface
+    {
+        $response = service('response');
+        try {
+            if (!$request instanceof IncomingRequest) {
+                throw new PermissionDenied();
+            }
+            $rejected = service('accountReads')->rejectRead($request, $response);
+            if ($rejected !== null) {
+                return $rejected;
+            }
+            config(AccountTransport::class)->accessSigningKey();
+
+            $denied = service('accountPermission')->before($request, $arguments);
+
+            return $denied === null ? null : AccountReads::clientJson($denied);
+        } catch (Throwable $failure) {
+            return AccountReads::error($response, $failure);
+        }
+    }
+
+    /**
+     * Leaves the admitted response unchanged
+     */
+    public function after(RequestInterface $request, ResponseInterface $response, $arguments = null): null
+    {
+        return null;
+    }
+}

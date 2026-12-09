@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-// TASK-00014 deliberately pins the qualified release; do not hide other warnings.
+// The starter deliberately pins Fight Common; do not hide other warnings.
 // phpcs:ignore Generic.Files.LineLength -- Match Composer's exact accepted diagnostic.
-$expectedWarning = '- require.johnnickell/fight-common : exact version constraints (1.4.0) should be avoided if the package follows semantic versioning';
+$expectedWarning = '- require.johnnickell/fight-common : exact version constraints (1.5.3) should be avoided if the package follows semantic versioning';
 
 $process = proc_open(
     ['composer', 'validate'],

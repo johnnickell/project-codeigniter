@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Integration;
 
 use CodeIgniter\Database\BaseConnection;
+use CodeIgniter\Database\ResultInterface;
 use CodeIgniter\Test\CIUnitTestCase;
 use DomainException;
 use Fight\Common\Adapter\Persistence\CodeIgniter\CodeIgniterTransactionalUnitOfWork;
@@ -173,7 +174,7 @@ final class FightTransactionIntegrationTest extends CIUnitTestCase
                 public function publish(\Fight\Common\Domain\Messaging\Event\EventMessage $message): void
                 {
                     $query = $this->db->table('transaction_ordering')->get();
-                    FightTransactionIntegrationTest::assertNotFalse($query);
+                    FightTransactionIntegrationTest::assertInstanceOf(ResultInterface::class, $query);
                     $row = $query->getRow();
                     FightTransactionIntegrationTest::assertIsObject($row);
                     $this->observed = [$this->db->transDepth, $row->value];

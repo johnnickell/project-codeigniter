@@ -1,0 +1,337 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Persistence;
+
+use CodeIgniter\Database\BaseConnection;
+use CodeIgniter\Database\BaseResult;
+use CodeIgniter\Database\Exceptions\DatabaseException;
+use Fight\AccessControl\Domain\AccessControl\RefreshSession\RefreshSession;
+use Fight\AccessControl\Domain\AccessControl\Role\Role;
+use Fight\AccessControl\Domain\AccessControl\Role\RoleId;
+use Fight\AccessControl\Domain\AccessControl\User\Exception\DuplicateEmailException;
+use Fight\AccessControl\Domain\AccessControl\User\User;
+use Fight\AccessControl\Domain\AccessControl\User\UserId;
+use Fight\AccessControl\Domain\AccessControl\User\UserRepository;
+use Fight\AccessControl\Domain\AccessControl\User\UserState;
+use Fight\Common\Domain\Repository\Pagination;
+use Fight\Common\Domain\Repository\ResultSet;
+use Fight\Common\Domain\Value\Internet\EmailAddress;
+use LogicException;
+use RuntimeException;
+
+/**
+ * Class AccountUserStore
+ *
+ * Persists only invitation, activation and login state. Not a general administration repository.
+ */
+final readonly class AccountUserStore implements UserRepository
+{
+    private AccountSessionStore $sessions;
+
+    /**
+     * Constructs AccountUserStore
+     *
+     * @param BaseConnection $db
+     *
+     * @phpstan-param BaseConnection<*, *> $db
+     */
+    public function __construct(private BaseConnection $db)
+    {
+        $this->sessions = new AccountSessionStore($db);
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function getById(UserId $id): ?User
+    {
+        return $this->read('id', $id->toString());
+    }
+
+    /**
+     * Reads the current canonical email claim
+     *
+     * @phpstan-impure
+     */
+    public function getByEmail(EmailAddress $email): ?User
+    {
+        return $this->read('email_digest', hash('sha256', $email->canonical()));
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function add(User $user): void
+    {
+        if ($user->getRoleIds() !== []) {
+            throw new LogicException('A role-bound invitation requires the policy reservation.');
+        }
+        $this->insertInvitation($user);
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function replaceAuthenticationAuthorityAndAddRefreshSession(
+        User $expected,
+        User $replacement,
+        RefreshSession $refreshSession
+    ): bool {
+        if (
+            !$refreshSession->getUserId()->equals($replacement->getId())
+            || $refreshSession->getAuthenticationVersion() !== $replacement->getAuthenticationVersion()
+            || $refreshSession->isRevoked() || $refreshSession->getRevision() !== 0
+            || !$this->replaceAuthenticationAuthority($expected, $replacement)
+        ) {
+            return false;
+        }
+        $this->sessions->add($refreshSession);
+
+        return true;
+    }
+
+    /**
+     * Replaces pending activation or records a successful login with one authority revision advance
+     */
+    public function replaceAuthenticationAuthority(User $expected, User $replacement): bool
+    {
+        $this->requireTransaction();
+        if (
+            $this->outsideSlice($expected) || $this->outsideSlice($replacement)
+            || !in_array($expected->getState(), [UserState::PENDING_ACTIVATION, UserState::ACTIVE], true)
+            || $replacement->getState() !== UserState::ACTIVE || $replacement->getPasswordHash() === null
+        ) {
+            return false;
+        }
+
+        $stored = $this->getById($expected->getId());
+        if ($stored === null || $this->row($stored) !== $this->row($expected)) {
+            return false;
+        }
+        $next = clone $stored;
+        if ($next->getState() === UserState::PENDING_ACTIVATION) {
+            $next->activate($replacement->getPasswordHash(), $replacement->getUpdatedAt());
+        } else {
+            $next->recordSuccessfulLogin($replacement->getUpdatedAt(), $replacement->getPasswordHash());
+        }
+        $row = $this->row($next);
+        if ($row !== $this->row($replacement)) {
+            return false;
+        }
+        $updated = $this->db->table('account_users')->where([
+            'id'            => $stored->getId()->toString(),
+            'auth_revision' => $stored->getAuthenticationAuthorityRevision()
+        ])->update([
+            'state'         => $row['state'],
+            'updated_at'    => $row['updated_at'],
+            'password_hash' => $row['password_hash'],
+            'auth_revision' => $row['auth_revision']
+        ]);
+        if (!$updated) {
+            throw new RuntimeException('Could not replace account authority.');
+        }
+
+        return $this->db->affectedRows() === 1;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function hasRoleAssignment(RoleId $roleId): bool
+    {
+        return $this->read('role_id', $roleId->toString()) !== null;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function validateRoleAssignmentReference(RoleId $roleId): bool
+    {
+        $this->requireTransaction();
+
+        return (new AccountPolicy($this->db))->administrator()->getId()->equals($roleId);
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function replaceRoleAssignments(User $expected, User $replacement): bool
+    {
+        throw new LogicException('Account role storage is not configured.');
+    }
+
+    /**
+     * Inserts the first administrator under the managed policy reservation fence
+     *
+     * @param User   $user
+     * @param Role[] $expectedRoles
+     *
+     * @phpstan-param list<Role> $expectedRoles
+     */
+    public function addWithRoleAssignments(User $user, array $expectedRoles): bool
+    {
+        $this->requireTransaction();
+        if (
+            count($expectedRoles) !== 1 || $this->outsideSlice($user)
+            || !$user->hasRole($expectedRoles[0]->getId())
+            || !(new AccountPolicy($this->db))->reserveAdministrator($expectedRoles[0], $user->getId())
+        ) {
+            return false;
+        }
+        $this->insertInvitation($user);
+
+        return true;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function validateRecoveryAuthority(User $expected): bool
+    {
+        throw new LogicException('Account recovery is not configured.');
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function replaceEmailChangeReservation(User $expected, User $replacement): bool
+    {
+        throw new LogicException('Account email-change administration is not configured.');
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function replaceEmailChangeConfirmation(User $expected, User $replacement): bool
+    {
+        throw new LogicException('Account email-change administration is not configured.');
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function replacePendingInvitationEmail(User $expected, User $replacement): bool
+    {
+        throw new LogicException('Invitation administration is not configured.');
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function replacePendingRegistration(User $expected, User $replacement): bool
+    {
+        throw new LogicException('Public registration is not configured.');
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function replaceLifecycleState(User $expected, User $replacement): bool
+    {
+        throw new LogicException('Account administration is not configured.');
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function getAll(Pagination $pagination): ResultSet
+    {
+        throw new LogicException('Account administration is not configured.');
+    }
+
+    /**
+     * Inserts a pristine invitation inside the caller transaction
+     */
+    private function insertInvitation(User $user): void
+    {
+        $this->requireTransaction();
+        if (
+            $this->outsideSlice($user) || $user->getState() !== UserState::PENDING_ACTIVATION
+            || $user->getPasswordHash() !== null || $user->getAuthenticationAuthorityRevision() !== 0
+        ) {
+            throw new LogicException('Only a pristine invitation identity may be inserted.');
+        }
+        if ($this->getByEmail($user->getEmail()) !== null) {
+            throw new DuplicateEmailException('The account email is already claimed.');
+        }
+
+        $exception = null;
+        try {
+            if ($this->db->table('account_users')->insert($this->row($user))) {
+                return;
+            }
+        } catch (DatabaseException $failure) {
+            $exception = $failure;
+        }
+
+        // The unique index, not the early read, resolves concurrent inserts.
+        $error = $this->db->error();
+        $code = (int) ($exception?->getCode() ?: $error['code']);
+        if (in_array($code, [19, 1062], true) && $this->getByEmail($user->getEmail()) !== null) {
+            throw new DuplicateEmailException('The account email is already claimed.');
+        }
+        throw new RuntimeException('Could not insert the account identity.');
+    }
+
+    /**
+     * Reads one identity by a unique key
+     */
+    private function read(string $key, string $value): ?User
+    {
+        $result = $this->db->table('account_users')->where($key, $value)->get();
+        if (!$result instanceof BaseResult) {
+            throw new RuntimeException('Could not read the account identity.');
+        }
+        $row = $result->getRowArray();
+
+        return $row === null ? null : StoredAccountUser::fromRow($row);
+    }
+
+    /**
+     * Rejects any state not represented by this schema
+     */
+    private function outsideSlice(User $user): bool
+    {
+        $roles = array_map(static fn (RoleId $id): string => $id->toString(), $user->getRoleIds());
+
+        return $user->getAuthenticationVersion() !== 1
+            || ($roles !== [] && $roles !== [AccountPolicy::ROLE_ID])
+            || $user->getAuthorizationAssignmentRevision() !== count($roles)
+            || $user->getPendingEmailChange() !== null || $user->getEmailChangeReservationRevision() !== 0
+            || $user->getCanonicalEmailRevision() !== 0;
+    }
+
+    /**
+     * Projects the complete supported identity state
+     *
+     * @return array{id: string, email: string, email_digest: string, state: string, created_at: string,
+     *     updated_at: string, password_hash: ?string, auth_revision: int, role_id: ?string, role_revision: int}
+     */
+    private function row(User $user): array
+    {
+        return [
+            'id'            => $user->getId()->toString(),
+            'email'         => $user->getEmail()->toString(),
+            'email_digest'  => hash('sha256', $user->getEmail()->canonical()),
+            'state'         => $user->getState()->value,
+            'created_at'    => StoredRefreshSession::instant($user->getCreatedAt()),
+            'updated_at'    => StoredRefreshSession::instant($user->getUpdatedAt()),
+            'password_hash' => $user->getPasswordHash()?->toString(),
+            'auth_revision' => $user->getAuthenticationAuthorityRevision(),
+            'role_id'       => ($user->getRoleIds()[0] ?? null)?->toString(),
+            'role_revision' => $user->getAuthorizationAssignmentRevision()
+        ];
+    }
+
+    /**
+     * Requires the same caller-owned transaction as session persistence
+     */
+    private function requireTransaction(): void
+    {
+        if ($this->db->transDepth !== 1) {
+            throw new LogicException('An account identity write requires a single owning transaction.');
+        }
+    }
+}

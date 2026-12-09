@@ -73,7 +73,15 @@ foreach ($paths as $path) {
             if (!str_starts_with($relative, $directory)) {
                 continue;
             }
-            $expected = $namespace.str_replace('/', '\\', substr($relative, strlen($directory), -4));
+            $typePath = substr($relative, strlen($directory), -4);
+            if ($directory === 'app/' && str_starts_with($typePath, 'Database/Migrations/')) {
+                $typePath = preg_replace(
+                    '#\ADatabase/Migrations/[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}_#',
+                    'Database/Migrations/',
+                    $typePath
+                ) ?? $typePath;
+            }
+            $expected = $namespace.str_replace('/', '\\', $typePath);
             $fixture = in_array($relative, [
                 'tests/integration/FightCommonIntegrationTest.php',
                 'tests/integration/FightTransactionIntegrationTest.php'
