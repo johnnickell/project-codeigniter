@@ -84,20 +84,20 @@ acceptance; no Wayfinder decision or external prerequisite was closed here.
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| 4 | [TASK-00019](00019-TASK.md) | Activate the first administrator and sign in | [TICKET-00011 — Sign in, recover an account, and manage your sessions](../tickets/00011-TICKET.md) | ready-for-agent | — | — |
+| 1 | [TASK-00032](00032-TASK.md) | Make CodeIgniter adapter and coverage conventions reviewable | — (standalone chore) | ready-for-agent | — | — |
+| 5 | [TASK-00020](00020-TASK.md) | Recover an account and change a password | [TICKET-00011 — Sign in, recover an account, and manage your sessions](../tickets/00011-TICKET.md) | ready-for-agent | — | — |
+| 6 | [TASK-00021](00021-TASK.md) | Inspect and revoke your own sessions | [TICKET-00011 — Sign in, recover an account, and manage your sessions](../tickets/00011-TICKET.md) | ready-for-agent | — | — |
+| 7 | [TASK-00022](00022-TASK.md) | Browse Users and manage account status | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | ready-for-agent | — | — |
+| 8 | [TASK-00023](00023-TASK.md) | Invite users and recover pending delivery | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | ready-for-agent | — | — |
+| 11 | [TASK-00026](00026-TASK.md) | Browse Roles and Permissions | [TICKET-00013 — Manage custom Roles and browse Permissions](../tickets/00013-TICKET.md) | ready-for-agent | — | — |
 | — | [TASK-00028](00028-TASK.md) | Qualify PostgreSQL for the starter's database integration tests | — (standalone chore) | ready-for-agent | — | — |
 
 ## Waiting
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| 5 | [TASK-00020](00020-TASK.md) | Recover an account and change a password | [TICKET-00011 — Sign in, recover an account, and manage your sessions](../tickets/00011-TICKET.md) | ready-for-agent | [TASK-00019](00019-TASK.md) | — |
-| 6 | [TASK-00021](00021-TASK.md) | Inspect and revoke your own sessions | [TICKET-00011 — Sign in, recover an account, and manage your sessions](../tickets/00011-TICKET.md) | ready-for-agent | [TASK-00019](00019-TASK.md) | — |
-| 7 | [TASK-00022](00022-TASK.md) | Browse Users and manage account status | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | ready-for-agent | [TASK-00019](00019-TASK.md) | — |
-| 8 | [TASK-00023](00023-TASK.md) | Invite users and recover pending delivery | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | ready-for-agent | [TASK-00019](00019-TASK.md) | — |
 | 9 | [TASK-00024](00024-TASK.md) | Manage a user's Role membership | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | ready-for-agent | [TASK-00022](00022-TASK.md), [TASK-00026](00026-TASK.md) | — |
 | 10 | [TASK-00025](00025-TASK.md) | Inspect and revoke another user's sessions | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | ready-for-agent | [TASK-00021](00021-TASK.md), [TASK-00022](00022-TASK.md) | — |
-| 11 | [TASK-00026](00026-TASK.md) | Browse Roles and Permissions | [TICKET-00013 — Manage custom Roles and browse Permissions](../tickets/00013-TICKET.md) | ready-for-agent | [TASK-00019](00019-TASK.md) | — |
 | 12 | [TASK-00027](00027-TASK.md) | Maintain custom Roles and their grants | [TICKET-00013 — Manage custom Roles and browse Permissions](../tickets/00013-TICKET.md) | ready-for-agent | [TASK-00026](00026-TASK.md) | — |
 
 ## Needs Info
@@ -105,6 +105,7 @@ acceptance; no Wayfinder decision or external prerequisite was closed here.
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
 | — | [TASK-00003](00003-TASK.md) | Prepare Fight Common 2.0 Migration | [TICKET-00003 — Qualify a future Fight Common 2.0 migration](../tickets/00003-TICKET.md) | needs-info | — | — |
+| — | [TASK-00031](00031-TASK.md) | Use the selected checkout's Fight HTTPS origin | — (standalone bug) | needs-info | — | [PR #43](https://github.com/johnnickell/project-codeigniter/pull/43) |
 
 ## Human Action
 
@@ -131,6 +132,7 @@ acceptance; no Wayfinder decision or external prerequisite was closed here.
 | 2 | [TASK-00016](00016-TASK.md) | Collect meaningful coverage in one complete test run | [TICKET-00009 — Enforce the CodeIgniter-adapted Agent OS engineering contract](../tickets/00009-TICKET.md) | done | — | [PR #37](https://github.com/johnnickell/project-codeigniter/pull/37) |
 | 3 | [TASK-00013](00013-TASK.md) | Integrate CodeIgniter's shared Pi workflow binding | [TICKET-00010 — Integrate the shared Pi skills and next-work conventions](../tickets/00010-TICKET.md) | done | — | [PR #16](https://github.com/johnnickell/project-codeigniter/pull/16) |
 | 3 | [TASK-00017](00017-TASK.md) | Enforce a complete once-only read-only build locally and in CI | [TICKET-00009 — Enforce the CodeIgniter-adapted Agent OS engineering contract](../tickets/00009-TICKET.md) | done | — | [PR #39](https://github.com/johnnickell/project-codeigniter/pull/39) |
+| 4 | [TASK-00019](00019-TASK.md) | Activate the first administrator and sign in | [TICKET-00011 — Sign in, recover an account, and manage your sessions](../tickets/00011-TICKET.md) | done | — | — |
 | — | [TASK-00001](00001-TASK.md) | Establish the Governed CodeIgniter Starter Foundation | [TICKET-00001 — CodeIgniter Starter Product and Walking-Slice Acceptance](../tickets/00001-TICKET.md) | done | — | — |
 | — | [TASK-00002](00002-TASK.md) | Adopt the historical Fight Common 1.2 candidate | [TICKET-00002 — Fight Common Version Adoption and Support Evidence](../tickets/00002-TICKET.md) | done | — | — |
 | — | [TASK-00004](00004-TASK.md) | Establish the Complete CodeIgniter Platform Profile | [TICKET-00002 — Fight Common Version Adoption and Support Evidence](../tickets/00002-TICKET.md) | done | — | — |

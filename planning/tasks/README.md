@@ -24,7 +24,7 @@ Legacy TASK-00005 is reserved; see [MIGRATION.md](../MIGRATION.md). [Archived TA
 | [TASK-00016](00016-TASK.md) | Collect meaningful coverage in one complete test run | done | [TICKET-00009](../tickets/00009-TICKET.md) |
 | [TASK-00017](00017-TASK.md) | Enforce a complete once-only read-only build locally and in CI | done | [TICKET-00009](../tickets/00009-TICKET.md) |
 | [TASK-00018](00018-TASK.md) | Separate CodeIgniter local tooling from deployable service configuration | needs-triage | — |
-| [TASK-00019](00019-TASK.md) | Activate the first administrator and sign in | ready-for-agent | [TICKET-00011](../tickets/00011-TICKET.md) |
+| [TASK-00019](00019-TASK.md) | Activate the first administrator and sign in | done | [TICKET-00011](../tickets/00011-TICKET.md) |
 | [TASK-00020](00020-TASK.md) | Recover an account and change a password | ready-for-agent | [TICKET-00011](../tickets/00011-TICKET.md) |
 | [TASK-00021](00021-TASK.md) | Inspect and revoke your own sessions | ready-for-agent | [TICKET-00011](../tickets/00011-TICKET.md) |
 | [TASK-00022](00022-TASK.md) | Browse Users and manage account status | ready-for-agent | [TICKET-00012](../tickets/00012-TICKET.md) |
@@ -36,4 +36,6 @@ Legacy TASK-00005 is reserved; see [MIGRATION.md](../MIGRATION.md). [Archived TA
 | [TASK-00028](00028-TASK.md) | Qualify PostgreSQL for the starter's database integration tests | ready-for-agent | — |
 | [TASK-00029](00029-TASK.md) | Run the PHP build natively in GitHub Actions | done | — |
 | [TASK-00030](00030-TASK.md) | Validate the public Fight Agent OS ingress command | done | — |
+| [TASK-00031](00031-TASK.md) | Use the selected checkout's Fight HTTPS origin | needs-info | — |
+| [TASK-00032](00032-TASK.md) | Make CodeIgniter adapter and coverage conventions reviewable | ready-for-agent | — |
 <!-- /planning:records -->

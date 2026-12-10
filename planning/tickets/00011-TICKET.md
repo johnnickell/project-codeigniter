@@ -68,7 +68,7 @@ after uncertain outcomes. A delivery acknowledgement is not proof of receipt.
 <!-- planning:children -->
 | ID | Title | Status |
 |---|---|---|
-| [TASK-00019](../tasks/00019-TASK.md) | Activate the first administrator and sign in | ready-for-agent |
+| [TASK-00019](../tasks/00019-TASK.md) | Activate the first administrator and sign in | done |
 | [TASK-00020](../tasks/00020-TASK.md) | Recover an account and change a password | ready-for-agent |
 | [TASK-00021](../tasks/00021-TASK.md) | Inspect and revoke your own sessions | ready-for-agent |
 <!-- /planning:children -->
@@ -82,5 +82,5 @@ independently. The first TASK depends on [TASK-00016](../tasks/00016-TASK.md) fo
 replace the separate engineering coverage work or close the broader Wayfinder. TASK-00019 now has the account
 shell, native MySQL-backed account transport, private first-admin setup and a locally verified HTTPS activation,
 sign-in, reload and sign-out journey. It also verifies that an unconfirmed activation directs users to sign
-in, without sending another activation. Independent Review and QA remain pending. Recovery, password change
-and own-session management are separate TASKs.
+in, without sending another activation. Independent Review accepted the first-admin candidate and QA passed.
+Recovery, password change and own-session management remain separate, unfinished TASKs.
