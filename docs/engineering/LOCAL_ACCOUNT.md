@@ -16,7 +16,8 @@ starter smoke check. Never send a password, invitation or access credential ther
    npm run build
    ```
 
-   Use Node 22 or newer. The frontend build includes TypeScript checking; assets go in ignored
+   Use Node 22 or newer. `npm ci` installs the exact public `@fight-systems/react-foundation@0.2.0` lock.
+   The frontend build includes TypeScript checking; assets go in ignored
    `public/assets/account/`. The PHP image provides MySQLi, Sodium and Argon2id.
 3. Prepare a fresh, private MySQL 8.4 database with InnoDB and `READ COMMITTED` isolation. For a Docker
    preview database, attach it only to this checkout's private Compose network, publish no ports, and use a
@@ -60,6 +61,10 @@ Open the captured HTTPS link. Then set a password, sign out, sign in directly at
 and sign out again. The fragment is retired from the URL by the public frontend code; never paste it into
 logs, screenshots or issue text. In production-profile verification, remove the local invitation key after
 capture; browser activation only needs the persisted grant and browser signing keys.
+
+If the browser cannot confirm a sent activation, the form clears the invitation and password fields and
+links to the public `/login` page. Check access by signing in rather than submitting the invitation again.
+If sign-in fails, contact the operator; the browser cannot tell whether the activation committed.
 
 Running the same command with the same email reconciles the reservation and does not create a second user
 or repeat confirmed capture. A different address does not transfer the reservation. A pending delivery can

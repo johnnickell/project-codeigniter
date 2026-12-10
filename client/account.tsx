@@ -18,7 +18,7 @@ const readScreen = (): Screen => {
 const resolve: ResolveAccountLink = (destination) => {
   if (destination === 'home') return { href: '/', requirements: [] };
   if (destination === 'account') return { href: '/account', requirements: [{ kind: 'authenticated' }] };
-  if (destination === 'signIn') return { href: '/login', requirements: [] };
+  if (destination === 'signIn') return { href: '/login', requirements: [{ kind: 'public' }] };
   return null;
 };
 

@@ -14,7 +14,7 @@ administrator and let people access, recover and secure their accounts through t
 
 ## Solution and boundaries
 
-Install and lock published `@fight-systems/react-foundation@0.1.0`. Use public exports, React, TypeScript and
+Install and lock published `@fight-systems/react-foundation@0.2.0`. Use public exports, React, TypeScript and
 Bootstrap with host-owned branding, navigation and page composition. Do not copy shared or sibling code or add
 Tailwind. Replace superseded styling and controls only after checking their callers. Qualify compatible released
 CodeIgniter, Fight Common and AccessControl versions and their public adapters. If a required capability is
@@ -81,5 +81,6 @@ above: first-admin activation and sign-in first, then password recovery/change a
 independently. The first TASK depends on [TASK-00016](../tasks/00016-TASK.md) for coverage evidence; it does not
 replace the separate engineering coverage work or close the broader Wayfinder. TASK-00019 now has the account
 shell, native MySQL-backed account transport, private first-admin setup and a locally verified HTTPS activation,
-sign-in, reload and sign-out journey. Independent Review and QA remain pending. Recovery, password change
+sign-in, reload and sign-out journey. It also verifies that an unconfirmed activation directs users to sign
+in, without sending another activation. Independent Review and QA remain pending. Recovery, password change
 and own-session management are separate TASKs.
