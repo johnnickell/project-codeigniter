@@ -1,0 +1,10 @@
+:root {
+  --ui-heading-font: Georgia, serif;
+  --ui-radius: 0.55rem;
+}
+
+[data-bs-theme='light'] {
+  --ui-action: #135b56;
+  --ui-action-hover: #0c4541;
+  --bs-primary-rgb: 19, 91, 86;
+}

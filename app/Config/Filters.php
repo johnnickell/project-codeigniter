@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Config;
 
+use App\Filters\AccountPermission;
 use CodeIgniter\Config\Filters as BaseFilters;
 use CodeIgniter\Filters\Cors;
 use CodeIgniter\Filters\CSRF;
@@ -30,15 +31,16 @@ class Filters extends BaseFilters
      * or [filter_name => [classname1, classname2, ...]]
      */
     public array $aliases = [
-        'csrf'          => CSRF::class,
-        'toolbar'       => DebugToolbar::class,
-        'honeypot'      => Honeypot::class,
-        'invalidchars'  => InvalidChars::class,
-        'secureheaders' => SecureHeaders::class,
-        'cors'          => Cors::class,
-        'forcehttps'    => ForceHTTPS::class,
-        'pagecache'     => PageCache::class,
-        'performance'   => PerformanceMetrics::class
+        'csrf'              => CSRF::class,
+        'toolbar'           => DebugToolbar::class,
+        'honeypot'          => Honeypot::class,
+        'invalidchars'      => InvalidChars::class,
+        'secureheaders'     => SecureHeaders::class,
+        'cors'              => Cors::class,
+        'forcehttps'        => ForceHTTPS::class,
+        'pagecache'         => PageCache::class,
+        'performance'       => PerformanceMetrics::class,
+        'accountPermission' => AccountPermission::class
     ];
     /**
      * List of special required filters.
@@ -60,8 +62,7 @@ class Filters extends BaseFilters
         ],
         'after'  => [
             'pagecache',   // Web Page Caching
-            'performance', // Performance Metrics
-            'toolbar'     // Debug Toolbar
+            'performance' // Performance Metrics
         ]
     ];
     /**
@@ -81,6 +82,7 @@ class Filters extends BaseFilters
         ],
         'after'  => [
             // 'honeypot',
+            'toolbar' => ['except' => 'api/v1/*']
             // 'secureheaders',
         ]
     ];

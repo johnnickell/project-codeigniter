@@ -1,0 +1,20 @@
+{
+  "name": "project-codeigniter",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "build": "npm run check && esbuild client/account.tsx client/capture.ts --bundle --minify --outdir=public/assets/account"
+  },
+  "dependencies": {
+    "@fight-systems/react-foundation": "0.2.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.1",
+    "@types/react-dom": "19.3.0",
+    "esbuild": "0.28.2",
+    "typescript": "6.0.3"
+  }
+}

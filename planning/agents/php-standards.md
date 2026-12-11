@@ -9,7 +9,7 @@ installs, updates, formats or applies Rector changes.
 
 | Check | Maintained scope / contract |
 |---|---|
-| `php scripts/check-php.php` | Native PHP lint, strict types and named-type namespace/path agreement: `app/`, `tests/`, `scripts/`, `public/`, `spark`, `preload.php`, `rector.php`. Includes mixed templates. |
+| `php scripts/check-php.php` | Native PHP lint, strict types and named-type namespace/path agreement: `app/`, `tests/`, `scripts/`, `public/`, `spark`, `preload.php`, `rector.php`. Includes mixed templates. Ignores only the version prefix when matching types in native timestamped `app/Database/Migrations/` filenames. |
 | Fight Common PHPCS | Same paths through `phpcs.xml`; the installed package ruleset is referenced, never copied. All 79 shipped sniffs load, including 11 custom sniffs and Slevomat. |
 | PHPStan | Level **7**, same PHP paths except the four native HTML error templates listed below. Includes configuration, scripts, tests and other templates. Memory allowance: `512M`. No generated ignore baseline. |
 | Deptrac | `app/`: class, function, function-call, file and import dependencies. `analyse --report-uncovered --fail-on-uncovered` **and** `debug:unassigned` must pass; the latter rejects isolated unclassified tokens too. |

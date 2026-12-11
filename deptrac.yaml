@@ -17,6 +17,58 @@ deptrac:
       collectors:
         - type: directory
           value: app/Services/StarterGreeting\.php$
+    - name: AccountHttp
+      collectors:
+        - type: directory
+          value: app/Services/Account(ErrorProjection|Principal|Reads|Sessions|Validation)\.php$
+    - name: AccountPersistence
+      collectors:
+        - type: directory
+          value: app/(Persistence/|Database/Migrations/).*
+    - name: AccessControlDomain
+      collectors:
+        - type: classLike
+          value: ^Fight\\AccessControl\\Domain\\AccessControl\\((User|RefreshSession|ActivationGrant|Authorization|CredentialDelivery|Permission|Role)\\.*|Audit\\SystemId$)
+    - name: InvitationPorts
+      collectors:
+        - type: classLike
+          value: ^Fight\\AccessControl\\Application\\AccessControl\\(ActivationGrant|CredentialDelivery)\\Service\\.*
+    - name: AccountSetup
+      collectors:
+        - type: directory
+          value: app/Services/(AccountClock|FirstAdministrator)\.php$
+    - name: AccountSetupPorts
+      collectors:
+        - type: classLike
+          value: ^Fight\\AccessControl\\Application\\AccessControl\\(Timing\\Service\\Clock|ActivationGrant\\CommandHandler\\DeliverUserInvitationHandler)$
+    - name: AccountConsole
+      collectors:
+        - type: directory
+          value: app/Commands/InviteFirstAdministrator\.php$
+    - name: AccountFilter
+      collectors:
+        - type: directory
+          value: app/Filters/AccountPermission\.php$
+    - name: AccountSecurity
+      collectors:
+        - type: directory
+          value: app/Security/Account(Bearer|LoginThrottle|RefreshCredentials)\.php$
+    - name: AccountUseCases
+      collectors:
+        - type: classLike
+          value: ^Fight\\AccessControl\\Application\\AccessControl\\(Authorization|RefreshSession|User)\\.*
+    - name: AccountNativePermission
+      collectors:
+        - type: classLike
+          value: ^Fight\\AccessControl\\Adapter\\Http\\CodeIgniter\\.*
+    - name: AccountOrigin
+      collectors:
+        - type: directory
+          value: app/Security/AccountOrigin\.php$
+    - name: InvitationAdapters
+      collectors:
+        - type: directory
+          value: app/(Delivery/PrivateInvitationCapture|Security/InvitationSecrets)\.php$
     - name: Composition
       collectors:
         - type: directory
@@ -54,8 +106,19 @@ deptrac:
         - type: classLike
           value: ^(Symfony|Twig|Twilio|GuzzleHttp|League|Psr\\Http)\\.*
   ruleset:
-    Controllers: [PresentationSupport, Framework, LoggingContract]
+    Controllers: [PresentationSupport, AccountHttp, Framework, LoggingContract]
     PresentationSupport: []
-    Composition: [PresentationSupport, Framework, LoggingContract, Providers, CommonDomain, CommonApplication, CommonAdapters]
+    AccountHttp: [Framework, AccountOrigin, AccountPersistence, AccountUseCases, AccountNativePermission, AccessControlDomain, CommonDomain, CommonApplication, CommonAdapters]
+    AccountFilter: [Framework, Composition, AccountHttp, AccountNativePermission, CommonApplication]
+    AccountSecurity: [Framework, AccountUseCases, AccessControlDomain, CommonApplication, CommonDomain]
+    AccountUseCases: []
+    AccountNativePermission: []
+    AccountOrigin: []
+    AccountSetup: [AccountSetupPorts, AccountPersistence, AccountOrigin, InvitationAdapters, AccessControlDomain, CommonApplication, CommonDomain]
+    AccountSetupPorts: []
+    AccountConsole: [Composition, Framework, AccessControlDomain, CommonDomain]
+    AccountPersistence: [Framework, AccessControlDomain, CommonDomain]
+    InvitationAdapters: [AccountOrigin, AccessControlDomain, InvitationPorts, CommonDomain]
+    Composition: [PresentationSupport, AccountFilter, AccountHttp, AccountSetup, AccountPersistence, AccountSecurity, AccountUseCases, AccountNativePermission, AccessControlDomain, InvitationAdapters, Framework, LoggingContract, Providers, CommonDomain, CommonApplication, CommonAdapters]
     Templates: [Framework]
     NativeFunctions: []

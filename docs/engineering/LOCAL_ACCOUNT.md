@@ -1,0 +1,101 @@
+# First-admin setup and verification
+
+Use the enrolled **HTTPS** origin and a disposable database. The loopback HTTP listener is only for the
+starter smoke check. Never send a password, invitation or access credential there.
+
+## Prepare the selected checkout
+
+1. Follow [local QA and shared HTTPS](LOCAL_TOOLING.md#local-qa-and-shared-https). Start or reuse the full
+   stack for this exact checkout, not the app-only verification stack. Use the existing enrolled origin and
+   normal certificate trust. Do not disable certificate verification.
+2. Run the locked installs and frontend build:
+
+   ```sh
+   ./bin/composer install --no-interaction --prefer-dist --no-progress
+   npm ci
+   npm run build
+   ```
+
+   Use Node 22 or newer. `npm ci` installs the exact public `@fight-systems/react-foundation@0.2.0` lock.
+   The frontend build includes TypeScript checking; assets go in ignored
+   `public/assets/account/`. The PHP image provides MySQLi, Sodium and Argon2id.
+3. Prepare a fresh, private MySQL 8.4 database with InnoDB and `READ COMMITTED` isolation. For a Docker
+   preview database, attach it only to this checkout's private Compose network, publish no ports, and use a
+   separate named schema and least-privileged schema user. Provide the database password via private
+   settings, not command arguments. Check the exact service/network and record its removal locator. Do not
+   point account migrations at existing shared data. MySQL 8.4.11 was exercised for this slice.
+4. In the selected checkout's ignored, mode-0600 `.env` (or equivalent secret injection), set the native
+   `database.default.hostname`, `database.default.database`, `database.default.username` and
+   `database.default.password`. Set `database.default.DBDebug` to `false`. Set these account values:
+
+   | Setting | Value |
+   |---|---|
+   | `accounttransport.origin` | Exact enrolled HTTPS origin without a trailing slash or an explicit default port. |
+   | `accounttransport.csrfKey` | Private 32 random bytes, encoded as 64 lowercase hex characters. |
+   | `accounttransport.accessKey` | A different key in the same format for account access-token signing. |
+   | `accounttransport.invitationKey` | A third independent key in the same format, **local setup only**. Keep it unchanged while pending capture may need retry. |
+
+   Keep actual values out of commands, source, screenshots and logs. Missing required security settings
+   fail closed. Use `CI_ENVIRONMENT = production` in the synthetic browser runtime to exercise the
+   production profile without debug capture.
+
+## Migrate and invite once
+
+From the selected checkout:
+
+```sh
+./bin/exec php spark migrate --all
+mkdir -m 0700 writable/account-capture
+./bin/exec env CI_ENVIRONMENT=development php spark account:invite-first-admin first-admin@example.test
+```
+
+Use a synthetic address for the preview. If the capture directory already exists, verify it is a real
+mode-0700 directory owned by the CLI user before using it; do not repurpose another run's capture. The
+migration establishes the version-controlled Super Admin role and its initial `READ_SELF_ACCOUNT`
+permission. It does **not** create or promote an identity. The Spark operation reserves one administrator,
+assigns the role and commits the pending user and encrypted invitation together. Only after commit can the
+released delivery handler claim and invoke the private capture. It contacts no external mail service.
+
+When the command confirms capture, privately open the one mode-0600 `.eml` in `writable/account-capture/`.
+Open the captured HTTPS link. Then set a password, sign out, sign in directly at `/login`, reload `/account`
+and sign out again. The fragment is retired from the URL by the public frontend code; never paste it into
+logs, screenshots or issue text. In production-profile verification, remove the local invitation key after
+capture; browser activation only needs the persisted grant and browser signing keys.
+
+If the browser cannot confirm a sent activation, the form clears the invitation and password fields and
+links to the public `/login` page. Check access by signing in rather than submitting the invitation again.
+If sign-in fails, contact the operator; the browser cannot tell whether the activation committed.
+
+Running the same command with the same email reconciles the reservation and does not create a second user
+or repeat confirmed capture. A different address does not transfer the reservation. A pending delivery can
+be retried by the same command when its due time or claim lease allows it. If an outcome is uncertain, read
+committed state and check the private capture before deciding to retry. An invitation record is not proof
+of delivery; the reported success is a local capture, not mail receipt. If the invitation has expired or
+cannot be recovered, this slice has no resend, reset or administrative replacement command.
+
+## HTTP and production boundary
+
+| Route | Contract |
+|---|---|
+| `GET /login`, `/activate`, `/account` | Exact paths only; trailing-slash variants return 404. Query strings do not change path matching. CodeIgniter serves boot schema 2; React owns in-page URL/history. No other path or method falls through to the shell. |
+| `GET /api/v1/auth/csrf` | Nonce-bound proof and host-only Secure, HttpOnly, SameSite=Strict cookie. |
+| `GET /api/v1/validations/{form}` | Public `login` and `invitation_activation` form metadata only. |
+| `POST /api/v1/auth/{activate,login,refresh,logout}` | Same-origin JSON, exact HTTPS Origin and `X-CSRF-Proof`; Secure refresh cookie scoped to `/api/v1/auth`. Logout revokes the current session. |
+| `GET /api/v1/me` | Short-lived Bearer token plus current session, user and native `READ_SELF_ACCOUNT` admission; safe ID, canonical email and role/permission names. |
+
+Account responses use a top-level JSend object, `application/json` and `Cache-Control: no-store`. Do not
+rewrite these headers at the gateway; the released frontend checks the exact values. Access tokens live
+in memory for 15 minutes. Ordinary refresh cookies are browser-session cookies; remembered sessions idle
+out after 30 days or expire after 365 days. Configure an effective CodeIgniter throttler/cache for the
+installation; the local login limiter is not a distributed or external denial-of-service control.
+
+Terminate browser TLS at the trusted gateway and isolate the origin so it is not directly reachable by
+public clients. PHP may see an internal HTTP hop; the app checks Host and Origin without treating forwarded
+scheme or authority headers as trustworthy. Do not rely on request headers in place of origin isolation.
+Production does not use the invitation key or private capture, refuses the local Spark setup command and
+has no public capture or bootstrap route. Production mail, deployment, public registration and other-user
+administration are not part of this slice.
+
+Remove only this run's private capture, test settings and isolated database after verification. Follow the
+[worktree teardown](LOCAL_TOOLING.md#local-qa-and-shared-https) when the owning workflow no longer needs the
+preview. Do not retire shared ingress, database services or other checkouts.

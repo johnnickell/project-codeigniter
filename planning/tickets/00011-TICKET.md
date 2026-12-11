@@ -14,7 +14,7 @@ administrator and let people access, recover and secure their accounts through t
 
 ## Solution and boundaries
 
-Install and lock published `@fight-systems/react-foundation@0.1.0`. Use public exports, React, TypeScript and
+Install and lock published `@fight-systems/react-foundation@0.2.0`. Use public exports, React, TypeScript and
 Bootstrap with host-owned branding, navigation and page composition. Do not copy shared or sibling code or add
 Tailwind. Replace superseded styling and controls only after checking their callers. Qualify compatible released
 CodeIgniter, Fight Common and AccessControl versions and their public adapters. If a required capability is
@@ -68,7 +68,7 @@ after uncertain outcomes. A delivery acknowledgement is not proof of receipt.
 <!-- planning:children -->
 | ID | Title | Status |
 |---|---|---|
-| [TASK-00019](../tasks/00019-TASK.md) | Activate the first administrator and sign in | ready-for-agent |
+| [TASK-00019](../tasks/00019-TASK.md) | Activate the first administrator and sign in | done |
 | [TASK-00020](../tasks/00020-TASK.md) | Recover an account and change a password | ready-for-agent |
 | [TASK-00021](../tasks/00021-TASK.md) | Inspect and revoke your own sessions | ready-for-agent |
 <!-- /planning:children -->
@@ -79,4 +79,8 @@ Approved decomposition of [EPIC-00003](../epics/00003-EPIC.md). This TICKET prov
 and admission prerequisites for both administration requirements. The maintainer approved the three TASKs
 above: first-admin activation and sign-in first, then password recovery/change and own-session management
 independently. The first TASK depends on [TASK-00016](../tasks/00016-TASK.md) for coverage evidence; it does not
-replace the separate engineering coverage work or close the broader Wayfinder. Implementation has not started.
+replace the separate engineering coverage work or close the broader Wayfinder. TASK-00019 now has the account
+shell, native MySQL-backed account transport, private first-admin setup and a locally verified HTTPS activation,
+sign-in, reload and sign-out journey. It also verifies that an unconfirmed activation directs users to sign
+in, without sending another activation. Independent Review accepted the first-admin candidate and QA passed.
+Recovery, password change and own-session management remain separate, unfinished TASKs.

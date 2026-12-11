@@ -4,26 +4,26 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "dd0aaae69e13669c04f5d99a04784485",
+    "content-hash": "570b2cafb8a61af48619f8db46084c72",
     "packages": [
         {
             "name": "codeigniter4/framework",
-            "version": "v4.7.4",
+            "version": "v4.7.7",
             "source": {
                 "type": "git",
                 "url": "https://github.com/codeigniter4/framework.git",
-                "reference": "67ead895b7491703e5e5bc17436778806192008f"
+                "reference": "d88bbbd73165e5aec344cce79b7d6357e8c9b367"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/codeigniter4/framework/zipball/67ead895b7491703e5e5bc17436778806192008f",
-                "reference": "67ead895b7491703e5e5bc17436778806192008f",
+                "url": "https://api.github.com/repos/codeigniter4/framework/zipball/d88bbbd73165e5aec344cce79b7d6357e8c9b367",
+                "reference": "d88bbbd73165e5aec344cce79b7d6357e8c9b367",
                 "shasum": ""
             },
             "require": {
                 "ext-intl": "*",
                 "ext-mbstring": "*",
-                "laminas/laminas-escaper": "^2.18",
+                "laminas/laminas-escaper": "~2.18.0",
                 "php": "^8.2",
                 "psr/log": "^3.0"
             },
@@ -31,7 +31,7 @@
                 "codeigniter/coding-standard": "^1.7",
                 "fakerphp/faker": "^1.24",
                 "friendsofphp/php-cs-fixer": "^3.47.1",
-                "kint-php/kint": "^6.1",
+                "kint-php/kint": "^6.1.1",
                 "mikey179/vfsstream": "^1.6.12",
                 "nexusphp/cs-config": "^3.6",
                 "phpunit/phpunit": "^10.5.16 || ^11.2",
@@ -81,7 +81,8 @@
                 "slack": "https://codeigniterchat.slack.com",
                 "source": "https://github.com/codeigniter4/CodeIgniter4"
             },
-            "time": "2026-07-07T09:23:35+00:00"
+            "time": "2026-12-06T18:50:01+00:00",
+            "published-time": "2026-12-06T18:50:06+00:00"
         },
         {
             "name": "codeigniter4/queue",
@@ -843,39 +844,70 @@
         },
         {
             "name": "johnnickell/fight-access-control",
-            "version": "v0.8.0",
+            "version": "v0.11.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/johnnickell/fight-access-control.git",
-                "reference": "319738255e682d587642b67856039f882b9588d6"
+                "reference": "2fd910c7d77be645f1f33b45cb2ebc265a89ffa3"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/johnnickell/fight-access-control/zipball/319738255e682d587642b67856039f882b9588d6",
-                "reference": "319738255e682d587642b67856039f882b9588d6",
+                "url": "https://api.github.com/repos/johnnickell/fight-access-control/zipball/2fd910c7d77be645f1f33b45cb2ebc265a89ffa3",
+                "reference": "2fd910c7d77be645f1f33b45cb2ebc265a89ffa3",
                 "shasum": ""
             },
             "require": {
-                "johnnickell/fight-common": "^1.3",
-                "php": ">=8.5"
+                "johnnickell/fight-common": "^1.5.1",
+                "php": ">=8.5",
+                "psr/http-message": "^2.0",
+                "psr/http-server-middleware": "^1.0"
             },
             "require-dev": {
+                "codeigniter4/framework": "^4.7.6",
                 "deptrac/deptrac": "^4.7",
+                "doctrine/dbal": "^4.4",
+                "laravel/framework": "^13.40.0",
+                "nikic/php-parser": "^5.9",
+                "opis/json-schema": "^2.6",
                 "phpstan/phpstan": "^2.1",
                 "phpunit/phpunit": "^13.0",
                 "rector/rector": "^2.4",
                 "slevomat/coding-standard": "^8.27",
+                "slim/psr7": "^1.8",
+                "slim/slim": "^4.15.3",
                 "squizlabs/php_codesniffer": "^4.0",
+                "symfony/event-dispatcher": "^8.1.5",
+                "symfony/http-foundation": "^8.1.11",
+                "symfony/http-kernel": "^8.1.11",
+                "symfony/mercure": "^0.7",
                 "symfony/process": "^7.0",
+                "symfony/routing": "^8.1.11",
+                "symfony/security-http": "^8.1.11",
+                "yiisoft/di": "^1.4.1",
+                "yiisoft/injector": "^1.2.2",
+                "yiisoft/middleware-dispatcher": "^5.4",
+                "yiisoft/router": "^4.0.2",
+                "yiisoft/router-fastroute": "^4.0.3",
                 "zircote/swagger-php": "^6.5"
             },
             "suggest": {
+                "codeigniter4/framework": "Enable explicit native CodeIgniter 4 Permission or Feature admission and safe JSON errors (^4.7.6).",
+                "laravel/framework": "Enable explicit native Laravel Permission or Feature middleware and Common safe handler (^13.40.0).",
+                "slim/slim": "Enable the optional Slim permission target integration (^4.15.3).",
+                "symfony/event-dispatcher": "Enable explicit native Symfony Permission or Feature admission (^8.1.5).",
+                "symfony/http-foundation": "Enable native Symfony/Laravel requests and safe JSON responses (^8.1.11).",
+                "symfony/http-kernel": "Enable native Symfony admission and Laravel HTTP failures (^8.1.11).",
+                "symfony/mercure": "Enable explicitly composed Common public/private notice publishers (^0.7).",
+                "symfony/routing": "Enable trusted native Symfony Permission or Feature target matching (^8.1.11).",
+                "symfony/security-http": "Optionally compose native IsGranted attributes after permission admission (^8.1.11).",
+                "yiisoft/router": "Enable the optional Yii 3 permission target integration (^4.0.2).",
                 "zircote/swagger-php": "Generate a consumer-owned OpenAPI document from the opt-in openapi/ component catalog."
             },
             "type": "library",
             "autoload": {
                 "psr-4": {
                     "Fight\\AccessControl\\Domain\\": "src/Domain",
+                    "Fight\\AccessControl\\Adapter\\": "src/Adapter",
                     "Fight\\AccessControl\\Application\\": "src/Application"
                 }
             },
@@ -886,22 +918,23 @@
             "description": "Framework-neutral identity, credential, session, authorization, and account-lifecycle contracts",
             "support": {
                 "issues": "https://github.com/johnnickell/fight-access-control/issues",
-                "source": "https://github.com/johnnickell/fight-access-control/tree/v0.8.0"
+                "source": "https://github.com/johnnickell/fight-access-control/tree/v0.11.1"
             },
-            "time": "2026-10-21T17:59:41+00:00"
+            "time": "2026-11-28T02:34:01+00:00",
+            "published-time": "2026-11-28T03:18:29+00:00"
         },
         {
             "name": "johnnickell/fight-common",
-            "version": "v1.4.0",
+            "version": "v1.5.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/johnnickell/fight-common.git",
-                "reference": "87b9580c072f3149d574e09865daa79620c92118"
+                "reference": "86f304a674a8f8a1791b4a2ed739eb9733b0b5fc"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/johnnickell/fight-common/zipball/87b9580c072f3149d574e09865daa79620c92118",
-                "reference": "87b9580c072f3149d574e09865daa79620c92118",
+                "url": "https://api.github.com/repos/johnnickell/fight-common/zipball/86f304a674a8f8a1791b4a2ed739eb9733b0b5fc",
+                "reference": "86f304a674a8f8a1791b4a2ed739eb9733b0b5fc",
                 "shasum": ""
             },
             "require": {
@@ -968,7 +1001,7 @@
                 "doctrine/dbal": "Required by the custom doctrine data types",
                 "doctrine/orm": "Required by the canonical Doctrine transactional unit of work, legacy 1.x unit of work, audit repository, and base repository",
                 "dragonmantank/cron-expression": "Required by the Scheduler for cron expression parsing",
-                "ext-sodium": "Required by the optional Sodium MCP ordinary interaction state protector",
+                "ext-sodium": "Required by the optional Sodium MCP interaction and notice continuation protectors",
                 "guzzlehttp/guzzle": "Required by the guzzle http client adapter",
                 "guzzlehttp/promises": "Required by the guzzle http client adapter",
                 "guzzlehttp/psr7": "Required by the guzzle http client adapter",
@@ -1005,7 +1038,24 @@
             "type": "library",
             "autoload": {
                 "files": [
-                    "src/Domain/functions.php"
+                    "src/Domain/functions.php",
+                    "src/Application/Mcp/Capability/McpCapability.php",
+                    "src/Application/Mcp/Capability/McpMetadataAwareCapability.php",
+                    "src/Application/Mcp/Capability/McpCapabilityRegistry.php",
+                    "src/Application/Mcp/Protocol/McpRequest.php",
+                    "src/Application/Mcp/Protocol/McpRequestMetadata.php",
+                    "src/Application/Mcp/Protocol/McpRequestDecoder.php",
+                    "src/Application/Mcp/Protocol/McpRequestLimits.php",
+                    "src/Application/Mcp/Protocol/McpResult.php",
+                    "src/Application/Mcp/Protocol/McpJsonResponse.php",
+                    "src/Application/Mcp/Protocol/McpProtocolError.php",
+                    "src/Application/Mcp/Protocol/McpServerInfo.php",
+                    "src/Application/Mcp/Protocol/Exception/McpProtocolException.php",
+                    "src/Application/Mcp/Http/McpOriginPolicy.php",
+                    "src/Application/Mcp/Http/McpInvocationGuard.php",
+                    "src/Application/Mcp/Http/McpMirrorDeclaration.php",
+                    "src/Application/Mcp/Http/McpRequestMirrors.php",
+                    "src/Application/Mcp/Tool/McpProgressReporter.php"
                 ],
                 "psr-4": {
                     "Fight\\Common\\": "src",
@@ -1019,9 +1069,10 @@
             "description": "A shared PHP library for Hexagonal Architecture, CQRS, and reusable domain primitives",
             "support": {
                 "issues": "https://github.com/johnnickell/fight-common/issues",
-                "source": "https://github.com/johnnickell/fight-common/tree/v1.4.0"
+                "source": "https://github.com/johnnickell/fight-common/tree/v1.5.3"
             },
-            "time": "2026-10-12T02:51:09+00:00"
+            "time": "2026-12-03T00:07:19+00:00",
+            "published-time": "2026-12-03T01:42:31+00:00"
         },
         {
             "name": "laminas/laminas-escaper",
@@ -1082,7 +1133,8 @@
                     "type": "community_bridge"
                 }
             ],
-            "time": "2025-10-14T18:31:13+00:00"
+            "time": "2025-10-14T18:31:13+00:00",
+            "published-time": "2025-10-14T19:13:23+00:00"
         },
         {
             "name": "lcobucci/jwt",
@@ -1621,7 +1673,8 @@
             "support": {
                 "source": "https://github.com/php-fig/cache/tree/3.0.0"
             },
-            "time": "2021-02-03T23:26:27+00:00"
+            "time": "2021-02-03T23:26:27+00:00",
+            "published-time": "2021-02-03T23:27:34+00:00"
         },
         {
             "name": "psr/clock",
@@ -1722,7 +1775,8 @@
                 "issues": "https://github.com/php-fig/container/issues",
                 "source": "https://github.com/php-fig/container/tree/2.0.2"
             },
-            "time": "2021-11-05T16:47:00+00:00"
+            "time": "2021-11-05T16:47:00+00:00",
+            "published-time": "2021-11-05T16:53:27+00:00"
         },
         {
             "name": "psr/event-dispatcher",
@@ -1824,7 +1878,8 @@
             "support": {
                 "source": "https://github.com/php-fig/http-client"
             },
-            "time": "2023-09-23T14:17:50+00:00"
+            "time": "2023-09-23T14:17:50+00:00",
+            "published-time": "2023-09-23T14:18:12+00:00"
         },
         {
             "name": "psr/http-factory",
@@ -1879,7 +1934,8 @@
             "support": {
                 "source": "https://github.com/php-fig/http-factory"
             },
-            "time": "2024-04-15T12:06:14+00:00"
+            "time": "2024-04-15T12:06:14+00:00",
+            "published-time": "2024-05-10T07:32:19+00:00"
         },
         {
             "name": "psr/http-message",
@@ -1932,7 +1988,8 @@
             "support": {
                 "source": "https://github.com/php-fig/http-message/tree/2.0"
             },
-            "time": "2023-04-04T09:54:51+00:00"
+            "time": "2023-04-04T09:54:51+00:00",
+            "published-time": "2023-04-04T09:55:35+00:00"
         },
         {
             "name": "psr/http-server-handler",
@@ -1988,7 +2045,8 @@
             "support": {
                 "source": "https://github.com/php-fig/http-server-handler/tree/1.0.2"
             },
-            "time": "2023-04-10T20:06:20+00:00"
+            "time": "2023-04-10T20:06:20+00:00",
+            "published-time": "2023-04-10T20:07:30+00:00"
         },
         {
             "name": "psr/http-server-middleware",
@@ -2045,7 +2103,8 @@
                 "issues": "https://github.com/php-fig/http-server-middleware/issues",
                 "source": "https://github.com/php-fig/http-server-middleware/tree/1.0.2"
             },
-            "time": "2023-04-11T06:14:47+00:00"
+            "time": "2023-04-11T06:14:47+00:00",
+            "published-time": "2023-04-11T06:15:22+00:00"
         },
         {
             "name": "psr/link",
@@ -2151,7 +2210,8 @@
             "support": {
                 "source": "https://github.com/php-fig/log/tree/3.0.2"
             },
-            "time": "2024-09-11T13:17:53+00:00"
+            "time": "2024-09-11T13:17:53+00:00",
+            "published-time": "2024-09-11T13:21:14+00:00"
         },
         {
             "name": "ralouphie/getallheaders",
@@ -4803,7 +4863,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-09-25T09:31:51+00:00"
+            "time": "2026-09-25T09:31:51+00:00",
+            "published-time": "2026-09-25T09:32:03+00:00"
         },
         {
             "name": "phpunit/php-code-coverage",
@@ -7266,5 +7327,5 @@
     "platform-overrides": {
         "php": "8.5.12"
     },
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
