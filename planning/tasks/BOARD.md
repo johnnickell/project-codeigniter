@@ -78,13 +78,12 @@ acceptance; no Wayfinder decision or external prerequisite was closed here.
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| None | — | — | — | — | — | — |
+| 1 | [TASK-00032](00032-TASK.md) | Make CodeIgniter adapter and coverage conventions reviewable | — (standalone chore) | in-progress | — | — |
 
 ## Ready Frontier
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| 1 | [TASK-00032](00032-TASK.md) | Make CodeIgniter adapter and coverage conventions reviewable | — (standalone chore) | ready-for-agent | — | — |
 | 5 | [TASK-00020](00020-TASK.md) | Recover an account and change a password | [TICKET-00011 — Sign in, recover an account, and manage your sessions](../tickets/00011-TICKET.md) | ready-for-agent | — | — |
 | 6 | [TASK-00021](00021-TASK.md) | Inspect and revoke your own sessions | [TICKET-00011 — Sign in, recover an account, and manage your sessions](../tickets/00011-TICKET.md) | ready-for-agent | — | — |
 | 7 | [TASK-00022](00022-TASK.md) | Browse Users and manage account status | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | ready-for-agent | — | — |

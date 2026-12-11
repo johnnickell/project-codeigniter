@@ -29,6 +29,8 @@ application reuse; use `--force` for deliberate fresh application execution.
 Repository-local instructions are canonical. Read `ARCHITECTURE.md`, `planning/README.md`,
 `planning/CONVENTIONS.md`, and applicable focused instructions in `planning/agents/` before changing behavior.
 For PHP, tests, composition or analysis changes, follow [maintained PHP standards](planning/agents/php-standards.md).
+When changing or reviewing an entry point or its wiring, use the
+[CodeIgniter adapter and Unit coverage checklist](planning/agents/codeigniter-adapter-review.md).
 For installed shared Pi skills, apply the concise [target workflow binding](planning/agents/shared-workflows.md)
 through provider references; resolve resources from actual session metadata/settings, not private paths.
 
