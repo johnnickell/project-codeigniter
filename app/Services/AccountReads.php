@@ -190,12 +190,9 @@ final readonly class AccountReads
      */
     public function rejectMutation(IncomingRequest $request, ResponseInterface $response): ?ResponseInterface
     {
-        $rejection = $this->rejectAdmission($request, $response, 'POST');
+        $rejection = $this->rejectBearerMutation($request, $response);
         if ($rejection !== null) {
             return $rejection;
-        }
-        if (self::unexpectedTarget($request)) {
-            return self::error($response, new InvalidInput());
         }
 
         $nonce = self::nonce($request);
@@ -217,6 +214,16 @@ final readonly class AccountReads
         }
 
         return null;
+    }
+
+    /**
+     * Checks same-origin POST admission when a separate native filter requires a Bearer credential
+     */
+    public function rejectBearerMutation(IncomingRequest $request, ResponseInterface $response): ?ResponseInterface
+    {
+        $rejection = $this->rejectAdmission($request, $response, 'POST');
+
+        return $rejection ?? (self::unexpectedTarget($request) ? self::error($response, new InvalidInput()) : null);
     }
 
     /**

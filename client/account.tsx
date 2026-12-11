@@ -2,27 +2,30 @@ import { useEffect, useState, useSyncExternalStore, type MouseEvent } from 'reac
 import { createRoot } from 'react-dom/client';
 import {
   AccountLinksProvider, ActivationJourney, createAccountSession, discardActivationFragment,
-  LoginPage, takeActivation, useAccountSession, useAuthority,
+  LoginPage, PasswordChangePage, ResetCompletionJourney, ResetRequestJourney,
+  discardResetFragment, takeActivation, takeReset, useAccountSession, useAuthority,
   type AccountSession, type ApiConfiguration, type ResolveAccountLink,
 } from '@fight-systems/react-foundation/account';
 import { BrandProvider, Button, ShellLayout } from '@fight-systems/react-foundation/controls';
 import '@fight-systems/react-foundation/styles.css';
 import './brand.css';
 
-type Screen = '/login' | '/activate' | '/account';
-const readScreen = (): Screen => {
-  const path = window.location.pathname;
-  return path === '/activate' || path === '/account' ? path : '/login';
-};
+const screens = ['/login', '/activate', '/account', '/account/password', '/reset-password', '/reset-password/complete'] as const;
+type Screen = (typeof screens)[number];
+const isScreen = (path: string | null): path is Screen => screens.some((screen) => screen === path);
+const isPublicJourney = (screen: Screen) => screen === '/activate' || screen.startsWith('/reset-password');
+const readScreen = (): Screen => isScreen(window.location.pathname) ? window.location.pathname : '/login';
 
 const resolve: ResolveAccountLink = (destination) => {
   if (destination === 'home') return { href: '/', requirements: [] };
   if (destination === 'account') return { href: '/account', requirements: [{ kind: 'authenticated' }] };
   if (destination === 'signIn') return { href: '/login', requirements: [{ kind: 'public' }] };
+  if (destination === 'requestReset') return { href: '/reset-password', requirements: [{ kind: 'public' }] };
   return null;
 };
 
 const activation = takeActivation(window);
+const reset = takeReset(window);
 const brand = { name: 'Fight CodeIgniter Starter' };
 
 function Account({ session, screen, navigate }: {
@@ -44,7 +47,7 @@ function Account({ session, screen, navigate }: {
     </>;
   }
   if (authority.status === 'anonymous' || authority.status === 'terminal') {
-    return <p role="status">Sign in to view your account.</p>;
+    return <p role="status">{continuity.passwordChanged ? 'Password changed. Sign in again.' : 'Sign in to view your account.'}</p>;
   }
   if (authority.status === 'error' || authority.status === 'refresh-failed') {
     return <>
@@ -66,9 +69,13 @@ function Account({ session, screen, navigate }: {
     }
   }
 
+  if (screen === '/account/password') {
+    return <PasswordChangePage service={session.passwordChange} schemas={session.schemas} />;
+  }
   return <section aria-labelledby="account-title">
     <h1 id="account-title">Your account</h1>
     <p>{authority.principal.email}</p>
+    <p><a href="/account/password">Change password</a></p>
     <Button busy={signingOut} onClick={() => void signOut()}>Sign out</Button>
   </section>;
 }
@@ -81,7 +88,7 @@ function SessionScreens({ runtime, screen, navigate }: {
   const { session, retired } = useAccountSession(() => createAccountSession(runtime, () => ({
     clear() {}, dispose() {},
   })));
-  if (screen === '/activate') return null;
+  if (isPublicJourney(screen)) return null;
   if (retired) return <p role="status">Reload this page to start a new session check.</p>;
   if (!session) return <p role="status">Checking session…</p>;
   return <Account session={session} screen={screen} navigate={navigate} />;
@@ -89,10 +96,11 @@ function SessionScreens({ runtime, screen, navigate }: {
 
 function App({ runtime }: { runtime: ApiConfiguration }) {
   const [screen, setScreen] = useState(readScreen);
-  const [sessionStarted, setSessionStarted] = useState(() => readScreen() !== '/activate');
+  const [sessionStarted, setSessionStarted] = useState(() => !isPublicJourney(readScreen()));
 
   function show(path: Screen) {
-    if (path !== '/activate') setSessionStarted(true);
+    if (path !== '/reset-password/complete') reset.clear();
+    if (!isPublicJourney(path)) setSessionStarted(true);
     setScreen(path);
   }
 
@@ -102,6 +110,7 @@ function App({ runtime }: { runtime: ApiConfiguration }) {
         activation.clear();
         window.dispatchEvent(new Event('fight:activation-retired'));
       }
+      if (discardResetFragment(window, window.location, window.history)) reset.clear();
       show(readScreen());
     };
     window.addEventListener('popstate', onHistory);
@@ -125,20 +134,22 @@ function App({ runtime }: { runtime: ApiConfiguration }) {
     const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
     if (!link || link.hasAttribute('target') || link.hasAttribute('download')) return;
     const href = link.getAttribute('href');
-    if (href !== '/login' && href !== '/activate' && href !== '/account') return;
+    if (!isScreen(href)) return;
     event.preventDefault();
     navigate(href);
   }
 
   return <BrandProvider brand={brand}>
     <AccountLinksProvider resolve={resolve}>
-      <ShellLayout publicJourney={screen === '/activate'}>
+      <ShellLayout publicJourney={isPublicJourney(screen)}>
         <div className="container py-4" onClick={follow}>
           <nav aria-label="Account" className="d-flex flex-wrap gap-3 mb-4">
             <a href="/login" aria-current={screen === '/login' ? 'page' : undefined}>Sign in</a>
             <a href="/account" aria-current={screen === '/account' ? 'page' : undefined}>Account</a>
           </nav>
           {screen === '/activate' && <ActivationJourney runtime={runtime} credential={activation} />}
+          {screen === '/reset-password' && <ResetRequestJourney runtime={runtime} />}
+          {screen === '/reset-password/complete' && <ResetCompletionJourney runtime={runtime} credential={reset} />}
           {sessionStarted && <SessionScreens runtime={runtime} screen={screen} navigate={navigate} />}
         </div>
       </ShellLayout>

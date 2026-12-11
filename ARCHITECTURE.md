@@ -2,8 +2,8 @@
 
 CodeIgniter owns application configuration, `Config\\Services` discovery, routing, controllers, views, Spark console entry points, and future framework adapters. Fight Common and Fight AccessControl remain public Composer dependencies; copied Domain or Application trees and unpublished-package internals are prohibited.
 
-The bootstrap keeps the public hello-world seam. TASK-00019 adds a browser shell for `/login`, `/activate`,
-and `/account` without granting access. CodeIgniter serves the shell only for these GET routes. React owns
+The bootstrap keeps the public hello-world seam. CodeIgniter serves the credential-free browser shell only
+for GET `/login`, `/activate`, `/account`, `/account/password`, `/reset-password` and `/reset-password/complete`. React owns
 history and hosts the published account components. API paths, assets, other methods and operational paths
 never fall back to the shell. CodeIgniter owns the account transport and keeps session and permission
 admission on the server. See the [first-admin runbook](docs/engineering/LOCAL_ACCOUNT.md) for routes and setup.
@@ -69,7 +69,26 @@ This sequence describes the implemented slice. Arrows are runtime calls, not sta
   this framework; it is unchanged. Account responses pass the envelope once or use AccessControl's native
   safe error responder. Missing configuration fails closed, and account API requests bypass the debug toolbar.
 
-The diagram omits public schemas, failure branches, the shared ingress implementation and out-of-scope journeys.
+Password recovery and change add these transaction boundaries:
+
+```text
+1. HTTPS reset request -> origin/CSRF, bounded form, local throttle -> released request handler
+   -> User fence + sealed reset generation (one commit) -> generic acknowledgement
+2. Local Spark -> released delivery claim commit -> private mailbox -> delivery outcome commit
+3. HTTPS reset submit -> origin/CSRF -> released PasswordManagement
+   -> User fence + consume grant + update password version + revoke sessions (one commit)
+4. HTTPS change submit -> origin/live Bearer permission -> released PasswordManagement
+   -> User + admitted session fences + update password version + cancel reset + revoke sessions (one commit)
+```
+
+The reset grant store validates complete predecessor state against the latest indexed generation. Claim and
+outcome writes require the issuing User authority; cancellation erases recoverable material in the same
+transaction as a password-version change. Public redemption does not restore or modify the browser session.
+Password change expires the submitted account's browser refresh cookie. Neither operation issues credentials.
+The private mailbox only writes from local Spark; production serves the routes but does not stage local
+reset delivery or invoke capture.
+
+The diagrams omit public schemas, failure branches, the shared ingress implementation and out-of-scope journeys.
 Transaction boundaries and header compatibility are separate from independent acceptance and production deployment.
 
 StreamId tuple/hash/JSON migration consequences are documented in the [README](README.md#stable-package-baseline).

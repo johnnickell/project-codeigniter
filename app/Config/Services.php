@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Config;
 
+use App\Delivery\PrivateAccountMailbox;
+use App\Delivery\PrivatePasswordResetCapture;
 use App\Persistence\AccountActivationStore;
+use App\Persistence\AccountPasswordResetStore;
 use App\Persistence\AccountPermissions;
 use App\Persistence\AccountPolicy;
 use App\Persistence\AccountRoles;
@@ -14,10 +17,13 @@ use App\Security\AccountBearer;
 use App\Security\AccountLoginThrottle;
 use App\Security\AccountRefreshCredentials;
 use App\Security\InvitationSecrets;
+use App\Security\PasswordResetSecrets;
 use App\Services\AccountClock;
 use App\Services\AccountErrorProjection;
+use App\Services\AccountPasswords;
 use App\Services\AccountPrincipal;
 use App\Services\AccountReads;
+use App\Services\AccountResetDelivery;
 use App\Services\AccountSessions;
 use App\Services\FirstAdministrator;
 use App\Services\StarterGreeting;
@@ -35,11 +41,17 @@ use Fight\AccessControl\Adapter\Http\CodeIgniter\SafeErrorResponder;
 use Fight\AccessControl\Application\AccessControl\Authorization\Admission\RequestAuthority;
 use Fight\AccessControl\Application\AccessControl\Authorization\Service\AuthoritativePrincipalResolver;
 use Fight\AccessControl\Application\AccessControl\Authorization\Service\CurrentPrincipalProvider;
+use Fight\AccessControl\Application\AccessControl\PasswordResetGrant\CommandHandler\DeliverPasswordResetHandler;
+use Fight\AccessControl\Application\AccessControl\PasswordResetGrant\CommandHandler\ExpirePasswordResetDeliveryHandler;
+use Fight\AccessControl\Application\AccessControl\PasswordResetGrant\CommandHandler\RequestPasswordResetHandler;
 use Fight\AccessControl\Application\AccessControl\RefreshSession\Service\SessionRevocationService;
 use Fight\AccessControl\Application\AccessControl\RefreshSession\SessionLifecycle;
 use Fight\AccessControl\Application\AccessControl\User\Authentication\TokenIssuer;
 use Fight\AccessControl\Application\AccessControl\User\Authentication\UserAuthentication;
+use Fight\AccessControl\Application\AccessControl\User\PasswordManagement;
 use Fight\AccessControl\Application\AccessControl\User\Security\AuthenticationTokenPolicy;
+use Fight\AccessControl\Domain\AccessControl\Authorization\AuthenticatedUserPrincipal;
+use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\Command\RequestPasswordReset;
 use Fight\AccessControl\Domain\AccessControl\User\PasswordHash;
 use Fight\Common\Adapter\Auth\Security\JwtDecoder;
 use Fight\Common\Adapter\Auth\Security\JwtEncoder;
@@ -87,7 +99,9 @@ use Fight\Common\Application\Socket\Publisher;
 use Fight\Common\Application\Templating\TemplateEngine;
 use Fight\Common\Domain\EventSourcing\EventMapper;
 use Fight\Common\Domain\EventSourcing\EventStore;
+use Fight\Common\Domain\Messaging\Command\CommandMessage;
 use Fight\Common\Domain\Value\DateTime\Timezone;
+use Fight\Common\Domain\Value\Internet\EmailAddress;
 use Psr\Http\Client\ClientInterface;
 use Symfony\Component\Mailer\Mailer;
 use Symfony\Component\Mailer\MailerInterface;
@@ -105,6 +119,10 @@ use Twig\Loader\ArrayLoader;
  */
 class Services extends BaseService
 {
+    private const string DUMMY_SALT = 'MlVBUGRVamhLMmpFbElkRQ';
+    private const string DUMMY_HASH = 'jjFXmdvA20uS6K/IylXm26Gni6TT/+P+sA9CICbtu/Q';
+    private const string DUMMY_PASSWORD_HASH = '$argon2id$v=19$m=65536,t=4,p=1$'.self::DUMMY_SALT.'$'.self::DUMMY_HASH;
+
     /**
      * Composes the native account read responses
      */
@@ -144,7 +162,6 @@ class Services extends BaseService
         $issuer = new TokenIssuer(new JwtEncoder($key), $policy);
         $transactions = static::fightTransactionalUnitOfWork();
         $events = static::fightSynchronousEventDispatcher();
-        $dummy = '$argon2id$v=19$m=65536,t=4,p=1$MlVBUGRVamhLMmpFbElkRQ$jjFXmdvA20uS6K/IylXm26Gni6TT/+P+sA9CICbtu/Q';
 
         return new AccountSessions(
             new UserAuthentication(
@@ -157,7 +174,7 @@ class Services extends BaseService
                 new PhpPasswordHasher(PASSWORD_ARGON2ID),
                 new PhpPasswordValidator(PASSWORD_ARGON2ID),
                 $issuer,
-                PasswordHash::fromString($dummy),
+                PasswordHash::fromString(self::DUMMY_PASSWORD_HASH),
                 $events
             ),
             new SessionLifecycle(
@@ -171,6 +188,83 @@ class Services extends BaseService
                 $policy,
                 $events
             )
+        );
+    }
+
+    /**
+     * Composes request admission and lazy setup for password operations
+     */
+    public static function accountPasswords(): AccountPasswords
+    {
+        return new AccountPasswords(
+            static function (EmailAddress $email): void {
+                // No production delivery provider is configured in this slice.
+                if (ENVIRONMENT === 'production') {
+                    return;
+                }
+                $secrets = new PasswordResetSecrets(config(AccountTransport::class)->localResetKey());
+                $db = db_connect();
+                $users = new AccountUserStore($db);
+                $handler = new RequestPasswordResetHandler(
+                    $users,
+                    new AccountPasswordResetStore($db, $users),
+                    static::fightTransactionalUnitOfWork(),
+                    $secrets,
+                    $secrets,
+                    new AccountClock(),
+                    static::fightSynchronousEventDispatcher()
+                );
+                $handler->handle(CommandMessage::create(new RequestPasswordReset($email)));
+            },
+            static function (?AuthenticatedUserPrincipal $principal): PasswordManagement {
+                $db = db_connect();
+                $users = new AccountUserStore($db, $principal);
+
+                return new PasswordManagement(
+                    $users,
+                    new AccountPasswordResetStore($db, $users),
+                    new SessionRevocationService(new AccountSessionStore($db)),
+                    static::fightTransactionalUnitOfWork(),
+                    new AccountClock(),
+                    new PhpPasswordHasher(PASSWORD_ARGON2ID),
+                    new PhpPasswordValidator(PASSWORD_ARGON2ID),
+                    PasswordHash::fromString(self::DUMMY_PASSWORD_HASH),
+                    static::fightSynchronousEventDispatcher()
+                );
+            },
+            static::accountContexts(),
+            static::throttler()
+        );
+    }
+
+    /**
+     * Composes the explicit private local password-reset capture operation
+     */
+    public static function accountResetDelivery(): AccountResetDelivery
+    {
+        $settings = config(AccountTransport::class);
+        $secrets = new PasswordResetSecrets($settings->localResetKey());
+        $db = db_connect();
+        $users = new AccountUserStore($db);
+        $store = new AccountPasswordResetStore($db, $users);
+        $transactions = static::fightTransactionalUnitOfWork();
+        $events = static::fightSynchronousEventDispatcher();
+        $clock = new AccountClock();
+        $mailbox = new PrivateAccountMailbox(rtrim(WRITEPATH, '/').'/account-capture');
+
+        return new AccountResetDelivery(
+            $store,
+            new DeliverPasswordResetHandler(
+                $store,
+                $transactions,
+                $secrets,
+                new PrivatePasswordResetCapture($mailbox, $settings->origin, $store),
+                $clock,
+                $events,
+                $users
+            ),
+            new ExpirePasswordResetDeliveryHandler($store, $transactions, $events),
+            $clock
         );
     }
 

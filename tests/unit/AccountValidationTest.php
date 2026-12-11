@@ -32,8 +32,19 @@ final class AccountValidationTest extends TestCase
         self::assertSame([$schema['fields']['password']['client_field']], $rules['Same']['depends_on']);
     }
 
-    public function test_other_account_slices_do_not_publish_form_metadata(): void
+    public function test_recovery_forms_publish_only_the_visible_fields(): void
     {
-        self::assertNull(AccountValidation::schema('password_reset_completion'));
+        $request = AccountValidation::schema('password_reset_request');
+        $completion = AccountValidation::schema('password_reset_completion');
+        $change = AccountValidation::schema('password_change');
+
+        self::assertNotNull($request);
+        self::assertNotNull($completion);
+        self::assertNotNull($change);
+        self::assertSame(['email'], array_keys($request['fields']));
+        self::assertSame(['password', 'password_confirmation'], array_keys($completion['fields']));
+        self::assertSame(['current_password', 'password', 'password_confirmation'], array_keys($change['fields']));
+        self::assertSame('currentPassword', $change['fields']['current_password']['client_field']);
+        self::assertNull(AccountValidation::schema('email_change'));
     }
 }

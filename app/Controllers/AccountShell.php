@@ -13,6 +13,22 @@ use CodeIgniter\HTTP\ResponseInterface;
 final class AccountShell extends BaseController
 {
     /**
+     * Renders the public reset completion screen
+     */
+    public function resetCompletion(): ResponseInterface
+    {
+        return $this->index('reset-password/complete');
+    }
+
+    /**
+     * Renders the protected browser's credential-free shell
+     */
+    public function passwordChange(): ResponseInterface
+    {
+        return $this->index('account/password');
+    }
+
+    /**
      * Renders the account shell without granting account access
      */
     public function index(string $screen): ResponseInterface

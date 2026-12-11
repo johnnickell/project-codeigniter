@@ -22,16 +22,17 @@ repair the checkout. GitHub Actions uses native PHP, Xdebug and locked runner de
 pushes and pull requests targeting `develop`, `main`, and `release/**`. It runs the same checks through
 `./bin/build --native`. Local results do not prove hosted execution.
 
-## Activate the first administrator
+## Set up and recover an account
 
 Use the [local account runbook](docs/engineering/LOCAL_ACCOUNT.md) for locked dependencies, a private MySQL
 schema, migrations and a first-admin invitation on the enrolled HTTPS preview. The operator runs Spark
 explicitly; there is no setup, capture or public registration endpoint.
 
-CodeIgniter serves the boot schema 2 shell for `GET /login`, `GET /activate` and `GET /account` only.
-The home page, API paths, asset misses and unsupported methods keep their native handling. The shell does
-not grant authority and does not start over HTTP. The browser client uses the same-origin `/api/v1` account
-API for activation, sign-in, session refresh, sign-out and the protected current-account read.
+CodeIgniter serves the boot schema 2 shell for GET `/login`, `/activate`, `/account`, `/account/password`,
+`/reset-password`, and `/reset-password/complete` only. The home page, API paths, asset misses and unsupported
+methods keep their native handling. The shell grants no authority and does not start over HTTP. The same-origin
+`/api/v1` API owns session access, password recovery and signed-in password change. The runbook explains how
+to capture a local reset link without sending production mail.
 
 ## Stable package baseline
 

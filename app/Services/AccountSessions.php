@@ -35,49 +35,11 @@ final readonly class AccountSessions
     }
 
     /**
-     * Handles one admitted cookie-backed account mutation
-     */
-    public function mutate(string $action, IncomingRequest $request, ResponseInterface $response): ResponseInterface
-    {
-        try {
-            $body = $this->payload($request);
-            $tokens = match ($action) {
-                'login'    => $this->login($body),
-                'activate' => $this->activate($body),
-                'refresh'  => $this->refresh($request, $body),
-                'logout'   => $this->logout($request, $body),
-                default    => throw new LogicException('Unknown account mutation.')
-            };
-            if ($tokens === null) {
-                return AccountReads::success($this->cookie($response, '', 1), null);
-            }
-            $expires = $tokens->getAccessTokenExpiresAt()->getTimestamp();
-            $this->cookie(
-                $response,
-                $tokens->getRefreshCredential()->toString(),
-                $tokens->isRemembered() ? $tokens->getRefreshExpiresAt()->getTimestamp() : 0
-            );
-
-            return AccountReads::success($response, [
-                'access_token' => $tokens->getAccessToken()->toString(),
-                'issued_at'    => $expires - 900,
-                'expires_at'   => $expires
-            ]);
-        } catch (Throwable $failure) {
-            if ($failure instanceof AuthenticationRequired && in_array($action, ['refresh', 'logout'], true)) {
-                $this->cookie($response, '', 1);
-            }
-
-            return AccountReads::error($response, $failure);
-        }
-    }
-
-    /**
      * Decodes a bounded JSON object, with no form or query fallback
      *
      * @return array<string, mixed>
      */
-    private function payload(IncomingRequest $request): array
+    public static function payload(IncomingRequest $request): array
     {
         $mediaType = strtolower(explode(';', AccountReads::header($request, 'Content-Type') ?? '', 2)[0]);
         $body = $request->getBody();
@@ -97,6 +59,82 @@ final readonly class AccountSessions
     }
 
     /**
+     * Enforces the public password length contract without truncation
+     */
+    public static function validPassword(#[SensitiveParameter] mixed $value, int $min): bool
+    {
+        return is_string($value) && !str_contains($value, "\0")
+            && mb_strlen($value) >= $min && mb_strlen($value) <= 128;
+    }
+
+    /**
+     * Clears the current browser's refresh cookie without issuing a replacement
+     */
+    public static function retireCookie(ResponseInterface $response): ResponseInterface
+    {
+        return self::cookie($response, '', 1);
+    }
+
+    /**
+     * Handles one admitted cookie-backed account mutation
+     */
+    public function mutate(string $action, IncomingRequest $request, ResponseInterface $response): ResponseInterface
+    {
+        try {
+            $body = self::payload($request);
+            $tokens = match ($action) {
+                'login'    => $this->login($body),
+                'activate' => $this->activate($body),
+                'refresh'  => $this->refresh($request, $body),
+                'logout'   => $this->logout($request, $body),
+                default    => throw new LogicException('Unknown account mutation.')
+            };
+            if ($tokens === null) {
+                return AccountReads::success(self::retireCookie($response), null);
+            }
+            $expires = $tokens->getAccessTokenExpiresAt()->getTimestamp();
+            self::cookie(
+                $response,
+                $tokens->getRefreshCredential()->toString(),
+                $tokens->isRemembered() ? $tokens->getRefreshExpiresAt()->getTimestamp() : 0
+            );
+
+            return AccountReads::success($response, [
+                'access_token' => $tokens->getAccessToken()->toString(),
+                'issued_at'    => $expires - 900,
+                'expires_at'   => $expires
+            ]);
+        } catch (Throwable $failure) {
+            if ($failure instanceof AuthenticationRequired && in_array($action, ['refresh', 'logout'], true)) {
+                self::retireCookie($response);
+            }
+
+            return AccountReads::error($response, $failure);
+        }
+    }
+
+    /**
+     * Sends a native Secure cookie over the browser-facing HTTPS origin
+     */
+    private static function cookie(
+        ResponseInterface $response,
+        #[SensitiveParameter] string $value,
+        int $expires
+    ): ResponseInterface {
+        $cookie = new Cookie(self::REFRESH, $value, [
+            'prefix'   => '',
+            'domain'   => '',
+            'path'     => '/api/v1/auth',
+            'secure'   => true,
+            'httponly' => true,
+            'samesite' => Cookie::SAMESITE_STRICT,
+            'expires'  => $expires
+        ]);
+
+        return $response->appendHeader('Set-Cookie', $cookie->toHeaderString());
+    }
+
+    /**
      * Checks the login request before dispatching the released operation
      *
      * @param array<string, mixed> $body
@@ -108,7 +146,7 @@ final readonly class AccountSessions
         $remember = $body['remember'] ?? null;
         if (
             count($body) !== 3 || !is_string($email) || $email === '' || strlen($email) > 254
-            || !$this->validPassword($password, 1) || !is_string($password) || !is_bool($remember)
+            || !self::validPassword($password, 1) || !is_string($password) || !is_bool($remember)
         ) {
             throw new InvalidInput();
         }
@@ -130,7 +168,7 @@ final readonly class AccountSessions
             count($body) !== 4 || !is_string($id)
             || preg_match('/\A[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\z/', $id) !== 1
             || !is_string($credential) || preg_match('/\A[0-9a-f]{64}\z/', $credential) !== 1
-            || !$this->validPassword($password, 8) || !is_string($password)
+            || !self::validPassword($password, 8) || !is_string($password)
             || ($body['password_confirmation'] ?? null) !== $password
         ) {
             throw new InvalidInput();
@@ -179,35 +217,5 @@ final readonly class AccountSessions
         }
 
         return $value;
-    }
-
-    /**
-     * Enforces the public password length contract without truncation
-     */
-    private function validPassword(#[SensitiveParameter] mixed $value, int $min): bool
-    {
-        return is_string($value) && !str_contains($value, "\0")
-            && mb_strlen($value) >= $min && mb_strlen($value) <= 128;
-    }
-
-    /**
-     * Sends a native Secure cookie over the browser-facing HTTPS origin
-     */
-    private function cookie(
-        ResponseInterface $response,
-        #[SensitiveParameter] string $value,
-        int $expires
-    ): ResponseInterface {
-        $cookie = new Cookie(self::REFRESH, $value, [
-            'prefix'   => '',
-            'domain'   => '',
-            'path'     => '/api/v1/auth',
-            'secure'   => true,
-            'httponly' => true,
-            'samesite' => Cookie::SAMESITE_STRICT,
-            'expires'  => $expires
-        ]);
-
-        return $response->appendHeader('Set-Cookie', $cookie->toHeaderString());
     }
 }
