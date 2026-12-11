@@ -84,7 +84,6 @@ acceptance; no Wayfinder decision or external prerequisite was closed here.
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| 1 | [TASK-00032](00032-TASK.md) | Make CodeIgniter adapter and coverage conventions reviewable | — (standalone chore) | ready-for-agent | — | — |
 | 5 | [TASK-00020](00020-TASK.md) | Recover an account and change a password | [TICKET-00011 — Sign in, recover an account, and manage your sessions](../tickets/00011-TICKET.md) | ready-for-agent | — | — |
 | 6 | [TASK-00021](00021-TASK.md) | Inspect and revoke your own sessions | [TICKET-00011 — Sign in, recover an account, and manage your sessions](../tickets/00011-TICKET.md) | ready-for-agent | — | — |
 | 7 | [TASK-00022](00022-TASK.md) | Browse Users and manage account status | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | ready-for-agent | — | — |
@@ -128,6 +127,7 @@ acceptance; no Wayfinder decision or external prerequisite was closed here.
 | 1 | [TASK-00012](00012-TASK.md) | Raise the PHP and NGINX security baseline | — (standalone bug) | done | — | [PR #13](https://github.com/johnnickell/project-codeigniter/pull/13) |
 | 1 | [TASK-00014](00014-TASK.md) | Adopt the qualified stable Fight package baseline | [TICKET-00008 — Upgrade both Fight packages to the qualified latest stable releases](../tickets/00008-TICKET.md) | done | — | [PR #17](https://github.com/johnnickell/project-codeigniter/pull/17) |
 | 1 | [TASK-00015](00015-TASK.md) | Enforce native PHP coding and architecture standards | [TICKET-00009 — Enforce the CodeIgniter-adapted Agent OS engineering contract](../tickets/00009-TICKET.md) | done | — | [PR #19](https://github.com/johnnickell/project-codeigniter/pull/19) |
+| 1 | [TASK-00032](00032-TASK.md) | Make CodeIgniter adapter and coverage conventions reviewable | — (standalone chore) | done | — | [PR #46](https://github.com/johnnickell/project-codeigniter/pull/46) |
 | 2 | [TASK-00010](00010-TASK.md) | Define the CodeIgniter engineering alignment contract | [TICKET-00007 — Specify the CodeIgniter-adapted engineering contract](../tickets/00007-TICKET.md) | done | — | [PR #15](https://github.com/johnnickell/project-codeigniter/pull/15) |
 | 2 | [TASK-00016](00016-TASK.md) | Collect meaningful coverage in one complete test run | [TICKET-00009 — Enforce the CodeIgniter-adapted Agent OS engineering contract](../tickets/00009-TICKET.md) | done | — | [PR #37](https://github.com/johnnickell/project-codeigniter/pull/37) |
 | 3 | [TASK-00013](00013-TASK.md) | Integrate CodeIgniter's shared Pi workflow binding | [TICKET-00010 — Integrate the shared Pi skills and next-work conventions](../tickets/00010-TICKET.md) | done | — | [PR #16](https://github.com/johnnickell/project-codeigniter/pull/16) |
