@@ -74,20 +74,25 @@ This sequence describes the implemented slice. Arrows are runtime calls, not sta
 Password recovery and change add these transaction boundaries:
 
 ```text
-1. HTTPS reset request -> native AccountPasswords controller -> origin/CSRF, bounded form, throttle
-   -> local delivery readiness -> RequestPasswordReset -> configured synchronous CommandBus -> released handler
+1. HTTPS reset request -> explicit public route -> PasswordAction filter: origin/CSRF, validation, throttles, readiness
+   -> RequestResetAction -> synchronous CommandBus -> ServiceAwareCommandRouter -> shared Fight container -> native handler service
    -> User fence + sealed reset generation (one commit) -> generic acknowledgement
 2. Local Spark -> released delivery claim commit -> private mailbox -> delivery outcome commit
-3. HTTPS reset submit -> native controller -> origin/CSRF -> direct PasswordManagement::resetPassword()
+3. HTTPS reset submit -> explicit public route -> PasswordAction filter: origin/CSRF, validation, throttle
+   -> CompleteResetAction -> PasswordManagement::resetPassword()
    -> User fence + consume grant + update password version + revoke sessions (one commit)
-4. HTTPS change submit -> origin/live Bearer permission -> native controller -> direct PasswordManagement::changePassword()
+4. HTTPS change submit -> PasswordAction filter: origin, live Bearer permission, validation
+   -> ChangePasswordAction -> PasswordManagement::changePassword()
    -> User + admitted session fences + update password version + cancel reset + revoke sessions (one commit)
 ```
 
-Only the reset request enters the command pipeline, carrying a checked email. `Config\Services` registers
-its released handler using the same local delivery check as HTTP admission. Unconfigured and production
-requests still receive the generic acknowledgement without dispatch or staging. Redemption and change call
-the released password service directly so passwords and reset credentials never enter command payloads. The controller keeps native requests, status, JSON and cookie projection at the HTTP boundary.
+The filter runs each action's declared Fight validation rules on bounded JSON before the action receives typed
+input. Only the reset request enters the command pipeline, carrying a checked email. The released router uses
+`Config\Services::fightServiceContainer()`, the shared Fight Common container. Its handler factory delegates to
+CodeIgniter's native service registry, which still owns construction and lifetime.
+Registration and request admission use the same local staging readiness check. Throttled, unconfigured and
+production requests still receive generic acknowledgement without dispatch or staging. Redemption and change
+call the released password service directly so passwords and reset credentials never enter command payloads.
 
 The reset grant store validates complete predecessor state against the latest indexed generation. Claim and
 outcome writes require the issuing User authority; cancellation erases recoverable material in the same
@@ -105,8 +110,14 @@ StreamId tuple/hash/JSON migration consequences are documented in the [README](R
 
 ## Maintained native dependency checks
 
+[`PasswordAction`](app/Filters/PasswordAction.php) checks the matched method's Fight `Validation` form and
+explicit public or `RequiresPermission` mode before passing validated input by native request identity.
+Signed-in change reuses the existing native permission adapter and passes the admitted principal into the
+released service; it does not grant authority or replace the write-time checks. Each action uses the existing
+HTTP response helpers for JSend, status and cookies. Missing or conflicting declarations fail closed.
+
 `deptrac.yaml` separates native controllers, password HTTP, HTTP projections, permission, persistence and
-composition. The password controller can use the released AccessControl use cases and the native password
+composition. The password actions can use the released AccessControl use cases and the native password
 factory with the admitted principal. The shell uses the released Accept-header parser, not a route matcher.
 Configuration owns concrete wiring; HTTP, framework views, persistence and delivery stay outside Application
 and Domain. `StarterGreeting` still has no outward dependencies.

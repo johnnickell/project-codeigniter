@@ -14,8 +14,15 @@ $routes->get('/', 'Home::index', ['as' => 'home']);
 $routes->get('api/v1/auth/csrf', 'AccountApi::csrf');
 $routes->post('api/v1/auth/(activate|login|refresh|logout)', 'AccountApi::mutate/$1');
 $routes->get('api/v1/validations/(:segment)', 'AccountApi::validation/$1');
-$routes->post('api/v1/auth/password-reset', 'AccountPasswords::requestReset');
-$routes->post('api/v1/auth/password-reset/complete', 'AccountPasswords::completeReset');
+$publicReset = new PermissionDeclaration(AdmissionMode::PUBLIC);
+$routes->post('api/v1/auth/password-reset', 'Password\\RequestResetAction::handle', [
+    'filter'                     => 'passwordAction:password_reset_request',
+    PermissionDeclaration::class => $publicReset
+]);
+$routes->post('api/v1/auth/password-reset/complete', 'Password\\CompleteResetAction::handle', [
+    'filter'                     => 'passwordAction:password_reset_completion',
+    PermissionDeclaration::class => $publicReset
+]);
 $selfAccount = [
     'filter'                     => 'accountPermission',
     PermissionDeclaration::class => new PermissionDeclaration(
@@ -24,7 +31,9 @@ $selfAccount = [
     )
 ];
 $routes->get('api/v1/me', '\\App\\Controllers\\AccountApi::me', $selfAccount);
-$routes->post('api/v1/auth/password/change', '\\App\\Controllers\\AccountPasswords::changePassword', $selfAccount);
+$routes->post('api/v1/auth/password/change', 'Password\\ChangePasswordAction::handle', [
+    'filter' => 'passwordAction:password_change,'.AccountPermissions::READ_SELF
+]);
 
 // Keep last: explicit native GET routes win; React matches browser paths.
 $routes->get('(:any)', 'AccountShell::index');

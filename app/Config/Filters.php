@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Config;
 
 use App\Filters\AccountPermission;
+use App\Filters\PasswordAction;
 use CodeIgniter\Config\Filters as BaseFilters;
 use CodeIgniter\Filters\Cors;
 use CodeIgniter\Filters\CSRF;
@@ -40,7 +41,8 @@ class Filters extends BaseFilters
         'forcehttps'        => ForceHTTPS::class,
         'pagecache'         => PageCache::class,
         'performance'       => PerformanceMetrics::class,
-        'accountPermission' => AccountPermission::class
+        'accountPermission' => AccountPermission::class,
+        'passwordAction'    => PasswordAction::class
     ];
     /**
      * List of special required filters.

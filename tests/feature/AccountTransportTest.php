@@ -214,7 +214,8 @@ final class AccountTransportTest extends CIUnitTestCase
         self::assertSame('fail', json_decode((string) $result->response()->getBody())->status);
     }
 
-    public function test_an_authenticated_account_without_the_permission_is_denied(): void
+    #[DataProvider('selfPermissionRoutes')]
+    public function test_an_authenticated_account_without_the_permission_is_denied(string $method, string $route): void
     {
         $this->configureTransport('off');
         $key = bin2hex(random_bytes(32));
@@ -257,8 +258,11 @@ final class AccountTransportTest extends CIUnitTestCase
                 'type'         => 'access'
             ], $now->modify('+15 minutes'));
 
-            $result = $this->withHeaders(['Host' => 'account.test', 'Authorization' => 'Bearer '.$token])
-                ->get('/api/v1/me');
+            $result = $this->withHeaders([
+                'Host'          => 'account.test',
+                'Origin'        => self::ORIGIN,
+                'Authorization' => 'Bearer '.$token
+            ])->call($method, $route);
 
             $result->assertStatus(403);
             self::assertSame('no-store', $result->response()->getHeaderLine('Cache-Control'));
@@ -270,6 +274,15 @@ final class AccountTransportTest extends CIUnitTestCase
             $accounts->down();
             $sessions->down();
         }
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function selfPermissionRoutes(): iterable
+    {
+        yield 'current principal' => ['GET', '/api/v1/me'];
+        yield 'password change' => ['POST', '/api/v1/auth/password/change'];
     }
 
     public function test_native_permission_route_fails_closed_without_the_access_key(): void

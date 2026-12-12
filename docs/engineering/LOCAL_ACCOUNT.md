@@ -34,7 +34,7 @@ starter smoke check. Never send a password, invitation or access credential ther
    | `accounttransport.csrfKey` | Private 32 random bytes, encoded as 64 lowercase hex characters. |
    | `accounttransport.accessKey` | A different key in the same format for account access-token signing. |
    | `accounttransport.invitationKey` | A third independent key in the same format, **local setup only**. Keep it unchanged while pending capture may need retry. |
-   | `accounttransport.resetKey` | Another independent key in the same format, **local password reset only**. Keep it unchanged while reset delivery may need retry. |
+   | `accounttransport.resetKey` | Another independent key in the same format. It encrypts reset credentials staged for **private local capture**, not passwords or access tokens. Keep it unchanged while local delivery may need retry. |
 
    Keep actual values out of commands, source, screenshots and logs. Missing required security settings
    fail closed. Use `CI_ENVIRONMENT = production` in the synthetic browser runtime to exercise the
@@ -85,7 +85,10 @@ unknown address. Acknowledgement only means the request was handled, not that a 
 ./bin/exec php spark account:capture-password-resets
 ```
 
-The command expires stale delivery material and processes at most 20 due reset messages. On confirmed local
+The command requires a valid, independent reset capture key and refuses production. The HTTP reset request
+uses the same non-throwing readiness check as handler registration: if local staging is unavailable, the route
+still acknowledges a valid request without dispatching or staging it. The command expires stale delivery
+material and processes at most 20 due reset messages. On confirmed local
 capture, open the private mode-0600 message titled **Reset your password** from the existing mode-0700
 `writable/account-capture/`. The link expires after one hour. Opening it clears the fragment; only the
 submitted form changes the password. Reset revokes the reset account's sessions, creates none, and does not
@@ -114,6 +117,16 @@ configuration and no live delivery.
 | `POST /api/v1/auth/password-reset/complete` | Same-origin and CSRF-bound. Valid submitted reset credential consumes the grant and changes the password atomically with session revocation. |
 | `POST /api/v1/auth/password/change` | Same-origin with current Bearer authority and native `READ_SELF_ACCOUNT` admission. Checks the admitted session and current password before changing authority. `409` allows current-password correction; absent, stale or lost authority receives `401`. |
 | `GET /api/v1/me` | Short-lived Bearer token plus current session, user and native `READ_SELF_ACCOUNT` admission; safe ID, canonical email and role/permission names. |
+
+A native before filter checks the matched action's admission declaration and runs its declared Fight validation
+rules on bounded JSON. Keep the baseline fields and rules. Only extra length bounds may follow the baseline,
+and only on fields without a pattern rule; the locked validator can silently drop checks after a pattern.
+PHP omits exception arguments during input validation and both direct password writes, including failures.
+Both reset routes are explicitly public but still require origin and CSRF. Password change requires the
+existing live self permission. Only validated, throttle-admitted reset requests with local
+staging configured reach the command bus. The router uses the shared Fight Common container to resolve the
+handler from CodeIgniter services. Reset completion and signed-in change use the released
+password service directly, so raw passwords and reset credentials do not enter command payloads.
 
 Account responses use a top-level JSend object, `application/json` and `Cache-Control: no-store`. Do not
 rewrite these headers at the gateway; the released frontend checks the exact values. Access tokens live

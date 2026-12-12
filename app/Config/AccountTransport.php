@@ -16,6 +16,7 @@ final class AccountTransport extends BaseConfig
     public string $csrfKey = '';
     public string $invitationKey = '';
     public string $accessKey = '';
+    // Encrypts reset credentials staged for private local capture, not passwords or access tokens.
     public string $resetKey = '';
 
     /**
@@ -49,25 +50,23 @@ final class AccountTransport extends BaseConfig
     }
 
     /**
-     * Requires a local reset delivery key separate from every other account key
+     * Requires a local capture key and rejects operations when private staging is unavailable
      */
-    public function localResetKey(): string
+    public function requireLocalResetCaptureKey(): string
     {
-        return $this->configuredLocalResetKey() ?? throw new ServiceUnavailable();
-    }
-
-    /**
-     * Returns the reset key only when local reset delivery is configured
-     */
-    public function configuredLocalResetKey(): ?string
-    {
-        if (
-            ENVIRONMENT === 'production' || preg_match('/\A[a-f0-9]{64}\z/', $this->resetKey) !== 1
-            || in_array($this->resetKey, [$this->accessKey, $this->invitationKey, $this->csrfKey], true)
-        ) {
-            return null;
+        if (!$this->canStageLocalPasswordResets()) {
+            throw new ServiceUnavailable();
         }
 
         return $this->resetKey;
+    }
+
+    /**
+     * Checks local reset staging readiness without exposing the key or throwing when unavailable
+     */
+    public function canStageLocalPasswordResets(): bool
+    {
+        return ENVIRONMENT !== 'production' && preg_match('/\A[a-f0-9]{64}\z/', $this->resetKey) === 1
+            && !in_array($this->resetKey, [$this->accessKey, $this->invitationKey, $this->csrfKey], true);
     }
 }
