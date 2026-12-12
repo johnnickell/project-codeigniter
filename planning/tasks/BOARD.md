@@ -89,7 +89,6 @@ acceptance; no Wayfinder decision or external prerequisite was closed here.
 | 8 | [TASK-00023](00023-TASK.md) | Invite users and recover pending delivery | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | ready-for-agent | — | — |
 | 11 | [TASK-00026](00026-TASK.md) | Browse Roles and Permissions | [TICKET-00013 — Manage custom Roles and browse Permissions](../tickets/00013-TICKET.md) | ready-for-agent | — | — |
 | — | [TASK-00028](00028-TASK.md) | Qualify PostgreSQL for the starter's database integration tests | — (standalone chore) | ready-for-agent | — | — |
-| — | [TASK-00034](00034-TASK.md) | Split password endpoints into thin CodeIgniter actions | [TICKET-00011 — Sign in, recover an account, and manage your sessions](../tickets/00011-TICKET.md) | ready-for-agent | — | — |
 
 ## Waiting
 
@@ -143,4 +142,5 @@ acceptance; no Wayfinder decision or external prerequisite was closed here.
 | — | [TASK-00011](00011-TASK.md) | Amend the CodeIgniter adoption plan | — (standalone chore) | done | — | [PR #12](https://github.com/johnnickell/project-codeigniter/pull/12) |
 | — | [TASK-00029](00029-TASK.md) | Run the PHP build natively in GitHub Actions | — (standalone chore) | done | — | [PR #40](https://github.com/johnnickell/project-codeigniter/pull/40) |
 | — | [TASK-00030](00030-TASK.md) | Validate the public Fight Agent OS ingress command | — (standalone bug) | done | — | [PR #42](https://github.com/johnnickell/project-codeigniter/pull/42) |
+| — | [TASK-00034](00034-TASK.md) | Split password endpoints into thin CodeIgniter actions | [TICKET-00011 — Sign in, recover an account, and manage your sessions](../tickets/00011-TICKET.md) | done | — | — |
 <!-- /planning:board -->
