@@ -65,7 +65,7 @@ final class AccountValidation
     ];
 
     /**
-     * Requires all baseline checks and allows additional checks on the same fields
+     * Requires the baseline and permits extra length bounds on non-pattern fields
      */
     public static function assertPasswordRules(Validation $validation): void
     {
@@ -81,7 +81,19 @@ final class AccountValidation
             throw new LogicException('Invalid password validation declaration.');
         }
         foreach ($required as $rule) {
-            if (!str_starts_with(($byField[$rule['field']] ?? '').'|', $rule['rules'].'|')) {
+            $baseline = $rule['rules'];
+            $declared = $byField[$rule['field']] ?? '';
+            if ($declared === $baseline) {
+                continue;
+            }
+            // Common 1.5.3 can absorb a trailing rule into a match pattern.
+            if (
+                str_contains($baseline, 'match[') || !str_starts_with($declared, $baseline)
+                || preg_match(
+                    '/\A(?:\|(?:min|max)_length\[[0-9]{1,3}\])+\z/',
+                    substr($declared, strlen($baseline))
+                ) !== 1
+            ) {
                 throw new LogicException('Invalid password validation declaration.');
             }
         }
@@ -126,36 +138,26 @@ final class AccountValidation
         Validation $validation,
         #[SensitiveParameter] IncomingRequest $request
     ): array {
-        $form = $validation->formName();
-        $rules = $validation->rules();
-        // The package validator takes raw input without SensitiveParameter on its call chain.
-        $previous = null;
-        if (!(bool) ini_get('zend.exception_ignore_args')) {
-            $previous = ini_set('zend.exception_ignore_args', '1');
-            if ($previous === false) {
-                throw new LogicException('Password validation requires argument-free exception traces.');
-            }
-        }
-        try {
+        return PasswordTrace::withoutArguments(static function () use ($validation, $request): array {
+            $form = $validation->formName();
+            $rules = $validation->rules();
             $body = AccountSessions::payload($request);
             if (array_diff_key($body, array_fill_keys(array_column($rules, 'field'), true)) !== []) {
                 throw new InvalidInput();
             }
-            (new ValidationService())->validate($body, $rules);
-        } catch (ValidationException) {
-            throw new InvalidInput();
-        } finally {
-            if ($previous !== null) {
-                ini_set('zend.exception_ignore_args', $previous);
+            try {
+                (new ValidationService())->validate($body, $rules);
+            } catch (ValidationException) {
+                throw new InvalidInput();
             }
-        }
 
-        return match ($form) {
-            'password_reset_request'    => ['form' => $form, 'email' => self::resetEmail($body)],
-            'password_reset_completion' => ['form' => $form] + self::resetInput($body),
-            'password_change'           => ['form' => $form] + self::changeInput($body),
-            default                     => throw new LogicException('Unsupported password form.')
-        };
+            return match ($form) {
+                'password_reset_request'    => ['form' => $form, 'email' => self::resetEmail($body)],
+                'password_reset_completion' => ['form' => $form] + self::resetInput($body),
+                'password_change'           => ['form' => $form] + self::changeInput($body),
+                default                     => throw new LogicException('Unsupported password form.')
+            };
+        });
     }
 
     /**

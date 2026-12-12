@@ -8,6 +8,7 @@ use App\Controllers\BaseController;
 use App\Services\AccountReads;
 use App\Services\AccountSessions;
 use App\Services\AccountValidation;
+use App\Services\PasswordTrace;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
 use Fight\AccessControl\Application\AccessControl\Authorization\Attribute\RequiresPermission;
@@ -41,11 +42,13 @@ final class ChangePasswordAction extends BaseController
             if (!$principal instanceof AuthenticatedUserPrincipal) {
                 throw new AuthenticationRequired();
             }
-            Services::accountPasswordManagement($principal)->changePassword(
-                $principal->getUserId(),
-                $input['current'],
-                $input['password']
-            );
+            PasswordTrace::withoutArguments(static function () use ($principal, $input): void {
+                Services::accountPasswordManagement($principal)->changePassword(
+                    $principal->getUserId(),
+                    $input['current'],
+                    $input['password']
+                );
+            });
 
             return AccountReads::success(AccountSessions::retireCookie($this->response), ['changed' => true]);
         } catch (CurrentPasswordMismatch) {

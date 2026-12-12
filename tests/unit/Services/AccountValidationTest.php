@@ -14,6 +14,7 @@ use CodeIgniter\HTTP\UserAgent;
 use Config\App;
 use Fight\Common\Application\Attribute\Validation;
 use Fight\Common\Application\Error\Exception\InvalidInput;
+use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
@@ -70,6 +71,16 @@ final class AccountValidationTest extends TestCase
 
         $this->expectException(InvalidInput::class);
         AccountValidation::passwordInput($validation, $this->request(['email' => 'synthetic@example.test']));
+    }
+
+    public function test_a_pattern_field_cannot_declare_unverified_extra_rules(): void
+    {
+        $rules = AccountValidation::RESET_COMPLETION_RULES;
+        $rules[0]['rules'] .= '|required';
+        $validation = new Validation('password_reset_completion', $rules);
+
+        $this->expectException(LogicException::class);
+        AccountValidation::assertPasswordRules($validation);
     }
 
     public function test_password_input_suppresses_exception_arguments_only_during_validation(): void

@@ -7,6 +7,7 @@ namespace App\Controllers\Password;
 use App\Controllers\BaseController;
 use App\Services\AccountReads;
 use App\Services\AccountValidation;
+use App\Services\PasswordTrace;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
 use Fight\Common\Application\Attribute\Validation;
@@ -29,11 +30,13 @@ final class CompleteResetAction extends BaseController
             if ($input['form'] !== 'password_reset_completion') {
                 throw new LogicException('Password form does not match the action.');
             }
-            Services::accountPasswordManagement()->resetPassword(
-                $input['user'],
-                $input['credential'],
-                $input['password']
-            );
+            PasswordTrace::withoutArguments(static function () use ($input): void {
+                Services::accountPasswordManagement()->resetPassword(
+                    $input['user'],
+                    $input['credential'],
+                    $input['password']
+                );
+            });
 
             return AccountReads::success($this->response, ['completed' => true]);
         } catch (Throwable $failure) {

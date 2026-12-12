@@ -45,12 +45,16 @@ public access and enforce origin/CSRF. The signed-in action requires `READ_SELF_
 native permission service and live principal lookup. Missing, invalid or conflicting declarations stop before
 the action. Confirm the filter hands off only validated input for that request, then the action invokes its use case.
 
-Check that the filter runs each matched action's `#[Validation]` rules through Fight Common before projecting use-case inputs. Only the validated, throttle-admitted request with configured local staging uses the CommandBus. The released
-router resolves the handler from the native registry, and registration and dispatch use the same readiness
+Check that the filter runs each matched action's `#[Validation]` rules through Fight Common before projecting
+use-case inputs. Follow the [account runbook](../../docs/engineering/LOCAL_ACCOUNT.md#http-and-production-boundary)
+for supported rule additions; other declarations must stop before the action. Only the validated, throttle-admitted
+request with configured local staging uses the CommandBus. The released router resolves the handler from the native
+registry, and registration and dispatch use the same readiness
 check. The reset key encrypts credentials staged for private local capture; it does not sign access tokens or
 protect stored passwords. Spark capture requires the key and refuses production. Production and unconfigured delivery still acknowledge without
 dispatch. Completion and change call released `PasswordManagement` directly and never put raw passwords or
-reset credentials into commands. Check that HTTP owns JSend and cookies, the admitted
+reset credentials into commands. Check that input validation and both writes suppress exception arguments and
+restore the previous PHP setting, including on failure. Check that HTTP owns JSend and cookies, the admitted
 session is rechecked at the write boundary, and a confirmed current-password mismatch remains distinct from lost
 authority. There is no host Application or Domain logic to classify. When such code is introduced, keep HTTP,
 framework, persistence and delivery dependencies outside it and add the inward rules at the same time.
