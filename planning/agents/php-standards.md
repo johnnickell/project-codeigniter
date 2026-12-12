@@ -55,6 +55,11 @@ compatible. Preserve extensible controller bases, inherited configuration signat
 response lifecycles. Required docblocks use the shipped grammar: `Class Name`, active-verb method summaries,
 `Constructs Name`, or multiline `@inheritDoc`. Name capabilities for responsibility; no speculative wrappers.
 
+Use short class names in executable PHP, including type declarations, attributes and `::class` expressions.
+Import classes outside the current namespace with `use`, and use an explicit alias when short names collide.
+Imports do not rewrite literal class names, native route handler strings or dynamic lookups. Leave those values
+unchanged when cleaning up imports, and preserve the resolved class when shortening a `::class` expression.
+
 ## Qualified exceptions
 
 These are rule-specific, not directory-wide waivers. The PHP/composition maintainer owns them. Revisit an
