@@ -42,6 +42,9 @@ final class AccountShellTest extends CIUnitTestCase
         yield 'sign-in' => ['/login'];
         yield 'activation' => ['/activate'];
         yield 'account' => ['/account'];
+        yield 'reset request' => ['/reset-password'];
+        yield 'reset completion' => ['/reset-password/complete'];
+        yield 'password change' => ['/account/password'];
         yield 'query does not change the path' => ['/login?source=invite'];
     }
 

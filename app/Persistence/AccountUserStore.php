@@ -7,6 +7,9 @@ namespace App\Persistence;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\BaseResult;
 use CodeIgniter\Database\Exceptions\DatabaseException;
+use DateTimeImmutable;
+use Fight\AccessControl\Application\AccessControl\PasswordResetGrant\Service\PasswordResetRevocationService;
+use Fight\AccessControl\Domain\AccessControl\Authorization\AuthenticatedUserPrincipal;
 use Fight\AccessControl\Domain\AccessControl\RefreshSession\RefreshSession;
 use Fight\AccessControl\Domain\AccessControl\Role\Role;
 use Fight\AccessControl\Domain\AccessControl\Role\RoleId;
@@ -24,7 +27,7 @@ use RuntimeException;
 /**
  * Class AccountUserStore
  *
- * Persists only invitation, activation and login state. Not a general administration repository.
+ * Persists account setup and authentication authority, not general administration.
  */
 final readonly class AccountUserStore implements UserRepository
 {
@@ -37,8 +40,10 @@ final readonly class AccountUserStore implements UserRepository
      *
      * @phpstan-param BaseConnection<*, *> $db
      */
-    public function __construct(private BaseConnection $db)
-    {
+    public function __construct(
+        private BaseConnection $db,
+        private ?AuthenticatedUserPrincipal $passwordChangePrincipal = null
+    ) {
         $this->sessions = new AccountSessionStore($db);
     }
 
@@ -93,7 +98,7 @@ final readonly class AccountUserStore implements UserRepository
     }
 
     /**
-     * Replaces pending activation or records a successful login with one authority revision advance
+     * Replaces the complete authentication state with one authority revision advance
      */
     public function replaceAuthenticationAuthority(User $expected, User $replacement): bool
     {
@@ -106,13 +111,18 @@ final readonly class AccountUserStore implements UserRepository
             return false;
         }
 
-        $stored = $this->getById($expected->getId());
-        if ($stored === null || $this->row($stored) !== $this->row($expected)) {
+        $stored = $this->lockRecoveryUser($expected->getId());
+        if (
+            $stored === null || $this->row($stored) !== $this->row($expected) || !$this->currentChangeSession($stored)
+        ) {
             return false;
         }
         $next = clone $stored;
+        $changesVersion = $replacement->getAuthenticationVersion() === $stored->getAuthenticationVersion() + 1;
         if ($next->getState() === UserState::PENDING_ACTIVATION) {
             $next->activate($replacement->getPasswordHash(), $replacement->getUpdatedAt());
+        } elseif ($changesVersion) {
+            $next->changePassword($replacement->getPasswordHash(), $replacement->getUpdatedAt());
         } else {
             $next->recordSuccessfulLogin($replacement->getUpdatedAt(), $replacement->getPasswordHash());
         }
@@ -127,13 +137,24 @@ final readonly class AccountUserStore implements UserRepository
             'state'         => $row['state'],
             'updated_at'    => $row['updated_at'],
             'password_hash' => $row['password_hash'],
-            'auth_revision' => $row['auth_revision']
+            'auth_revision' => $row['auth_revision'],
+            'auth_version'  => $row['auth_version']
         ]);
         if (!$updated) {
             throw new RuntimeException('Could not replace account authority.');
         }
 
-        return $this->db->affectedRows() === 1;
+        if ($this->db->affectedRows() !== 1) {
+            return false;
+        }
+        if ($changesVersion) {
+            new PasswordResetRevocationService(new AccountPasswordResetStore($this->db, $this))->revokeFor(
+                $stored->getId(),
+                $replacement->getUpdatedAt()
+            );
+        }
+
+        return true;
     }
 
     /**
@@ -190,7 +211,25 @@ final readonly class AccountUserStore implements UserRepository
      */
     public function validateRecoveryAuthority(User $expected): bool
     {
-        throw new LogicException('Account recovery is not configured.');
+        $current = $this->lockRecoveryUser($expected->getId());
+
+        return $current?->getState() === UserState::ACTIVE && $this->row($current) === $this->row($expected)
+            && $this->currentChangeSession($current);
+    }
+
+    /**
+     * Acquires the User fence before reading reset or password authority
+     */
+    public function lockRecoveryUser(UserId $id): ?User
+    {
+        $this->requireTransaction();
+        $locked = $this->db->table('account_users')->where('id', $id->toString())
+            ->set('auth_revision', 'auth_revision', false)->update();
+        if (!$locked) {
+            throw new RuntimeException('Could not lock account recovery authority.');
+        }
+
+        return $this->getById($id);
     }
 
     /**
@@ -290,14 +329,42 @@ final readonly class AccountUserStore implements UserRepository
     }
 
     /**
+     * Checks the admitted session under a write fence before a password change
+     */
+    private function currentChangeSession(User $expected): bool
+    {
+        $principal = $this->passwordChangePrincipal;
+        if ($principal === null) {
+            return true;
+        }
+        if (
+            !$principal->getUserId()->equals($expected->getId())
+            || $principal->getAuthenticationVersion() !== $expected->getAuthenticationVersion()
+        ) {
+            return false;
+        }
+        $id = $principal->getRefreshSessionId();
+        if (
+            !$this->db->table('account_sessions')->where('id', $id->toString())
+            ->set('revision', 'revision', false)->update()
+        ) {
+            throw new RuntimeException('Could not lock the admitted account session.');
+        }
+        $session = $this->sessions->getById($id);
+
+        return $session !== null && $session->getUserId()->equals($expected->getId())
+            && $session->getAuthenticationVersion() === $principal->getAuthenticationVersion()
+            && $session->isUsableAt(new DateTimeImmutable());
+    }
+
+    /**
      * Rejects any state not represented by this schema
      */
     private function outsideSlice(User $user): bool
     {
         $roles = array_map(static fn (RoleId $id): string => $id->toString(), $user->getRoleIds());
 
-        return $user->getAuthenticationVersion() !== 1
-            || ($roles !== [] && $roles !== [AccountPolicy::ROLE_ID])
+        return ($roles !== [] && $roles !== [AccountPolicy::ROLE_ID])
             || $user->getAuthorizationAssignmentRevision() !== count($roles)
             || $user->getPendingEmailChange() !== null || $user->getEmailChangeReservationRevision() !== 0
             || $user->getCanonicalEmailRevision() !== 0;
@@ -307,7 +374,8 @@ final readonly class AccountUserStore implements UserRepository
      * Projects the complete supported identity state
      *
      * @return array{id: string, email: string, email_digest: string, state: string, created_at: string,
-     *     updated_at: string, password_hash: ?string, auth_revision: int, role_id: ?string, role_revision: int}
+     *     updated_at: string, password_hash: ?string, auth_revision: int, auth_version: int,
+     *     role_id: ?string, role_revision: int}
      */
     private function row(User $user): array
     {
@@ -320,6 +388,7 @@ final readonly class AccountUserStore implements UserRepository
             'updated_at'    => StoredRefreshSession::instant($user->getUpdatedAt()),
             'password_hash' => $user->getPasswordHash()?->toString(),
             'auth_revision' => $user->getAuthenticationAuthorityRevision(),
+            'auth_version'  => $user->getAuthenticationVersion(),
             'role_id'       => ($user->getRoleIds()[0] ?? null)?->toString(),
             'role_revision' => $user->getAuthorizationAssignmentRevision()
         ];

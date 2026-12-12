@@ -28,7 +28,11 @@ final class AccountPermission implements FilterInterface
             if (!$request instanceof IncomingRequest) {
                 throw new PermissionDenied();
             }
-            $rejected = service('accountReads')->rejectRead($request, $response);
+            $reads = service('accountReads');
+            $rejected = match ($request->getMethod()) {
+                'POST' => $reads->rejectBearerMutation($request, $response),
+                default => $reads->rejectRead($request, $response)
+            };
             if ($rejected !== null) {
                 return $rejected;
             }

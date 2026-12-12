@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Database\Migrations\CreateAccountPasswordResets;
 use App\Database\Migrations\CreateAccountSessions;
 use App\Database\Migrations\CreateAccountUsers;
 use App\Persistence\AccountUserStore;
@@ -221,11 +222,13 @@ final class AccountTransportTest extends CIUnitTestCase
         $db = Database::connect();
         require_once APPPATH.'Database/Migrations/2026-12-07-000000_CreateAccountSessions.php';
         require_once APPPATH.'Database/Migrations/2026-12-07-000001_CreateAccountUsers.php';
+        require_once APPPATH.'Database/Migrations/2026-12-07-000003_CreateAccountPasswordResets.php';
         $forge = Database::forge($db);
         $sessions = new CreateAccountSessions($forge);
         $accounts = new CreateAccountUsers($forge);
         $sessions->up();
         $accounts->up();
+        (new CreateAccountPasswordResets($forge))->up();
         try {
             $now = new DateTimeImmutable();
             $pending = User::invite(UserId::generate(), EmailAddress::fromString('fixture@example.test'), $now);
@@ -263,6 +266,7 @@ final class AccountTransportTest extends CIUnitTestCase
             if ($db->transDepth > 0) {
                 $db->transRollback();
             }
+            $forge->dropTable('account_password_resets');
             $accounts->down();
             $sessions->down();
         }

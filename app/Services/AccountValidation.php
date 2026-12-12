@@ -24,7 +24,11 @@ final class AccountValidation
                 'email'    => self::text('email', 'Email', 1, 254),
                 'password' => self::text('password', 'Password', 1, 128)
             ],
-            'invitation_activation' => self::activationFields(),
+            'invitation_activation', 'password_reset_completion' => self::newPasswordFields(),
+            'password_reset_request' => ['email' => self::text('email', 'Email', 1, 254)],
+            'password_change' => [
+                'current_password' => self::text('currentPassword', 'Current password', 1, 128)
+            ] + self::newPasswordFields(),
             default => null,
         };
         if ($fields === null) {
@@ -41,7 +45,7 @@ final class AccountValidation
      *
      * @return array<string, Field>
      */
-    private static function activationFields(): array
+    private static function newPasswordFields(): array
     {
         $confirmation = self::text('passwordConfirmation', 'Password confirmation', 8, 128);
         $confirmation['rules'][] = self::rule('Same', ['password'], 'The passwords must match.', ['password']);

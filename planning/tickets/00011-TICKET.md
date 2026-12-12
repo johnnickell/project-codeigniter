@@ -14,7 +14,7 @@ administrator and let people access, recover and secure their accounts through t
 
 ## Solution and boundaries
 
-Install and lock published `@fight-systems/react-foundation@0.2.0`. Use public exports, React, TypeScript and
+Install and lock the published `@fight-systems/react-foundation@0.4.0`. Use public exports, React, TypeScript and
 Bootstrap with host-owned branding, navigation and page composition. Do not copy shared or sibling code or add
 Tailwind. Replace superseded styling and controls only after checking their callers. Qualify compatible released
 CodeIgniter, Fight Common and AccessControl versions and their public adapters. If a required capability is
@@ -69,7 +69,7 @@ after uncertain outcomes. A delivery acknowledgement is not proof of receipt.
 | ID | Title | Status |
 |---|---|---|
 | [TASK-00019](../tasks/00019-TASK.md) | Activate the first administrator and sign in | done |
-| [TASK-00020](../tasks/00020-TASK.md) | Recover an account and change a password | ready-for-agent |
+| [TASK-00020](../tasks/00020-TASK.md) | Recover an account and change a password | done |
 | [TASK-00021](../tasks/00021-TASK.md) | Inspect and revoke your own sessions | ready-for-agent |
 <!-- /planning:children -->
 
@@ -83,4 +83,9 @@ replace the separate engineering coverage work or close the broader Wayfinder. T
 shell, native MySQL-backed account transport, private first-admin setup and a locally verified HTTPS activation,
 sign-in, reload and sign-out journey. It also verifies that an unconfirmed activation directs users to sign
 in, without sending another activation. Independent Review accepted the first-admin candidate and QA passed.
-Recovery, password change and own-session management remain separate, unfinished TASKs.
+For TASK-00020, the maintainer approved a narrow amendment to the original React Foundation `0.2.0` pin:
+lock React Foundation `0.4.0` to retire unconfirmed password submissions, and AccessControl `0.12.0` to
+separate a confirmed wrong current password from lost authority. No other lock entries are in scope.
+[TASK-00020](../tasks/00020-TASK.md) completed password recovery and change with private capture and session
+revocation. Independent Review accepted the candidate and QA passed all 13 scenarios. This TICKET remains
+open for own-session management under [TASK-00021](../tasks/00021-TASK.md).

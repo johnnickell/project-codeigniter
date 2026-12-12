@@ -16,6 +16,7 @@ final class AccountTransport extends BaseConfig
     public string $csrfKey = '';
     public string $invitationKey = '';
     public string $accessKey = '';
+    public string $resetKey = '';
 
     /**
      * Requires an independent signing key with no local or production default
@@ -24,7 +25,7 @@ final class AccountTransport extends BaseConfig
     {
         if (
             preg_match('/\A[a-f0-9]{64}\z/', $this->accessKey) !== 1
-            || $this->accessKey === $this->csrfKey || $this->accessKey === $this->invitationKey
+            || in_array($this->accessKey, [$this->csrfKey, $this->invitationKey, $this->resetKey], true)
         ) {
             throw new ServiceUnavailable();
         }
@@ -39,11 +40,26 @@ final class AccountTransport extends BaseConfig
     {
         if (
             preg_match('/\A[a-f0-9]{64}\z/', $this->invitationKey) !== 1
-            || $this->invitationKey === $this->csrfKey || $this->invitationKey === $this->accessKey
+            || in_array($this->invitationKey, [$this->csrfKey, $this->accessKey, $this->resetKey], true)
         ) {
             throw new ServiceUnavailable();
         }
 
         return $this->invitationKey;
+    }
+
+    /**
+     * Requires a local reset delivery key separate from every other account key
+     */
+    public function localResetKey(): string
+    {
+        if (
+            ENVIRONMENT === 'production' || preg_match('/\A[a-f0-9]{64}\z/', $this->resetKey) !== 1
+            || in_array($this->resetKey, [$this->accessKey, $this->invitationKey, $this->csrfKey], true)
+        ) {
+            throw new ServiceUnavailable();
+        }
+
+        return $this->resetKey;
     }
 }

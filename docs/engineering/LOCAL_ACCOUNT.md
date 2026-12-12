@@ -16,7 +16,7 @@ starter smoke check. Never send a password, invitation or access credential ther
    npm run build
    ```
 
-   Use Node 22 or newer. `npm ci` installs the exact public `@fight-systems/react-foundation@0.2.0` lock.
+   Use Node 22 or newer. `npm ci` installs the exact public `@fight-systems/react-foundation@0.4.0` lock.
    The frontend build includes TypeScript checking; assets go in ignored
    `public/assets/account/`. The PHP image provides MySQLi, Sodium and Argon2id.
 3. Prepare a fresh, private MySQL 8.4 database with InnoDB and `READ COMMITTED` isolation. For a Docker
@@ -34,6 +34,7 @@ starter smoke check. Never send a password, invitation or access credential ther
    | `accounttransport.csrfKey` | Private 32 random bytes, encoded as 64 lowercase hex characters. |
    | `accounttransport.accessKey` | A different key in the same format for account access-token signing. |
    | `accounttransport.invitationKey` | A third independent key in the same format, **local setup only**. Keep it unchanged while pending capture may need retry. |
+   | `accounttransport.resetKey` | Another independent key in the same format, **local password reset only**. Keep it unchanged while reset delivery may need retry. |
 
    Keep actual values out of commands, source, screenshots and logs. Missing required security settings
    fail closed. Use `CI_ENVIRONMENT = production` in the synthetic browser runtime to exercise the
@@ -51,8 +52,9 @@ mkdir -m 0700 writable/account-capture
 
 Use a synthetic address for the preview. If the capture directory already exists, verify it is a real
 mode-0700 directory owned by the CLI user before using it; do not repurpose another run's capture. The
-migration establishes the version-controlled Super Admin role and its initial `READ_SELF_ACCOUNT`
-permission. It does **not** create or promote an identity. The Spark operation reserves one administrator,
+migrations establish the version-controlled Super Admin role and its initial `READ_SELF_ACCOUNT`
+permission. They do **not** create or promote an identity. The password-recovery migration preserves existing
+sessions at authentication version 1 and cannot downgrade that security state. Spark reserves one administrator,
 assigns the role and commits the pending user and encrypted invitation together. Only after commit can the
 released delivery handler claim and invoke the private capture. It contacts no external mail service.
 
@@ -71,16 +73,46 @@ or repeat confirmed capture. A different address does not transfer the reservati
 be retried by the same command when its due time or claim lease allows it. If an outcome is uncertain, read
 committed state and check the private capture before deciding to retry. An invitation record is not proof
 of delivery; the reported success is a local capture, not mail receipt. If the invitation has expired or
-cannot be recovered, this slice has no resend, reset or administrative replacement command.
+cannot be recovered, this slice has no invitation resend or administrative replacement command. Password reset requires an active account.
+
+## Recover a password or change it while signed in
+
+Use the exact HTTPS checkout with an active synthetic account and `CI_ENVIRONMENT = development`. Start at
+`/login` → **Forgot your password?**. Submit the email once and check for the same acknowledgement as for an
+unknown address. Acknowledgement only means the request was handled, not that a delivery was made. Run:
+
+```sh
+./bin/exec php spark account:capture-password-resets
+```
+
+The command expires stale delivery material and processes at most 20 due reset messages. On confirmed local
+capture, open the private mode-0600 message titled **Reset your password** from the existing mode-0700
+`writable/account-capture/`. The link expires after one hour. Opening it clears the fragment; only the
+submitted form changes the password. Reset revokes the reset account's sessions, creates none, and does not
+replace or expire a different account's browser cookie. Sign in again with the new password. To change a
+password while signed in, go to **Account** → **Change password** and provide the current and confirmed new
+password. Success revokes all sessions, expires the browser's refresh cookie and returns no credentials.
+
+If the browser cannot confirm a sent reset, it clears the link and password fields. Try signing in before
+requesting a new link. After an unconfirmed signed-in change, return to **Account**, sign out and sign in again
+before starting another change. Neither screen offers to repeat the unconfirmed submission. A rejected current
+password is different: the session stays signed in and the form offers correction.
+
+If capture is unconfirmed, check committed state and the private mailbox before trying again. Keep credentials,
+complete links and capture contents out of logs and issue text. Verify production separately using synthetic
+configuration and no live delivery.
 
 ## HTTP and production boundary
 
 | Route | Contract |
 |---|---|
-| `GET /login`, `/activate`, `/account` | Exact paths only; trailing-slash variants return 404. Query strings do not change path matching. CodeIgniter serves boot schema 2; React owns in-page URL/history. No other path or method falls through to the shell. |
+| `GET /login`, `/activate`, `/account`, `/reset-password`, `/reset-password/complete`, `/account/password` | Exact paths only; trailing-slash variants return 404. Query strings do not change path matching. CodeIgniter serves boot schema 2; React owns in-page URL/history. No other path or method falls through to the shell. |
 | `GET /api/v1/auth/csrf` | Nonce-bound proof and host-only Secure, HttpOnly, SameSite=Strict cookie. |
-| `GET /api/v1/validations/{form}` | Public `login` and `invitation_activation` form metadata only. |
+| `GET /api/v1/validations/{form}` | Public `login`, `invitation_activation`, `password_reset_request`, `password_reset_completion`, and `password_change` form metadata only. |
 | `POST /api/v1/auth/{activate,login,refresh,logout}` | Same-origin JSON, exact HTTPS Origin and `X-CSRF-Proof`; Secure refresh cookie scoped to `/api/v1/auth`. Logout revokes the current session. |
+| `POST /api/v1/auth/password-reset` | Same-origin and CSRF-bound. Valid email requests receive the same acknowledgement, including when rate-limited. Local eligible requests stage one sealed delivery generation. |
+| `POST /api/v1/auth/password-reset/complete` | Same-origin and CSRF-bound. Valid submitted reset credential consumes the grant and changes the password atomically with session revocation. |
+| `POST /api/v1/auth/password/change` | Same-origin with current Bearer authority and native `READ_SELF_ACCOUNT` admission. Checks the admitted session and current password before changing authority. `409` allows current-password correction; absent, stale or lost authority receives `401`. |
 | `GET /api/v1/me` | Short-lived Bearer token plus current session, user and native `READ_SELF_ACCOUNT` admission; safe ID, canonical email and role/permission names. |
 
 Account responses use a top-level JSend object, `application/json` and `Cache-Control: no-store`. Do not
@@ -92,9 +124,10 @@ installation; the local login limiter is not a distributed or external denial-of
 Terminate browser TLS at the trusted gateway and isolate the origin so it is not directly reachable by
 public clients. PHP may see an internal HTTP hop; the app checks Host and Origin without treating forwarded
 scheme or authority headers as trustworthy. Do not rely on request headers in place of origin isolation.
-Production does not use the invitation key or private capture, refuses the local Spark setup command and
-has no public capture or bootstrap route. Production mail, deployment, public registration and other-user
-administration are not part of this slice.
+Production does not use local delivery keys or private capture, refuses the local setup and capture commands,
+and has no public capture or bootstrap route. The production reset request acknowledges without staging
+local delivery because no production delivery provider is configured. Production mail, deployment, public
+registration and other-user administration are not part of this slice.
 
 Remove only this run's private capture, test settings and isolated database after verification. Follow the
 [worktree teardown](LOCAL_TOOLING.md#local-qa-and-shared-https) when the owning workflow no longer needs the

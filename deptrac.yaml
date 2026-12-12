@@ -20,7 +20,7 @@ deptrac:
     - name: AccountHttp
       collectors:
         - type: directory
-          value: app/Services/Account(ErrorProjection|Principal|Reads|Sessions|Validation)\.php$
+          value: app/Services/Account(ErrorProjection|Passwords|Principal|Reads|Sessions|Validation)\.php$
     - name: AccountPersistence
       collectors:
         - type: directory
@@ -28,23 +28,23 @@ deptrac:
     - name: AccessControlDomain
       collectors:
         - type: classLike
-          value: ^Fight\\AccessControl\\Domain\\AccessControl\\((User|RefreshSession|ActivationGrant|Authorization|CredentialDelivery|Permission|Role)\\.*|Audit\\SystemId$)
-    - name: InvitationPorts
+          value: ^Fight\\AccessControl\\Domain\\AccessControl\\((User|RefreshSession|ActivationGrant|PasswordResetGrant|Authorization|CredentialDelivery|Permission|Role)\\.*|Audit\\SystemId$)
+    - name: AccountDeliveryPorts
       collectors:
         - type: classLike
-          value: ^Fight\\AccessControl\\Application\\AccessControl\\(ActivationGrant|CredentialDelivery)\\Service\\.*
+          value: ^Fight\\AccessControl\\Application\\AccessControl\\(ActivationGrant|PasswordResetGrant|CredentialDelivery)\\Service\\.*
     - name: AccountSetup
       collectors:
         - type: directory
-          value: app/Services/(AccountClock|FirstAdministrator)\.php$
+          value: app/Services/(AccountClock|AccountResetDelivery|FirstAdministrator)\.php$
     - name: AccountSetupPorts
       collectors:
         - type: classLike
-          value: ^Fight\\AccessControl\\Application\\AccessControl\\(Timing\\Service\\Clock|ActivationGrant\\CommandHandler\\DeliverUserInvitationHandler)$
+          value: ^Fight\\AccessControl\\Application\\AccessControl\\(Timing\\Service\\Clock|ActivationGrant\\CommandHandler\\DeliverUserInvitationHandler|PasswordResetGrant\\CommandHandler\\(DeliverPasswordResetHandler|ExpirePasswordResetDeliveryHandler|RequestPasswordResetHandler))$
     - name: AccountConsole
       collectors:
         - type: directory
-          value: app/Commands/InviteFirstAdministrator\.php$
+          value: app/Commands/(InviteFirstAdministrator|CapturePasswordResets)\.php$
     - name: AccountFilter
       collectors:
         - type: directory
@@ -65,10 +65,10 @@ deptrac:
       collectors:
         - type: directory
           value: app/Security/AccountOrigin\.php$
-    - name: InvitationAdapters
+    - name: AccountDeliveryAdapters
       collectors:
         - type: directory
-          value: app/(Delivery/PrivateInvitationCapture|Security/InvitationSecrets)\.php$
+          value: app/(Delivery/Private(AccountMailbox|InvitationCapture|PasswordResetCapture)|Security/(InvitationSecrets|PasswordResetSecrets))\.php$
     - name: Composition
       collectors:
         - type: directory
@@ -114,11 +114,11 @@ deptrac:
     AccountUseCases: []
     AccountNativePermission: []
     AccountOrigin: []
-    AccountSetup: [AccountSetupPorts, AccountPersistence, AccountOrigin, InvitationAdapters, AccessControlDomain, CommonApplication, CommonDomain]
+    AccountSetup: [AccountSetupPorts, AccountPersistence, AccountOrigin, AccountDeliveryAdapters, AccessControlDomain, CommonApplication, CommonDomain]
     AccountSetupPorts: []
     AccountConsole: [Composition, Framework, AccessControlDomain, CommonDomain]
-    AccountPersistence: [Framework, AccessControlDomain, CommonDomain]
-    InvitationAdapters: [AccountOrigin, AccessControlDomain, InvitationPorts, CommonDomain]
-    Composition: [PresentationSupport, AccountFilter, AccountHttp, AccountSetup, AccountPersistence, AccountSecurity, AccountUseCases, AccountNativePermission, AccessControlDomain, InvitationAdapters, Framework, LoggingContract, Providers, CommonDomain, CommonApplication, CommonAdapters]
+    AccountPersistence: [Framework, AccessControlDomain, AccountDeliveryPorts, CommonDomain]
+    AccountDeliveryAdapters: [AccountOrigin, AccessControlDomain, AccountDeliveryPorts, CommonDomain]
+    Composition: [PresentationSupport, AccountFilter, AccountHttp, AccountSetup, AccountSetupPorts, AccountPersistence, AccountSecurity, AccountUseCases, AccountNativePermission, AccessControlDomain, AccountDeliveryAdapters, Framework, LoggingContract, Providers, CommonDomain, CommonApplication, CommonAdapters]
     Templates: [Framework]
     NativeFunctions: []

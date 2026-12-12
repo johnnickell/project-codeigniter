@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Tests\Integration;
 
 use App\Database\Migrations\CreateAccountActivationGrants;
+use App\Database\Migrations\CreateAccountPasswordResets;
 use App\Database\Migrations\CreateAccountSessions;
 use App\Database\Migrations\CreateAccountUsers;
 use App\Persistence\AccountActivationStore;
+use App\Persistence\AccountPasswordResetStore;
 use App\Persistence\AccountPolicy;
 use App\Persistence\AccountSessionStore;
 use App\Persistence\AccountUserStore;
@@ -18,7 +20,12 @@ use CodeIgniter\Database\BaseConnection;
 use Config\Database;
 use Config\Services;
 use DateTimeImmutable;
+use Fight\AccessControl\Application\AccessControl\RefreshSession\Service\SessionRevocationService;
+use Fight\AccessControl\Application\AccessControl\User\PasswordManagement;
+use Fight\AccessControl\Domain\AccessControl\Authorization\AuthenticatedUserPrincipal;
 use Fight\AccessControl\Domain\AccessControl\CredentialDelivery\CredentialDeliveryStatus;
+use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\PasswordResetCredential;
+use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\PasswordResetGrant;
 use Fight\AccessControl\Domain\AccessControl\RefreshSession\RefreshCredential;
 use Fight\AccessControl\Domain\AccessControl\RefreshSession\RefreshSession;
 use Fight\AccessControl\Domain\AccessControl\RefreshSession\RefreshSessionId;
@@ -27,7 +34,10 @@ use Fight\AccessControl\Domain\AccessControl\User\PasswordHash;
 use Fight\AccessControl\Domain\AccessControl\User\User;
 use Fight\AccessControl\Domain\AccessControl\User\UserId;
 use Fight\AccessControl\Domain\AccessControl\User\UserState;
+use Fight\Common\Adapter\Auth\Security\PhpPasswordHasher;
+use Fight\Common\Adapter\Auth\Security\PhpPasswordValidator;
 use Fight\Common\Adapter\Persistence\CodeIgniter\CodeIgniterTransactionalUnitOfWork;
+use Fight\Common\Application\Error\Exception\AuthenticationRequired;
 use Fight\Common\Domain\Value\Internet\EmailAddress;
 use PHPUnit\Framework\TestCase;
 
@@ -51,6 +61,8 @@ final class AccountUserStoreTest extends TestCase
         (new CreateAccountSessions($forge))->up();
         (new CreateAccountUsers($forge))->up();
         (new CreateAccountActivationGrants($forge))->up();
+        require_once APPPATH.'Database/Migrations/2026-12-07-000003_CreateAccountPasswordResets.php';
+        (new CreateAccountPasswordResets($forge))->up();
         $this->sessions = new AccountSessionStore($this->db);
         $this->users = new AccountUserStore($this->db);
     }
@@ -165,6 +177,119 @@ final class AccountUserStoreTest extends TestCase
             }
             rmdir($directory);
         }
+    }
+
+    public function test_reset_checks_expiry_and_consumes_once_without_creating_a_session(): void
+    {
+        $now = new DateTimeImmutable();
+        $email = EmailAddress::fromString('recovery@example.test');
+        $pending = User::invite(UserId::generate(), $email, $now);
+        $active = clone $pending;
+        $originalHash = PasswordHash::fromString(password_hash('synthetic old password', PASSWORD_BCRYPT));
+        $active->activate($originalHash, $now);
+        $session = $this->session($active, $now);
+        $store = new AccountPasswordResetStore($this->db, $this->users);
+        $oldCredential = PasswordResetCredential::fromString(bin2hex(random_bytes(32)));
+        $expired = PasswordResetGrant::issue(
+            $active->getId(),
+            $oldCredential,
+            $now->modify('-2 hours'),
+            $now->modify('-1 hour'),
+            $email,
+            'synthetic sealed material',
+            $active->getRecoveryAuthority()
+        );
+        $currentCredential = PasswordResetCredential::fromString(bin2hex(random_bytes(32)));
+        $current = PasswordResetGrant::issue(
+            $active->getId(),
+            $currentCredential,
+            $now,
+            $now->modify('+1 hour'),
+            $email,
+            'synthetic sealed material',
+            $active->getRecoveryAuthority()
+        );
+        self::assertTrue($this->db->transBegin());
+        $this->users->add($pending);
+        self::assertTrue($this->users->replaceAuthenticationAuthorityAndAddRefreshSession($pending, $active, $session));
+        self::assertTrue($store->add($expired));
+        self::assertTrue($this->db->transCommit());
+
+        $passwords = new PasswordManagement(
+            $this->users,
+            $store,
+            new SessionRevocationService($this->sessions),
+            new CodeIgniterTransactionalUnitOfWork($this->db),
+            new AccountClock(),
+            new PhpPasswordHasher(PASSWORD_BCRYPT),
+            new PhpPasswordValidator(PASSWORD_BCRYPT),
+            $originalHash,
+            Services::fightSynchronousEventDispatcher(false)
+        );
+        try {
+            $passwords->resetPassword($active->getId(), $oldCredential->toString(), 'synthetic rejected password');
+            self::fail('Expired reset unexpectedly succeeded.');
+        } catch (AuthenticationRequired) {
+            $unchanged = $this->users->getById($active->getId());
+            self::assertSame($originalHash->toString(), $unchanged?->getPasswordHash()?->toString());
+        }
+        self::assertTrue($this->db->transBegin());
+        self::assertTrue($store->replaceWithSuccessor($expired, $expired->revoke($now), $current));
+        self::assertTrue($this->db->transCommit());
+        $passwords->resetPassword($active->getId(), $currentCredential->toString(), 'synthetic replacement password');
+
+        $updated = $this->users->getById($active->getId());
+        self::assertSame(2, $updated?->getAuthenticationVersion());
+        self::assertTrue($store->getById($current->getId())?->isConsumed());
+        self::assertTrue($this->sessions->getById($session->getId())?->isRevoked());
+        self::assertSame(1, $this->db->table('account_sessions')->countAllResults());
+        try {
+            $passwords->resetPassword($active->getId(), $currentCredential->toString(), 'synthetic replay password');
+            self::fail('Consumed reset unexpectedly succeeded.');
+        } catch (AuthenticationRequired) {
+            self::assertSame(2, $this->users->getById($active->getId())?->getAuthenticationVersion());
+        }
+    }
+
+    public function test_wrong_current_password_is_not_correctable_after_admitted_session_is_revoked(): void
+    {
+        $now = new DateTimeImmutable();
+        $pending = User::invite(UserId::generate(), EmailAddress::fromString('change@example.test'), $now);
+        $active = clone $pending;
+        $hash = PasswordHash::fromString(password_hash('synthetic original', PASSWORD_BCRYPT));
+        $active->activate($hash, $now);
+        $session = $this->session($active, $now);
+        self::assertTrue($this->db->transBegin());
+        $this->users->add($pending);
+        self::assertTrue($this->users->replaceAuthenticationAuthorityAndAddRefreshSession($pending, $active, $session));
+        self::assertTrue($this->db->transCommit());
+
+        $principal = new AuthenticatedUserPrincipal(
+            $active->getId(),
+            $session->getId(),
+            $active->getAuthenticationVersion(),
+            [],
+            []
+        );
+        self::assertTrue($this->db->transBegin());
+        self::assertTrue($this->sessions->replace($session, $session->revoke()));
+        self::assertTrue($this->db->transCommit());
+
+        $users = new AccountUserStore($this->db, $principal);
+        $passwords = new PasswordManagement(
+            $users,
+            new AccountPasswordResetStore($this->db, $users),
+            new SessionRevocationService($this->sessions),
+            new CodeIgniterTransactionalUnitOfWork($this->db),
+            new AccountClock(),
+            new PhpPasswordHasher(PASSWORD_BCRYPT),
+            new PhpPasswordValidator(PASSWORD_BCRYPT),
+            $hash,
+            Services::fightSynchronousEventDispatcher(false)
+        );
+
+        $this->expectException(AuthenticationRequired::class);
+        $passwords->changePassword($active->getId(), 'synthetic wrong password', 'synthetic replacement');
     }
 
     /**

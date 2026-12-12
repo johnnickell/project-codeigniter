@@ -44,6 +44,7 @@ final class StoredAccountUser extends User
             StoredRefreshSession::readInstant($row['created_at']),
             StoredRefreshSession::readInstant($row['updated_at']),
             $hash,
+            authenticationVersion: StoredRefreshSession::integer($row['auth_version']),
             authenticationAuthorityRevision: StoredRefreshSession::integer($row['auth_revision']),
             roleIds: $row['role_id'] === null ? [] : [RoleId::fromString(StoredRefreshSession::text($row['role_id']))],
             authorizationAssignmentRevision: StoredRefreshSession::integer($row['role_revision'])

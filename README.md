@@ -22,21 +22,22 @@ repair the checkout. GitHub Actions uses native PHP, Xdebug and locked runner de
 pushes and pull requests targeting `develop`, `main`, and `release/**`. It runs the same checks through
 `./bin/build --native`. Local results do not prove hosted execution.
 
-## Activate the first administrator
+## Set up and recover an account
 
 Use the [local account runbook](docs/engineering/LOCAL_ACCOUNT.md) for locked dependencies, a private MySQL
 schema, migrations and a first-admin invitation on the enrolled HTTPS preview. The operator runs Spark
 explicitly; there is no setup, capture or public registration endpoint.
 
-CodeIgniter serves the boot schema 2 shell for `GET /login`, `GET /activate` and `GET /account` only.
-The home page, API paths, asset misses and unsupported methods keep their native handling. The shell does
-not grant authority and does not start over HTTP. The browser client uses the same-origin `/api/v1` account
-API for activation, sign-in, session refresh, sign-out and the protected current-account read.
+CodeIgniter serves the boot schema 2 shell for GET `/login`, `/activate`, `/account`, `/account/password`,
+`/reset-password`, and `/reset-password/complete` only. The home page, API paths, asset misses and unsupported
+methods keep their native handling. The shell grants no authority and does not start over HTTP. The same-origin
+`/api/v1` API owns session access, password recovery and signed-in password change. The runbook explains how
+to capture a local reset link without sending production mail.
 
 ## Stable package baseline
 
-The account slice updates the lock to CodeIgniter **4.7.7**, Fight Common **1.5.3**, and Fight AccessControl
-**0.11.1**. It uses the public `@fight-systems/react-foundation` **0.2.0** frontend exports.
+The current account lock uses CodeIgniter **4.7.7**, Fight Common **1.5.3**, Fight AccessControl **0.12.0**,
+and the public `@fight-systems/react-foundation` **0.4.0** frontend exports.
 
 TASK-00014 originally adopted exact `johnnickell/fight-common` **1.4.0** and `johnnickell/fight-access-control` **0.8.0**,
 rechecked against GitHub releases/tags and Packagist on 2026-10-25. The lock also narrowly refreshes
