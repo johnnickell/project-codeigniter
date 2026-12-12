@@ -11,9 +11,11 @@ use CodeIgniter\Throttle\ThrottlerInterface;
 use Fight\AccessControl\Adapter\Http\CodeIgniter\RequestContexts;
 use Fight\AccessControl\Application\AccessControl\User\PasswordManagement;
 use Fight\AccessControl\Domain\AccessControl\Authorization\AuthenticatedUserPrincipal;
+use Fight\AccessControl\Domain\AccessControl\User\Exception\CurrentPasswordMismatch;
 use Fight\AccessControl\Domain\AccessControl\User\UserId;
 use Fight\Common\Application\Error\Exception\AuthenticationRequired;
 use Fight\Common\Application\Error\Exception\InvalidInput;
+use Fight\Common\Application\Error\Exception\StateConflict;
 use Fight\Common\Domain\Exception\DomainException;
 use Fight\Common\Domain\Value\Internet\EmailAddress;
 use SensitiveParameter;
@@ -106,7 +108,11 @@ final readonly class AccountPasswords
             throw new InvalidInput();
         }
         $password = self::confirmedPassword($body);
-        ($this->passwords)($principal)->changePassword($principal->getUserId(), $current, $password);
+        try {
+            ($this->passwords)($principal)->changePassword($principal->getUserId(), $current, $password);
+        } catch (CurrentPasswordMismatch) {
+            return AccountReads::error($response, new StateConflict());
+        }
 
         return AccountReads::success(AccountSessions::retireCookie($response), ['changed' => true]);
     }

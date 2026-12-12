@@ -20,7 +20,7 @@ of live delivery, deployment readiness, or a clean `--no-dev` installation.
 
 ## Stable consumer composition
 
-The selected lock is CodeIgniter **4.7.7**, Common **1.5.3** and AccessControl **0.11.1**, with
+The selected lock is CodeIgniter **4.7.7**, Common **1.5.3** and AccessControl **0.12.0**, with
 HttpFoundation **8.1.9**.
 `Config\\Services::fightTransactionalUnitOfWork()` passes the selected shared `db_connect()` connection to the
 released `TransactionalUnitOfWork` adapter; no legacy `UnitOfWork` shim is needed. The tests demonstrate actual
@@ -84,7 +84,9 @@ Password recovery and change add these transaction boundaries:
 The reset grant store validates complete predecessor state against the latest indexed generation. Claim and
 outcome writes require the issuing User authority; cancellation erases recoverable material in the same
 transaction as a password-version change. Public redemption does not restore or modify the browser session.
-Password change expires the submitted account's browser refresh cookie. Neither operation issues credentials.
+A successful password change expires the account's browser refresh cookie. A confirmed current-password
+mismatch returns `409` only after rechecking the admitted session under the same User and session fences.
+Missing, stale or lost authority still requires authentication. Neither operation issues credentials.
 The private mailbox only writes from local Spark; production serves the routes but does not stage local
 reset delivery or invoke capture.
 

@@ -16,7 +16,7 @@ starter smoke check. Never send a password, invitation or access credential ther
    npm run build
    ```
 
-   Use Node 22 or newer. `npm ci` installs the exact public `@fight-systems/react-foundation@0.2.0` lock.
+   Use Node 22 or newer. `npm ci` installs the exact public `@fight-systems/react-foundation@0.4.0` lock.
    The frontend build includes TypeScript checking; assets go in ignored
    `public/assets/account/`. The PHP image provides MySQLi, Sodium and Argon2id.
 3. Prepare a fresh, private MySQL 8.4 database with InnoDB and `READ COMMITTED` isolation. For a Docker
@@ -93,9 +93,14 @@ replace or expire a different account's browser cookie. Sign in again with the n
 password while signed in, go to **Account** → **Change password** and provide the current and confirmed new
 password. Success revokes all sessions, expires the browser's refresh cookie and returns no credentials.
 
-If a write or capture is not confirmed, check current committed state and the private mailbox before trying
-again. Do not paste credentials, complete links or capture contents into logs or issue text. A private message
-is not production mail. Verify production separately using synthetic configuration and no live delivery.
+If the browser cannot confirm a sent reset, it clears the link and password fields. Try signing in before
+requesting a new link. After an unconfirmed signed-in change, return to **Account**, sign out and sign in again
+before starting another change. Neither screen offers to repeat the unconfirmed submission. A rejected current
+password is different: the session stays signed in and the form offers correction.
+
+If capture is unconfirmed, check committed state and the private mailbox before trying again. Keep credentials,
+complete links and capture contents out of logs and issue text. Verify production separately using synthetic
+configuration and no live delivery.
 
 ## HTTP and production boundary
 
@@ -107,7 +112,7 @@ is not production mail. Verify production separately using synthetic configurati
 | `POST /api/v1/auth/{activate,login,refresh,logout}` | Same-origin JSON, exact HTTPS Origin and `X-CSRF-Proof`; Secure refresh cookie scoped to `/api/v1/auth`. Logout revokes the current session. |
 | `POST /api/v1/auth/password-reset` | Same-origin and CSRF-bound. Valid email requests receive the same acknowledgement, including when rate-limited. Local eligible requests stage one sealed delivery generation. |
 | `POST /api/v1/auth/password-reset/complete` | Same-origin and CSRF-bound. Valid submitted reset credential consumes the grant and changes the password atomically with session revocation. |
-| `POST /api/v1/auth/password/change` | Same-origin with current Bearer authority and native `READ_SELF_ACCOUNT` admission. Checks the admitted session and current password before changing authority. |
+| `POST /api/v1/auth/password/change` | Same-origin with current Bearer authority and native `READ_SELF_ACCOUNT` admission. Checks the admitted session and current password before changing authority. `409` allows current-password correction; absent, stale or lost authority receives `401`. |
 | `GET /api/v1/me` | Short-lived Bearer token plus current session, user and native `READ_SELF_ACCOUNT` admission; safe ID, canonical email and role/permission names. |
 
 Account responses use a top-level JSend object, `application/json` and `Cache-Control: no-store`. Do not

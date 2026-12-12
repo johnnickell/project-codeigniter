@@ -213,7 +213,8 @@ final readonly class AccountUserStore implements UserRepository
     {
         $current = $this->lockRecoveryUser($expected->getId());
 
-        return $current?->getState() === UserState::ACTIVE && $this->row($current) === $this->row($expected);
+        return $current?->getState() === UserState::ACTIVE && $this->row($current) === $this->row($expected)
+            && $this->currentChangeSession($current);
     }
 
     /**

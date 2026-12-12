@@ -14,7 +14,7 @@ administrator and let people access, recover and secure their accounts through t
 
 ## Solution and boundaries
 
-Install and lock published `@fight-systems/react-foundation@0.2.0`. Use public exports, React, TypeScript and
+Install and lock the published `@fight-systems/react-foundation@0.4.0`. Use public exports, React, TypeScript and
 Bootstrap with host-owned branding, navigation and page composition. Do not copy shared or sibling code or add
 Tailwind. Replace superseded styling and controls only after checking their callers. Qualify compatible released
 CodeIgniter, Fight Common and AccessControl versions and their public adapters. If a required capability is
@@ -83,5 +83,8 @@ replace the separate engineering coverage work or close the broader Wayfinder. T
 shell, native MySQL-backed account transport, private first-admin setup and a locally verified HTTPS activation,
 sign-in, reload and sign-out journey. It also verifies that an unconfirmed activation directs users to sign
 in, without sending another activation. Independent Review accepted the first-admin candidate and QA passed.
+For TASK-00020, the maintainer approved a narrow amendment to the original React Foundation `0.2.0` pin:
+lock React Foundation `0.4.0` to retire unconfirmed password submissions, and AccessControl `0.12.0` to
+separate a confirmed wrong current password from lost authority. No other lock entries are in scope.
 TASK-00020 has locally exercised password recovery and change with private capture and session revocation;
-independent verification is pending. Own-session management remains separate under TASK-00021.
+independent verification of the revision is pending. Own-session management remains separate under TASK-00021.

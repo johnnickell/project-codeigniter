@@ -36,8 +36,8 @@ to capture a local reset link without sending production mail.
 
 ## Stable package baseline
 
-The account slice updates the lock to CodeIgniter **4.7.7**, Fight Common **1.5.3**, and Fight AccessControl
-**0.11.1**. It uses the public `@fight-systems/react-foundation` **0.2.0** frontend exports.
+The current account lock uses CodeIgniter **4.7.7**, Fight Common **1.5.3**, Fight AccessControl **0.12.0**,
+and the public `@fight-systems/react-foundation` **0.4.0** frontend exports.
 
 TASK-00014 originally adopted exact `johnnickell/fight-common` **1.4.0** and `johnnickell/fight-access-control` **0.8.0**,
 rechecked against GitHub releases/tags and Packagist on 2026-10-25. The lock also narrowly refreshes

@@ -22,6 +22,7 @@ use Config\Services;
 use DateTimeImmutable;
 use Fight\AccessControl\Application\AccessControl\RefreshSession\Service\SessionRevocationService;
 use Fight\AccessControl\Application\AccessControl\User\PasswordManagement;
+use Fight\AccessControl\Domain\AccessControl\Authorization\AuthenticatedUserPrincipal;
 use Fight\AccessControl\Domain\AccessControl\CredentialDelivery\CredentialDeliveryStatus;
 use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\PasswordResetCredential;
 use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\PasswordResetGrant;
@@ -248,6 +249,47 @@ final class AccountUserStoreTest extends TestCase
         } catch (AuthenticationRequired) {
             self::assertSame(2, $this->users->getById($active->getId())?->getAuthenticationVersion());
         }
+    }
+
+    public function test_wrong_current_password_is_not_correctable_after_admitted_session_is_revoked(): void
+    {
+        $now = new DateTimeImmutable();
+        $pending = User::invite(UserId::generate(), EmailAddress::fromString('change@example.test'), $now);
+        $active = clone $pending;
+        $hash = PasswordHash::fromString(password_hash('synthetic original', PASSWORD_BCRYPT));
+        $active->activate($hash, $now);
+        $session = $this->session($active, $now);
+        self::assertTrue($this->db->transBegin());
+        $this->users->add($pending);
+        self::assertTrue($this->users->replaceAuthenticationAuthorityAndAddRefreshSession($pending, $active, $session));
+        self::assertTrue($this->db->transCommit());
+
+        $principal = new AuthenticatedUserPrincipal(
+            $active->getId(),
+            $session->getId(),
+            $active->getAuthenticationVersion(),
+            [],
+            []
+        );
+        self::assertTrue($this->db->transBegin());
+        self::assertTrue($this->sessions->replace($session, $session->revoke()));
+        self::assertTrue($this->db->transCommit());
+
+        $users = new AccountUserStore($this->db, $principal);
+        $passwords = new PasswordManagement(
+            $users,
+            new AccountPasswordResetStore($this->db, $users),
+            new SessionRevocationService($this->sessions),
+            new CodeIgniterTransactionalUnitOfWork($this->db),
+            new AccountClock(),
+            new PhpPasswordHasher(PASSWORD_BCRYPT),
+            new PhpPasswordValidator(PASSWORD_BCRYPT),
+            $hash,
+            Services::fightSynchronousEventDispatcher(false)
+        );
+
+        $this->expectException(AuthenticationRequired::class);
+        $passwords->changePassword($active->getId(), 'synthetic wrong password', 'synthetic replacement');
     }
 
     /**
