@@ -19,10 +19,10 @@ final class AccountShell extends BaseController
      */
     public function index(): ResponseInterface
     {
-        $response = $this->response->setHeader('Vary', 'Accept');
+        $response = $this->response->setContentType('text/html')->setHeader('Vary', 'Accept');
         $accept = AcceptHeader::fromString($this->request->getHeaderLine('Accept'));
         $json = $accept->get('application/json');
-        $htmlQuality = $accept->get('text/html')?->getQuality() ?? 0.0;
+        $htmlQuality = $accept->get($response->getHeaderLine('Content-Type'))?->getQuality() ?? 0.0;
         if (
             $json !== null && strtolower($json->getValue()) === 'application/json'
             && $json->getQuality() > max(0.0, $htmlQuality)
@@ -31,7 +31,6 @@ final class AccountShell extends BaseController
         }
 
         return $response
-            ->setContentType('text/html')
             ->setHeader('Cache-Control', 'no-store')
             ->setHeader('Referrer-Policy', 'no-referrer')
             ->setHeader(

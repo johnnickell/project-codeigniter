@@ -22,6 +22,7 @@ final class AccountShellTest extends CIUnitTestCase
         $result = $this->withHeaders(['Accept' => $accept])->get('/unmatched/deep/link');
 
         $result->assertOK();
+        $result->assertHeader('Content-Type', 'text/html; charset=UTF-8');
         $result->assertHeader('Referrer-Policy', 'no-referrer');
         $result->assertHeader('Vary', 'Accept');
         self::assertStringContainsString('no-store', $result->response()->getHeaderLine('Cache-Control'));
@@ -42,6 +43,7 @@ final class AccountShellTest extends CIUnitTestCase
         yield 'wildcard' => ['*/*'];
         yield 'implicit JSON with HTML excluded' => ['application/*,text/html;q=0'];
         yield 'HTML preferred' => ['application/json;q=0.2,text/html'];
+        yield 'UTF-8 HTML preferred' => ['text/html;charset=UTF-8;q=1,application/json;q=0.5'];
         yield 'tie' => ['application/json,text/html'];
         yield 'more specific JSON excluded' => ['application/json;q=0,*/*'];
     }
@@ -72,6 +74,7 @@ final class AccountShellTest extends CIUnitTestCase
         yield 'media type is case insensitive' => ['Application/JSON'];
         yield 'weighted' => ['text/html;q=0.4,application/json;q=0.9'];
         yield 'HTML specific exclusion' => ['*/*,text/html;q=0,application/json;q=0.9'];
+        yield 'UTF-8 HTML specifically excluded' => ['text/html,text/html;charset=utf-8;q=0,application/json;q=0.5'];
     }
 
     public function test_native_home_wins_even_when_json_is_preferred(): void

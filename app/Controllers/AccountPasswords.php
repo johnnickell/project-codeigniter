@@ -7,6 +7,7 @@ namespace App\Controllers;
 use App\Services\AccountReads;
 use App\Services\AccountSessions;
 use CodeIgniter\HTTP\ResponseInterface;
+use Config\AccountTransport;
 use Config\Services;
 use Fight\AccessControl\Domain\AccessControl\Authorization\AuthenticatedUserPrincipal;
 use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\Command\RequestPasswordReset;
@@ -54,7 +55,7 @@ final class AccountPasswords extends BaseController
             if (
                 $throttler->check('account_reset_request_total', 60, 60, 1)
                 && $throttler->check('account_reset_request_'.hash('sha256', $email->canonical()), 3, 300, 1)
-                && ENVIRONMENT !== 'production'
+                && config(AccountTransport::class)->configuredLocalResetKey() !== null
             ) {
                 service('fightSynchronousCommandBus')->execute(new RequestPasswordReset($email));
             }

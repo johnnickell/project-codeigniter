@@ -6,12 +6,14 @@ namespace Tests\Unit\Controllers;
 
 use App\Controllers\AccountPasswords;
 use App\Services\AccountReads;
+use CodeIgniter\Config\Factories;
 use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\Response;
 use CodeIgniter\HTTP\SiteURI;
 use CodeIgniter\HTTP\UserAgent;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Throttle\ThrottlerInterface;
+use Config\AccountTransport;
 use Config\App;
 use Config\Services;
 use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\Command\RequestPasswordReset;
@@ -23,11 +25,20 @@ use Psr\Log\NullLogger;
  */
 final class AccountPasswordsTest extends CIUnitTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $settings = new AccountTransport();
+        $settings->resetKey = bin2hex(random_bytes(32));
+        Factories::injectMock('config', AccountTransport::class, $settings);
+    }
+
     protected function tearDown(): void
     {
         Services::resetSingle('accountReads');
         Services::resetSingle('fightSynchronousCommandBus');
         Services::resetSingle('throttler');
+        Factories::reset('config');
         parent::tearDown();
     }
 
@@ -53,6 +64,28 @@ final class AccountPasswordsTest extends CIUnitTestCase
         self::assertSame($accepted->getStatusCode(), $throttled->getStatusCode());
         self::assertSame($accepted->getBody(), $throttled->getBody());
         self::assertSame('no-store', $throttled->getHeaderLine('Cache-Control'));
+    }
+
+    public function test_unconfigured_reset_delivery_acknowledges_without_dispatch(): void
+    {
+        config(AccountTransport::class)->resetKey = '';
+        $bus = $this->createMock(SynchronousCommandBus::class);
+        $bus->expects($this->never())->method('execute');
+        $throttler = $this->createMock(ThrottlerInterface::class);
+        $throttler->expects($this->exactly(2))->method('check')->willReturn(true);
+        Services::injectMock('fightSynchronousCommandBus', $bus);
+        Services::injectMock('throttler', $throttler);
+        $controller = new AccountPasswords();
+        $controller->initController($this->admittedRequest(), new Response(new App()), new NullLogger());
+
+        $response = $controller->requestReset();
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertJsonStringEqualsJsonString(
+            '{"status":"success","data":{"accepted":true}}',
+            $response->getBody()
+        );
+        self::assertSame('no-store', $response->getHeaderLine('Cache-Control'));
     }
 
     public function test_reset_request_requires_admission_before_dispatch(): void

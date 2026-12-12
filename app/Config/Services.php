@@ -842,13 +842,8 @@ class Services extends BaseService
         }
 
         $router = new InMemoryCommandRouter();
-        if (ENVIRONMENT !== 'production') {
-            try {
-                $key = config(AccountTransport::class)->localResetKey();
-            } catch (\Fight\Common\Application\Error\Exception\ServiceUnavailable) {
-                // Leave unrelated commands usable when local delivery is not configured.
-                return $router;
-            }
+        $key = config(AccountTransport::class)->configuredLocalResetKey();
+        if ($key !== null) {
             $secrets = new PasswordResetSecrets($key);
             $db = db_connect();
             $users = new AccountUserStore($db);

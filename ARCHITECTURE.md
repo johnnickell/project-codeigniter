@@ -4,9 +4,10 @@ CodeIgniter owns application configuration, `Config\\Services` discovery, routin
 
 The public hello-world route, other explicit native routes and existing static assets take precedence. A final
 native GET route serves the credential-free shell with HTTP 200, unless the caller explicitly prefers
-`application/json` over HTML. That request gets an HTTP 404 with a top-level JSend object. A tie or wildcard
-alone keeps HTML. Unmatched non-GET requests do not enter the fallback. React Router matches browser paths,
-including Not Found, without a second list in PHP. CodeIgniter remains authoritative for account admission.
+`application/json` over the actual `text/html; charset=UTF-8` response. That request gets an HTTP 404 with a
+top-level JSend object. A tie or wildcard alone keeps HTML. Unmatched non-GET requests do not enter the
+fallback. React Router matches browser paths, including Not Found, without a second list in PHP.
+CodeIgniter remains authoritative for account admission.
 See the [first-admin runbook](docs/engineering/LOCAL_ACCOUNT.md) for routes and setup.
 
 `App\\` remains mapped to `app/`; CodeIgniter-native controllers, configuration, and service discovery are not
@@ -74,7 +75,7 @@ Password recovery and change add these transaction boundaries:
 
 ```text
 1. HTTPS reset request -> native AccountPasswords controller -> origin/CSRF, bounded form, throttle
-   -> RequestPasswordReset -> configured synchronous CommandBus -> released handler
+   -> local delivery readiness -> RequestPasswordReset -> configured synchronous CommandBus -> released handler
    -> User fence + sealed reset generation (one commit) -> generic acknowledgement
 2. Local Spark -> released delivery claim commit -> private mailbox -> delivery outcome commit
 3. HTTPS reset submit -> native controller -> origin/CSRF -> direct PasswordManagement::resetPassword()
@@ -84,9 +85,9 @@ Password recovery and change add these transaction boundaries:
 ```
 
 Only the reset request enters the command pipeline, carrying a checked email. `Config\Services` registers
-its released handler for configured local delivery. Production acknowledges without staging delivery. Redemption
-and change call the released password service directly so passwords and reset credentials never enter command
-payloads. The controller keeps native requests, status, JSON and cookie projection at the HTTP boundary.
+its released handler using the same local delivery check as HTTP admission. Unconfigured and production
+requests still receive the generic acknowledgement without dispatch or staging. Redemption and change call
+the released password service directly so passwords and reset credentials never enter command payloads. The controller keeps native requests, status, JSON and cookie projection at the HTTP boundary.
 
 The reset grant store validates complete predecessor state against the latest indexed generation. Claim and
 outcome writes require the issuing User authority; cancellation erases recoverable material in the same

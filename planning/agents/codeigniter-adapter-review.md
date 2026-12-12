@@ -39,16 +39,17 @@ Start with [`Routes.php`](../../app/Config/Routes.php): `GET /` is named `home` 
 ## Password and browser boundaries
 
 Trace `Routes.php` → `AccountPasswords` → native origin/CSRF or bearer permission → the checked package input.
-Only the validated, throttle-admitted local reset request uses the configured CommandBus. Production still
-acknowledges without local delivery. Completion and change call released `PasswordManagement` directly and
-never put raw passwords or reset credentials into commands. Check that HTTP owns JSend and cookies, the admitted
+Only the validated, throttle-admitted request with configured local delivery uses the CommandBus. Registration
+and dispatch use the same readiness check. Production and unconfigured delivery still acknowledge without
+dispatch. Completion and change call released `PasswordManagement` directly and never put raw passwords or
+reset credentials into commands. Check that HTTP owns JSend and cookies, the admitted
 session is rechecked at the write boundary, and a confirmed current-password mismatch remains distinct from lost
 authority. There is no host Application or Domain logic to classify. When such code is introduced, keep HTTP,
 framework, persistence and delivery dependencies outside it and add the inward rules at the same time.
 
 Confirm that the final native GET route does not shadow explicit routes or assets. Equal or implicit JSON
-preference serves the shell; explicitly preferred JSON returns one no-store JSend `404`. React Router owns
-browser matches and Not Found. The shell grants no session or permission authority.
+preference serves the shell; JSON explicitly preferred over `text/html; charset=UTF-8` returns one no-store
+JSend `404`. React Router owns browser matches and Not Found. The shell grants no session or permission authority.
 
 ## Baseline and migration work
 
