@@ -71,15 +71,19 @@ after uncertain outcomes. A delivery acknowledgement is not proof of receipt.
 | [TASK-00019](../tasks/00019-TASK.md) | Activate the first administrator and sign in | done |
 | [TASK-00020](../tasks/00020-TASK.md) | Recover an account and change a password | done |
 | [TASK-00021](../tasks/00021-TASK.md) | Inspect and revoke your own sessions | ready-for-agent |
+| [TASK-00033](../tasks/00033-TASK.md) | Separate account HTTP from password commands and let React own browser routes | ready-for-agent |
 <!-- /planning:children -->
 
 ## Decisions and progress
 
 Approved decomposition of [EPIC-00003](../epics/00003-EPIC.md). This TICKET provides account/session, setup
-and admission prerequisites for both administration requirements. The maintainer approved the three TASKs
-above: first-admin activation and sign-in first, then password recovery/change and own-session management
-independently. The first TASK depends on [TASK-00016](../tasks/00016-TASK.md) for coverage evidence; it does not
-replace the separate engineering coverage work or close the broader Wayfinder. TASK-00019 now has the account
+and admission prerequisites for both administration requirements. The original sequence was first-admin
+activation and sign-in, then independent password recovery/change and own-session management slices.
+The maintainer added [TASK-00033](../tasks/00033-TASK.md) as the high-priority follow-up to the password
+slice: dispatch password commands from native HTTP and move browser route matching to React Router.
+
+The first-admin TASK depends on [TASK-00016](../tasks/00016-TASK.md) for coverage evidence; it does not replace
+separate engineering coverage work or close the broader Wayfinder. TASK-00019 now has the account
 shell, native MySQL-backed account transport, private first-admin setup and a locally verified HTTPS activation,
 sign-in, reload and sign-out journey. It also verifies that an unconfirmed activation directs users to sign
 in, without sending another activation. Independent Review accepted the first-admin candidate and QA passed.
