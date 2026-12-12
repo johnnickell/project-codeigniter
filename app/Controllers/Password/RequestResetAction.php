@@ -13,14 +13,16 @@ use LogicException;
 use Throwable;
 
 /**
- * Class RequestReset
+ * Class RequestResetAction
  */
-final class RequestReset extends BaseController
+final class RequestResetAction extends BaseController
 {
     /**
      * Dispatches the checked email without disclosing eligibility or delivery
      */
-    #[Validation('password_reset_request')]
+    #[Validation('password_reset_request', rules: [
+        ['field' => 'email', 'label' => 'Email', 'rules' => 'required|type[string]|min_length[1]|max_length[254]']
+    ])]
     public function handle(): ResponseInterface
     {
         try {

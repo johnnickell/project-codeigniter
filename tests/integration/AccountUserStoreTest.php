@@ -14,16 +14,20 @@ use App\Persistence\AccountPolicy;
 use App\Persistence\AccountSessionStore;
 use App\Persistence\AccountUserStore;
 use App\Security\InvitationSecrets;
+use App\Security\PasswordResetSecrets;
 use App\Services\AccountClock;
 use App\Services\FirstAdministrator;
 use CodeIgniter\Database\BaseConnection;
+use Config\AccountTransport;
 use Config\Database;
 use Config\Services;
 use DateTimeImmutable;
+use Fight\AccessControl\Application\AccessControl\PasswordResetGrant\CommandHandler\RequestPasswordResetHandler;
 use Fight\AccessControl\Application\AccessControl\RefreshSession\Service\SessionRevocationService;
 use Fight\AccessControl\Application\AccessControl\User\PasswordManagement;
 use Fight\AccessControl\Domain\AccessControl\Authorization\AuthenticatedUserPrincipal;
 use Fight\AccessControl\Domain\AccessControl\CredentialDelivery\CredentialDeliveryStatus;
+use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\Command\RequestPasswordReset;
 use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\PasswordResetCredential;
 use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\PasswordResetGrant;
 use Fight\AccessControl\Domain\AccessControl\RefreshSession\RefreshCredential;
@@ -176,6 +180,48 @@ final class AccountUserStoreTest extends TestCase
                 unlink($file);
             }
             rmdir($directory);
+        }
+    }
+
+    public function test_configured_bus_stages_a_reset_through_the_native_handler_service(): void
+    {
+        $now = new DateTimeImmutable();
+        $email = EmailAddress::fromString('request@example.test');
+        $pending = User::invite(UserId::generate(), $email, $now);
+        $active = clone $pending;
+        $active->activate(PasswordHash::fromString(password_hash('synthetic password', PASSWORD_BCRYPT)), $now);
+        self::assertTrue($this->db->transBegin());
+        $this->users->add($pending);
+        self::assertTrue($this->users->replaceAuthenticationAuthorityAndAddRefreshSession(
+            $pending,
+            $active,
+            $this->session($active, $now)
+        ));
+        self::assertTrue($this->db->transCommit());
+
+        $settings = config(AccountTransport::class);
+        $originalKey = $settings->resetKey;
+        $settings->resetKey = bin2hex(random_bytes(32));
+        $store = new AccountPasswordResetStore($this->db, $this->users);
+        $secrets = new PasswordResetSecrets($settings->resetKey);
+        Services::resetSingle('fightCommandRouter');
+        Services::injectMock('accountRequestPasswordResetHandler', new RequestPasswordResetHandler(
+            $this->users,
+            $store,
+            new CodeIgniterTransactionalUnitOfWork($this->db),
+            $secrets,
+            $secrets,
+            new AccountClock(),
+            Services::fightSynchronousEventDispatcher(false)
+        ));
+        try {
+            Services::fightSynchronousCommandBus(false)->execute(new RequestPasswordReset($email));
+
+            self::assertNotNull($store->getLatestByUserId($active->getId()));
+        } finally {
+            $settings->resetKey = $originalKey;
+            Services::resetSingle('fightCommandRouter');
+            Services::resetSingle('accountRequestPasswordResetHandler');
         }
     }
 

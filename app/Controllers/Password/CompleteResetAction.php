@@ -13,14 +13,35 @@ use LogicException;
 use Throwable;
 
 /**
- * Class CompleteReset
+ * Class CompleteResetAction
  */
-final class CompleteReset extends BaseController
+final class CompleteResetAction extends BaseController
 {
     /**
      * Completes an admitted reset without touching the browser's refresh cookie
      */
-    #[Validation('password_reset_completion')]
+    #[Validation('password_reset_completion', rules: [
+        [
+            'field' => 'user_id',
+            'label' => 'User',
+            'rules' => 'required|type[string]|match[/\A[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\z/]'
+        ],
+        [
+            'field' => 'credential',
+            'label' => 'Credential',
+            'rules' => 'required|type[string]|match[/\A[0-9a-f]{64}\z/]'
+        ],
+        [
+            'field' => 'password',
+            'label' => 'Password',
+            'rules' => 'required|type[string]|min_length[8]|max_length[128]'
+        ],
+        [
+            'field' => 'password_confirmation',
+            'label' => 'Password confirmation',
+            'rules' => 'required|type[string]|same[password]'
+        ]
+    ])]
     public function handle(): ResponseInterface
     {
         try {

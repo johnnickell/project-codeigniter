@@ -38,8 +38,8 @@ final class PasswordAction implements FilterInterface
             if (!$request instanceof IncomingRequest) {
                 throw new LogicException('Password admission requires an incoming request.');
             }
-            $form = $this->declaredForm($arguments);
-            if ($form === 'password_change') {
+            $validation = $this->declaredValidation($arguments);
+            if ($validation->formName() === 'password_change') {
                 $denied = service('accountPermissionFilter')->before($request);
                 if ($denied !== null) {
                     return $denied;
@@ -54,7 +54,7 @@ final class PasswordAction implements FilterInterface
                     return $denied;
                 }
             }
-            $input = AccountValidation::passwordInput($form, $request);
+            $input = AccountValidation::passwordInput($validation, $request);
             if ($input['form'] === 'password_reset_request' && !$this->admitsResetDispatch($input['email'])) {
                 return AccountReads::success($response, ['accepted' => true]);
             }
@@ -85,7 +85,7 @@ final class PasswordAction implements FilterInterface
      *
      * @param list<string>|null $arguments
      */
-    private function declaredForm(?array $arguments): string
+    private function declaredValidation(?array $arguments): Validation
     {
         $form = $arguments[0] ?? null;
         $protected = $form === 'password_change';
@@ -105,7 +105,7 @@ final class PasswordAction implements FilterInterface
             throw new LogicException('Exactly one password validation declaration is required.');
         }
         $validation = $validations[0]->newInstance();
-        if ($validation->formName() !== $form || $validation->rules() !== []) {
+        if ($validation->formName() !== $form || $validation->rules() === []) {
             throw new LogicException('Invalid password validation declaration.');
         }
         /** @var array<string, mixed>|null $options */
@@ -127,7 +127,7 @@ final class PasswordAction implements FilterInterface
             throw new LogicException('Invalid password change permission.');
         }
 
-        return $form;
+        return $validation;
     }
 
     /**

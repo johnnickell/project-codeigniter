@@ -118,10 +118,11 @@ configuration and no live delivery.
 | `POST /api/v1/auth/password/change` | Same-origin with current Bearer authority and native `READ_SELF_ACCOUNT` admission. Checks the admitted session and current password before changing authority. `409` allows current-password correction; absent, stale or lost authority receives `401`. |
 | `GET /api/v1/me` | Short-lived Bearer token plus current session, user and native `READ_SELF_ACCOUNT` admission; safe ID, canonical email and role/permission names. |
 
-A native before filter checks the matched action's declared form and admission mode. Both reset routes are
-explicitly public but still require origin and CSRF; password change requires the existing live self permission.
-Only validated, throttle-admitted reset requests with local staging configured reach the command bus. The released
-router resolves the handler from CodeIgniter services. Reset completion and signed-in change use the released
+A native before filter checks the matched action's admission declaration and runs its declared Fight validation
+rules on bounded JSON. Both reset routes are explicitly public but still require origin and CSRF; password
+change requires the existing live self permission. Only validated, throttle-admitted reset requests with local
+staging configured reach the command bus. The router uses the shared Fight Common container to resolve the
+handler from CodeIgniter services. Reset completion and signed-in change use the released
 password service directly, so raw passwords and reset credentials do not enter command payloads.
 
 Account responses use a top-level JSend object, `application/json` and `Cache-Control: no-store`. Do not

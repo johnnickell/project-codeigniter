@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Services;
 
+use App\Controllers\Password\ChangePasswordAction;
+use App\Controllers\Password\CompleteResetAction;
 use App\Services\AccountValidation;
 use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\SiteURI;
 use CodeIgniter\HTTP\UserAgent;
 use Config\App;
+use Fight\Common\Application\Attribute\Validation;
 use Fight\Common\Application\Error\Exception\InvalidInput;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use ReflectionMethod;
 
 /**
  * Class AccountValidationTest
@@ -54,6 +58,16 @@ final class AccountValidationTest extends TestCase
         self::assertNull(AccountValidation::schema('email_change'));
     }
 
+    public function test_input_must_satisfy_the_declared_rules(): void
+    {
+        $validation = new Validation('password_reset_request', [[
+            'field' => 'email', 'label' => 'Email', 'rules' => 'required|type[string]|max_length[12]'
+        ]]);
+
+        $this->expectException(InvalidInput::class);
+        AccountValidation::passwordInput($validation, $this->request(['email' => 'synthetic@example.test']));
+    }
+
     public function test_reset_input_projects_only_the_typed_user_and_unmodified_use_case_inputs(): void
     {
         $user = '14ea1418-3f21-4957-aa25-edade998a3ee';
@@ -66,7 +80,7 @@ final class AccountValidationTest extends TestCase
             'password_confirmation' => $password
         ]);
 
-        $input = AccountValidation::passwordInput('password_reset_completion', $request);
+        $input = AccountValidation::passwordInput($this->declaration(CompleteResetAction::class), $request);
 
         self::assertSame('password_reset_completion', $input['form']);
         self::assertSame([$user, $credential, $password], [
@@ -84,7 +98,7 @@ final class AccountValidationTest extends TestCase
             'password_confirmation' => $password
         ]);
 
-        $input = AccountValidation::passwordInput('password_change', $request);
+        $input = AccountValidation::passwordInput($this->declaration(ChangePasswordAction::class), $request);
 
         self::assertSame(['form' => 'password_change', 'current' => ' x ', 'password' => $password], $input);
     }
@@ -109,7 +123,15 @@ final class AccountValidationTest extends TestCase
         ]);
         $this->expectException(InvalidInput::class);
 
-        AccountValidation::passwordInput('password_change', $request);
+        AccountValidation::passwordInput($this->declaration(ChangePasswordAction::class), $request);
+    }
+
+    /**
+     * Reads the validation declaration on the routed action
+     */
+    private function declaration(string $action): Validation
+    {
+        return (new ReflectionMethod($action, 'handle'))->getAttributes(Validation::class)[0]->newInstance();
     }
 
     /**

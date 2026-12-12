@@ -102,6 +102,12 @@ final class PasswordActionsTest extends CIUnitTestCase
         yield 'invalid email' => [self::RESET, '{"email":"not an email"}', true, 400];
         yield 'extra field' => [self::RESET, '{"email":"synthetic@example.test","extra":true}', true, 400];
         yield 'oversize JSON' => [self::RESET, self::EMAIL_BODY.str_repeat(' ', 4096), true, 400];
+        yield 'reset credential must be lowercase hex' => [self::RESET.'/complete', json_encode([
+            'user_id'               => '14ea1418-3f21-4957-aa25-edade998a3ee',
+            'credential'            => str_repeat('C', 64),
+            'password'              => 'synthetic password',
+            'password_confirmation' => 'synthetic password'
+        ], JSON_THROW_ON_ERROR), true, 400];
         yield 'reset password confirmation differs' => [self::RESET.'/complete', json_encode([
             'user_id'               => '14ea1418-3f21-4957-aa25-edade998a3ee',
             'credential'            => str_repeat('c', 64),
@@ -143,15 +149,17 @@ final class PasswordActionsTest extends CIUnitTestCase
     public static function invalidDeclarations(): iterable
     {
         yield 'validation absent' => ['AccountApi::csrf', 'password_reset_request', true];
-        yield 'validation does not match route' => ['Password\\CompleteReset::handle', 'password_reset_request', true];
+        yield 'validation does not match route' => [
+            'Password\\CompleteResetAction::handle', 'password_reset_request', true
+        ];
         yield 'explicit public declaration absent' => [
-            'Password\\RequestReset::handle', 'password_reset_request', false
+            'Password\\RequestResetAction::handle', 'password_reset_request', false
         ];
         yield 'public conflicts with change permission' => [
-            'Password\\ChangePassword::handle', 'password_change,READ_SELF_ACCOUNT', true
+            'Password\\ChangePasswordAction::handle', 'password_change,READ_SELF_ACCOUNT', true
         ];
         yield 'required permission does not match route' => [
-            'Password\\ChangePassword::handle', 'password_change,OTHER_PERMISSION', false
+            'Password\\ChangePasswordAction::handle', 'password_change,OTHER_PERMISSION', false
         ];
     }
 

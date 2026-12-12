@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Controllers\Password;
 
-use App\Controllers\Password\RequestReset;
+use App\Controllers\Password\RequestResetAction;
 use App\Services\PasswordInputs;
 use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\Response;
@@ -19,9 +19,9 @@ use Psr\Log\NullLogger;
 use RuntimeException;
 
 /**
- * Class RequestResetTest
+ * Class RequestResetActionTest
  */
-final class RequestResetTest extends CIUnitTestCase
+final class RequestResetActionTest extends CIUnitTestCase
 {
     protected function tearDown(): void
     {
@@ -42,7 +42,7 @@ final class RequestResetTest extends CIUnitTestCase
         $bus = $this->createMock(SynchronousCommandBus::class);
         $bus->expects($this->once())->method('execute')->willThrowException(new RuntimeException());
         Services::injectMock('fightSynchronousCommandBus', $bus);
-        $action = new RequestReset();
+        $action = new RequestResetAction();
         $action->initController($request, new Response(new App()), new NullLogger());
 
         $response = $action->handle();
@@ -56,7 +56,7 @@ final class RequestResetTest extends CIUnitTestCase
         $bus = $this->createMock(SynchronousCommandBus::class);
         $bus->expects($this->never())->method('execute');
         Services::injectMock('fightSynchronousCommandBus', $bus);
-        $action = new RequestReset();
+        $action = new RequestResetAction();
         $action->initController($this->request(), new Response(new App()), new NullLogger());
 
         $response = $action->handle();

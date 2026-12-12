@@ -15,11 +15,11 @@ $routes->get('api/v1/auth/csrf', 'AccountApi::csrf');
 $routes->post('api/v1/auth/(activate|login|refresh|logout)', 'AccountApi::mutate/$1');
 $routes->get('api/v1/validations/(:segment)', 'AccountApi::validation/$1');
 $publicReset = new PermissionDeclaration(AdmissionMode::PUBLIC);
-$routes->post('api/v1/auth/password-reset', 'Password\\RequestReset::handle', [
+$routes->post('api/v1/auth/password-reset', 'Password\\RequestResetAction::handle', [
     'filter'                     => 'passwordAction:password_reset_request',
     PermissionDeclaration::class => $publicReset
 ]);
-$routes->post('api/v1/auth/password-reset/complete', 'Password\\CompleteReset::handle', [
+$routes->post('api/v1/auth/password-reset/complete', 'Password\\CompleteResetAction::handle', [
     'filter'                     => 'passwordAction:password_reset_completion',
     PermissionDeclaration::class => $publicReset
 ]);
@@ -31,7 +31,7 @@ $selfAccount = [
     )
 ];
 $routes->get('api/v1/me', '\\App\\Controllers\\AccountApi::me', $selfAccount);
-$routes->post('api/v1/auth/password/change', 'Password\\ChangePassword::handle', [
+$routes->post('api/v1/auth/password/change', 'Password\\ChangePasswordAction::handle', [
     'filter' => 'passwordAction:password_change,'.AccountPermissions::READ_SELF
 ]);
 

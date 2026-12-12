@@ -6,7 +6,10 @@ namespace App\Services;
 
 use CodeIgniter\HTTP\IncomingRequest;
 use Fight\AccessControl\Domain\AccessControl\User\UserId;
+use Fight\Common\Application\Attribute\Validation;
 use Fight\Common\Application\Error\Exception\InvalidInput;
+use Fight\Common\Application\Validation\Exception\ValidationException;
+use Fight\Common\Application\Validation\ValidationService;
 use Fight\Common\Domain\Exception\DomainException;
 use Fight\Common\Domain\Value\Internet\EmailAddress;
 use LogicException;
@@ -58,9 +61,21 @@ final class AccountValidation
      *
      * @phpstan-return PasswordInput
      */
-    public static function passwordInput(string $form, #[SensitiveParameter] IncomingRequest $request): array
-    {
+    public static function passwordInput(
+        Validation $validation,
+        #[SensitiveParameter] IncomingRequest $request
+    ): array {
+        $form = $validation->formName();
+        $rules = $validation->rules();
         $body = AccountSessions::payload($request);
+        if (array_diff_key($body, array_fill_keys(array_column($rules, 'field'), true)) !== []) {
+            throw new InvalidInput();
+        }
+        try {
+            (new ValidationService())->validate($body, $rules);
+        } catch (ValidationException) {
+            throw new InvalidInput();
+        }
 
         return match ($form) {
             'password_reset_request'    => ['form' => $form, 'email' => self::resetEmail($body)],
@@ -78,7 +93,7 @@ final class AccountValidation
     private static function resetEmail(#[SensitiveParameter] array $body): EmailAddress
     {
         $value = $body['email'] ?? null;
-        if (count($body) !== 1 || !is_string($value) || $value === '' || strlen($value) > 254) {
+        if (!is_string($value) || strlen($value) > 254) {
             throw new InvalidInput();
         }
         try {
@@ -99,15 +114,15 @@ final class AccountValidation
     {
         $id = $body['user_id'] ?? null;
         $credential = $body['credential'] ?? null;
-        if (
-            count($body) !== 4 || !is_string($id)
-            || preg_match('/\A[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\z/', $id) !== 1
-            || !is_string($credential) || preg_match('/\A[0-9a-f]{64}\z/', $credential) !== 1
-        ) {
+        if (!is_string($id) || !is_string($credential)) {
             throw new InvalidInput();
         }
 
-        return ['user' => UserId::fromString($id), 'credential' => $credential, 'password' => self::confirmed($body)];
+        return [
+            'user'       => UserId::fromString($id),
+            'credential' => $credential,
+            'password'   => self::password($body['password'] ?? null)
+        ];
     }
 
     /**
@@ -119,26 +134,18 @@ final class AccountValidation
      */
     private static function changeInput(#[SensitiveParameter] array $body): array
     {
-        $current = $body['current_password'] ?? null;
-        if (count($body) !== 3 || !is_string($current) || !AccountSessions::validPassword($current, 1)) {
-            throw new InvalidInput();
-        }
-
-        return ['current' => $current, 'password' => self::confirmed($body)];
+        return [
+            'current'  => self::password($body['current_password'] ?? null),
+            'password' => self::password($body['password'] ?? null)
+        ];
     }
 
     /**
-     * Returns the checked new password without truncation or normalization
-     *
-     * @param array<string, mixed> $body
+     * Returns unchanged password bytes after rejecting embedded NUL bytes
      */
-    private static function confirmed(#[SensitiveParameter] array $body): string
+    private static function password(#[SensitiveParameter] mixed $password): string
     {
-        $password = $body['password'] ?? null;
-        if (
-            !is_string($password) || !AccountSessions::validPassword($password, 8)
-            || ($body['password_confirmation'] ?? null) !== $password
-        ) {
+        if (!is_string($password) || str_contains($password, "\0")) {
             throw new InvalidInput();
         }
 

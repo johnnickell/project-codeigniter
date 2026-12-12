@@ -75,19 +75,21 @@ Password recovery and change add these transaction boundaries:
 
 ```text
 1. HTTPS reset request -> explicit public route -> PasswordAction filter: origin/CSRF, validation, throttles, readiness
-   -> RequestReset action -> synchronous CommandBus -> ServiceAwareCommandRouter -> native handler service
+   -> RequestResetAction -> synchronous CommandBus -> ServiceAwareCommandRouter -> shared Fight container -> native handler service
    -> User fence + sealed reset generation (one commit) -> generic acknowledgement
 2. Local Spark -> released delivery claim commit -> private mailbox -> delivery outcome commit
 3. HTTPS reset submit -> explicit public route -> PasswordAction filter: origin/CSRF, validation, throttle
-   -> CompleteReset action -> PasswordManagement::resetPassword()
+   -> CompleteResetAction -> PasswordManagement::resetPassword()
    -> User fence + consume grant + update password version + revoke sessions (one commit)
 4. HTTPS change submit -> PasswordAction filter: origin, live Bearer permission, validation
-   -> ChangePassword action -> PasswordManagement::changePassword()
+   -> ChangePasswordAction -> PasswordManagement::changePassword()
    -> User + admitted session fences + update password version + cancel reset + revoke sessions (one commit)
 ```
 
-Only the reset request enters the command pipeline, carrying a checked email. The released service-aware router
-resolves the handler from `Config\Services` through a narrow PSR-11 bridge, not a second container or bus.
+The filter runs each action's declared Fight validation rules on bounded JSON before the action receives typed
+input. Only the reset request enters the command pipeline, carrying a checked email. The released router uses
+`Config\Services::fightServiceContainer()`, the shared Fight Common container. Its handler factory delegates to
+CodeIgniter's native service registry, which still owns construction and lifetime.
 Registration and request admission use the same local staging readiness check. Throttled, unconfigured and
 production requests still receive generic acknowledgement without dispatch or staging. Redemption and change
 call the released password service directly so passwords and reset credentials never enter command payloads.

@@ -94,7 +94,7 @@ use Fight\Common\Application\Observability\HealthAggregator;
 use Fight\Common\Application\Observability\MetricsCollector;
 use Fight\Common\Application\Process\ProcessRunner;
 use Fight\Common\Application\Scheduler\Scheduler;
-use Fight\Common\Application\Service\Exception\NotFoundException;
+use Fight\Common\Application\Service\Container;
 use Fight\Common\Application\Sms\Transport\SmsTransport;
 use Fight\Common\Application\Socket\PrivatePublisher;
 use Fight\Common\Application\Socket\Publisher;
@@ -102,7 +102,6 @@ use Fight\Common\Application\Templating\TemplateEngine;
 use Fight\Common\Domain\EventSourcing\EventMapper;
 use Fight\Common\Domain\EventSourcing\EventStore;
 use Fight\Common\Domain\Value\DateTime\Timezone;
-use Psr\Container\ContainerInterface;
 use Psr\Http\Client\ClientInterface;
 use Symfony\Component\Mailer\Mailer;
 use Symfony\Component\Mailer\MailerInterface;
@@ -857,6 +856,24 @@ class Services extends BaseService
     }
 
     /**
+     * Creates the project-wide Fight service container backed by native factories
+     */
+    public static function fightServiceContainer(bool $getShared = true): Container
+    {
+        if ($getShared) {
+            return static::getSharedInstance('fightServiceContainer');
+        }
+
+        $container = new Container();
+        $container->factory(
+            RequestPasswordResetHandler::class,
+            static fn(): RequestPasswordResetHandler => static::accountRequestPasswordResetHandler()
+        );
+
+        return $container;
+    }
+
+    /**
      * Creates the shared command router for project handler registrations
      */
     public static function fightCommandRouter(bool $getShared = true): ServiceAwareCommandRouter
@@ -865,29 +882,9 @@ class Services extends BaseService
             return static::getSharedInstance('fightCommandRouter');
         }
 
-        $router = new ServiceAwareCommandRouter(new class implements ContainerInterface {
-            /**
-             * Resolves a mapped handler through the native service registry
-             */
-            public function get(string $id): RequestPasswordResetHandler
-            {
-                if (!$this->has($id)) {
-                    throw new NotFoundException('Unknown command handler service.');
-                }
-
-                return Services::accountRequestPasswordResetHandler();
-            }
-
-            /**
-             * Recognizes only handler IDs available through this bridge
-             */
-            public function has(string $id): bool
-            {
-                return $id === 'accountRequestPasswordResetHandler';
-            }
-        });
+        $router = new ServiceAwareCommandRouter(static::fightServiceContainer());
         if (config(AccountTransport::class)->canStageLocalPasswordResets()) {
-            $router->registerHandler(RequestPasswordReset::class, 'accountRequestPasswordResetHandler');
+            $router->registerHandler(RequestPasswordReset::class, RequestPasswordResetHandler::class);
         }
 
         return $router;
