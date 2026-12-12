@@ -69,7 +69,7 @@ after uncertain outcomes. A delivery acknowledgement is not proof of receipt.
 | ID | Title | Status |
 |---|---|---|
 | [TASK-00019](../tasks/00019-TASK.md) | Activate the first administrator and sign in | done |
-| [TASK-00020](../tasks/00020-TASK.md) | Recover an account and change a password | in-progress |
+| [TASK-00020](../tasks/00020-TASK.md) | Recover an account and change a password | done |
 | [TASK-00021](../tasks/00021-TASK.md) | Inspect and revoke your own sessions | ready-for-agent |
 <!-- /planning:children -->
 
@@ -86,5 +86,6 @@ in, without sending another activation. Independent Review accepted the first-ad
 For TASK-00020, the maintainer approved a narrow amendment to the original React Foundation `0.2.0` pin:
 lock React Foundation `0.4.0` to retire unconfirmed password submissions, and AccessControl `0.12.0` to
 separate a confirmed wrong current password from lost authority. No other lock entries are in scope.
-TASK-00020 has locally exercised password recovery and change with private capture and session revocation;
-independent verification of the revision is pending. Own-session management remains separate under TASK-00021.
+[TASK-00020](../tasks/00020-TASK.md) completed password recovery and change with private capture and session
+revocation. Independent Review accepted the candidate and QA passed all 13 scenarios. This TICKET remains
+open for own-session management under [TASK-00021](../tasks/00021-TASK.md).
