@@ -6,6 +6,7 @@ namespace App\Controllers\Password;
 
 use App\Controllers\BaseController;
 use App\Services\AccountReads;
+use App\Services\AccountValidation;
 use CodeIgniter\HTTP\ResponseInterface;
 use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\Command\RequestPasswordReset;
 use Fight\Common\Application\Attribute\Validation;
@@ -20,9 +21,7 @@ final class RequestResetAction extends BaseController
     /**
      * Dispatches the checked email without disclosing eligibility or delivery
      */
-    #[Validation('password_reset_request', rules: [
-        ['field' => 'email', 'label' => 'Email', 'rules' => 'required|type[string]|min_length[1]|max_length[254]']
-    ])]
+    #[Validation('password_reset_request', rules: AccountValidation::RESET_REQUEST_RULES)]
     public function handle(): ResponseInterface
     {
         try {

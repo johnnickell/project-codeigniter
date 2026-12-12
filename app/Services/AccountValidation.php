@@ -26,6 +26,67 @@ use SensitiveParameter;
  */
 final class AccountValidation
 {
+    public const array RESET_REQUEST_RULES = [
+        ['field' => 'email', 'label' => 'Email', 'rules' => 'required|type[string]|min_length[1]|max_length[254]']
+    ];
+    public const array RESET_COMPLETION_RULES = [
+        [
+            'field' => 'user_id',
+            'label' => 'User',
+            'rules' => 'required|type[string]|match[/\A[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\z/]'
+        ],
+        [
+            'field' => 'credential',
+            'label' => 'Credential',
+            'rules' => 'required|type[string]|match[/\A[0-9a-f]{64}\z/]'
+        ],
+        ...self::NEW_PASSWORD_RULES
+    ];
+    public const array CHANGE_RULES = [
+        [
+            'field' => 'current_password',
+            'label' => 'Current password',
+            'rules' => 'required|type[string]|min_length[1]|max_length[128]'
+        ],
+        ...self::NEW_PASSWORD_RULES
+    ];
+
+    private const array NEW_PASSWORD_RULES = [
+        [
+            'field' => 'password',
+            'label' => 'Password',
+            'rules' => 'required|type[string]|min_length[8]|max_length[128]'
+        ],
+        [
+            'field' => 'password_confirmation',
+            'label' => 'Password confirmation',
+            'rules' => 'required|type[string]|same[password]'
+        ]
+    ];
+
+    /**
+     * Requires all baseline checks and allows additional checks on the same fields
+     */
+    public static function assertPasswordRules(Validation $validation): void
+    {
+        $required = match ($validation->formName()) {
+            'password_reset_request'    => self::RESET_REQUEST_RULES,
+            'password_reset_completion' => self::RESET_COMPLETION_RULES,
+            'password_change'           => self::CHANGE_RULES,
+            default                     => throw new LogicException('Unsupported password form.')
+        };
+        $rules = $validation->rules();
+        $byField = array_column($rules, 'rules', 'field');
+        if (count($rules) !== count($required) || count($byField) !== count($required)) {
+            throw new LogicException('Invalid password validation declaration.');
+        }
+        foreach ($required as $rule) {
+            if (!str_starts_with(($byField[$rule['field']] ?? '').'|', $rule['rules'].'|')) {
+                throw new LogicException('Invalid password validation declaration.');
+            }
+        }
+    }
+
     /**
      * Projects only the validation rules the published client can evaluate
      *
@@ -67,14 +128,26 @@ final class AccountValidation
     ): array {
         $form = $validation->formName();
         $rules = $validation->rules();
-        $body = AccountSessions::payload($request);
-        if (array_diff_key($body, array_fill_keys(array_column($rules, 'field'), true)) !== []) {
-            throw new InvalidInput();
+        // The package validator takes raw input without SensitiveParameter on its call chain.
+        $previous = null;
+        if (!(bool) ini_get('zend.exception_ignore_args')) {
+            $previous = ini_set('zend.exception_ignore_args', '1');
+            if ($previous === false) {
+                throw new LogicException('Password validation requires argument-free exception traces.');
+            }
         }
         try {
+            $body = AccountSessions::payload($request);
+            if (array_diff_key($body, array_fill_keys(array_column($rules, 'field'), true)) !== []) {
+                throw new InvalidInput();
+            }
             (new ValidationService())->validate($body, $rules);
         } catch (ValidationException) {
             throw new InvalidInput();
+        } finally {
+            if ($previous !== null) {
+                ini_set('zend.exception_ignore_args', $previous);
+            }
         }
 
         return match ($form) {

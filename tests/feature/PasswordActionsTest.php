@@ -16,6 +16,7 @@ use Fight\AccessControl\Application\AccessControl\Authorization\Admission\Permis
 use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\Command\RequestPasswordReset;
 use Fight\Common\Application\Messaging\Command\SynchronousCommandBus;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\IncompletePasswordAction;
 
 /**
  * Class PasswordActionsTest
@@ -149,6 +150,9 @@ final class PasswordActionsTest extends CIUnitTestCase
     public static function invalidDeclarations(): iterable
     {
         yield 'validation absent' => ['AccountApi::csrf', 'password_reset_request', true];
+        yield 'required rules omitted' => [
+            '\\'.IncompletePasswordAction::class.'::handle', 'password_reset_request', true
+        ];
         yield 'validation does not match route' => [
             'Password\\CompleteResetAction::handle', 'password_reset_request', true
         ];

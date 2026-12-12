@@ -105,9 +105,10 @@ final class PasswordAction implements FilterInterface
             throw new LogicException('Exactly one password validation declaration is required.');
         }
         $validation = $validations[0]->newInstance();
-        if ($validation->formName() !== $form || $validation->rules() === []) {
+        if ($validation->formName() !== $form) {
             throw new LogicException('Invalid password validation declaration.');
         }
+        AccountValidation::assertPasswordRules($validation);
         /** @var array<string, mixed>|null $options */
         $options = $router->getMatchedRouteOptions();
         $route = $options[PermissionDeclaration::class] ?? null;

@@ -119,8 +119,10 @@ configuration and no live delivery.
 | `GET /api/v1/me` | Short-lived Bearer token plus current session, user and native `READ_SELF_ACCOUNT` admission; safe ID, canonical email and role/permission names. |
 
 A native before filter checks the matched action's admission declaration and runs its declared Fight validation
-rules on bounded JSON. Both reset routes are explicitly public but still require origin and CSRF; password
-change requires the existing live self permission. Only validated, throttle-admitted reset requests with local
+rules on bounded JSON. The declaration must retain the baseline fields and checks; additional checks may
+follow the baseline rules for each field. PHP omits exception arguments while the body is read and validated
+so password and reset inputs stay out of traces. Both reset routes are explicitly public but still require origin
+and CSRF. Password change requires the existing live self permission. Only validated, throttle-admitted reset requests with local
 staging configured reach the command bus. The router uses the shared Fight Common container to resolve the
 handler from CodeIgniter services. Reset completion and signed-in change use the released
 password service directly, so raw passwords and reset credentials do not enter command payloads.

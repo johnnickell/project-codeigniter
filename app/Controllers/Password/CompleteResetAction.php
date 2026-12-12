@@ -6,6 +6,7 @@ namespace App\Controllers\Password;
 
 use App\Controllers\BaseController;
 use App\Services\AccountReads;
+use App\Services\AccountValidation;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
 use Fight\Common\Application\Attribute\Validation;
@@ -20,28 +21,7 @@ final class CompleteResetAction extends BaseController
     /**
      * Completes an admitted reset without touching the browser's refresh cookie
      */
-    #[Validation('password_reset_completion', rules: [
-        [
-            'field' => 'user_id',
-            'label' => 'User',
-            'rules' => 'required|type[string]|match[/\A[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\z/]'
-        ],
-        [
-            'field' => 'credential',
-            'label' => 'Credential',
-            'rules' => 'required|type[string]|match[/\A[0-9a-f]{64}\z/]'
-        ],
-        [
-            'field' => 'password',
-            'label' => 'Password',
-            'rules' => 'required|type[string]|min_length[8]|max_length[128]'
-        ],
-        [
-            'field' => 'password_confirmation',
-            'label' => 'Password confirmation',
-            'rules' => 'required|type[string]|same[password]'
-        ]
-    ])]
+    #[Validation('password_reset_completion', rules: AccountValidation::RESET_COMPLETION_RULES)]
     public function handle(): ResponseInterface
     {
         try {

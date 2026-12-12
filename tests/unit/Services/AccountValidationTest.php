@@ -7,6 +7,7 @@ namespace Tests\Unit\Services;
 use App\Controllers\Password\ChangePasswordAction;
 use App\Controllers\Password\CompleteResetAction;
 use App\Services\AccountValidation;
+use CodeIgniter\HTTP\Header;
 use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\SiteURI;
 use CodeIgniter\HTTP\UserAgent;
@@ -61,11 +62,38 @@ final class AccountValidationTest extends TestCase
     public function test_input_must_satisfy_the_declared_rules(): void
     {
         $validation = new Validation('password_reset_request', [[
-            'field' => 'email', 'label' => 'Email', 'rules' => 'required|type[string]|max_length[12]'
+            'field' => 'email',
+            'label' => 'Email',
+            'rules' => 'required|type[string]|min_length[1]|max_length[254]|max_length[12]'
         ]]);
+        AccountValidation::assertPasswordRules($validation);
 
         $this->expectException(InvalidInput::class);
         AccountValidation::passwordInput($validation, $this->request(['email' => 'synthetic@example.test']));
+    }
+
+    public function test_password_input_suppresses_exception_arguments_only_during_validation(): void
+    {
+        $request = $this->createMock(IncomingRequest::class);
+        $request->method('header')->with('Content-Type')->willReturn(new Header('Content-Type', 'application/json'));
+        $request->expects($this->once())->method('getBody')->willReturnCallback(static function (): string {
+            self::assertTrue((bool) ini_get('zend.exception_ignore_args'));
+
+            return '{"email":"synthetic@example.test"}';
+        });
+        $validation = new Validation('password_reset_request', [[
+            'field' => 'email', 'label' => 'Email', 'rules' => 'required|type[string]'
+        ]]);
+        $previous = ini_set('zend.exception_ignore_args', '0');
+        try {
+            AccountValidation::passwordInput($validation, $request);
+
+            self::assertFalse((bool) ini_get('zend.exception_ignore_args'));
+        } finally {
+            if ($previous !== false) {
+                ini_set('zend.exception_ignore_args', $previous);
+            }
+        }
     }
 
     public function test_reset_input_projects_only_the_typed_user_and_unmodified_use_case_inputs(): void

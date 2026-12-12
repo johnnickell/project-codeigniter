@@ -7,6 +7,7 @@ namespace App\Controllers\Password;
 use App\Controllers\BaseController;
 use App\Services\AccountReads;
 use App\Services\AccountSessions;
+use App\Services\AccountValidation;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
 use Fight\AccessControl\Application\AccessControl\Authorization\Attribute\RequiresPermission;
@@ -26,23 +27,7 @@ final class ChangePasswordAction extends BaseController
     /**
      * Changes the admitted caller's password and retires the old refresh cookie on confirmed success
      */
-    #[Validation('password_change', rules: [
-        [
-            'field' => 'current_password',
-            'label' => 'Current password',
-            'rules' => 'required|type[string]|min_length[1]|max_length[128]'
-        ],
-        [
-            'field' => 'password',
-            'label' => 'Password',
-            'rules' => 'required|type[string]|min_length[8]|max_length[128]'
-        ],
-        [
-            'field' => 'password_confirmation',
-            'label' => 'Password confirmation',
-            'rules' => 'required|type[string]|same[password]'
-        ]
-    ])]
+    #[Validation('password_change', rules: AccountValidation::CHANGE_RULES)]
     #[RequiresPermission('READ_SELF_ACCOUNT')]
     public function handle(): ResponseInterface
     {
