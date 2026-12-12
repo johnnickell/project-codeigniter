@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Config;
 
 use CodeIgniter\Config\BaseConfig;
+use RuntimeException;
 
 /**
  * Class FightCommon
@@ -77,6 +78,6 @@ final class FightCommon extends BaseConfig
             return $localDefault;
         }
 
-        throw new \RuntimeException("FightCommon production configuration requires {$property}.");
+        throw new RuntimeException("FightCommon production configuration requires {$property}.");
     }
 }

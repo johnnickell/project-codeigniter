@@ -78,7 +78,7 @@ acceptance; no Wayfinder decision or external prerequisite was closed here.
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| None | — | — | — | — | — | — |
+| 1 | [TASK-00035](00035-TASK.md) | Prefer imports over inline fully qualified PHP class names | — (standalone chore) | in-progress | — | — |
 
 ## Ready Frontier
 

@@ -17,6 +17,7 @@ use Fight\Common\Application\Error\Exception\ServiceUnavailable;
 use Fight\Common\Application\Http\JSend\JSendEnvelope;
 use Fight\Common\Domain\Type\Arrayable;
 use SensitiveParameter;
+use Throwable;
 
 /**
  * Class AccountReads
@@ -108,7 +109,7 @@ final readonly class AccountReads
     /**
      * Returns a fixed error without reporting private request data
      */
-    public static function error(ResponseInterface $response, \Throwable $failure): ResponseInterface
+    public static function error(ResponseInterface $response, Throwable $failure): ResponseInterface
     {
         $policy = new SafeHttpErrorPolicy();
         $projection = (new AccountErrorProjection())->project($failure, $policy->status($failure));
