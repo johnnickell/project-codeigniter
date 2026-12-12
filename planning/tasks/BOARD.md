@@ -78,7 +78,7 @@ acceptance; no Wayfinder decision or external prerequisite was closed here.
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| — | [TASK-00034](00034-TASK.md) | Split password endpoints into thin CodeIgniter actions | [TICKET-00011 — Sign in, recover an account, and manage your sessions](../tickets/00011-TICKET.md) | in-progress | — | [PR #51](https://github.com/johnnickell/project-codeigniter/pull/51) |
+| None | — | — | — | — | — | — |
 
 ## Ready Frontier
 
@@ -142,4 +142,5 @@ acceptance; no Wayfinder decision or external prerequisite was closed here.
 | — | [TASK-00011](00011-TASK.md) | Amend the CodeIgniter adoption plan | — (standalone chore) | done | — | [PR #12](https://github.com/johnnickell/project-codeigniter/pull/12) |
 | — | [TASK-00029](00029-TASK.md) | Run the PHP build natively in GitHub Actions | — (standalone chore) | done | — | [PR #40](https://github.com/johnnickell/project-codeigniter/pull/40) |
 | — | [TASK-00030](00030-TASK.md) | Validate the public Fight Agent OS ingress command | — (standalone bug) | done | — | [PR #42](https://github.com/johnnickell/project-codeigniter/pull/42) |
+| — | [TASK-00034](00034-TASK.md) | Split password endpoints into thin CodeIgniter actions | [TICKET-00011 — Sign in, recover an account, and manage your sessions](../tickets/00011-TICKET.md) | done | — | [PR #51](https://github.com/johnnickell/project-codeigniter/pull/51) |
 <!-- /planning:board -->
