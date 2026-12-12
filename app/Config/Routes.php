@@ -11,16 +11,11 @@ use Fight\AccessControl\Domain\AccessControl\Permission\PermissionName;
 /** @var RouteCollection $routes */
 $routes->get('/', 'Home::index', ['as' => 'home']);
 
-// Only these browser paths fall through to the account shell.
-$routes->get('(account|activate|login|reset-password)', 'AccountShell::index/$1');
-$routes->get('reset-password/complete', 'AccountShell::resetCompletion');
-$routes->get('account/password', 'AccountShell::passwordChange');
-
 $routes->get('api/v1/auth/csrf', 'AccountApi::csrf');
 $routes->post('api/v1/auth/(activate|login|refresh|logout)', 'AccountApi::mutate/$1');
 $routes->get('api/v1/validations/(:segment)', 'AccountApi::validation/$1');
-$routes->post('api/v1/auth/password-reset', 'AccountApi::recovery/request');
-$routes->post('api/v1/auth/password-reset/complete', 'AccountApi::recovery/complete');
+$routes->post('api/v1/auth/password-reset', 'AccountPasswords::requestReset');
+$routes->post('api/v1/auth/password-reset/complete', 'AccountPasswords::completeReset');
 $selfAccount = [
     'filter'                     => 'accountPermission',
     PermissionDeclaration::class => new PermissionDeclaration(
@@ -29,4 +24,7 @@ $selfAccount = [
     )
 ];
 $routes->get('api/v1/me', '\\App\\Controllers\\AccountApi::me', $selfAccount);
-$routes->post('api/v1/auth/password/change', '\\App\\Controllers\\AccountApi::changePassword', $selfAccount);
+$routes->post('api/v1/auth/password/change', '\\App\\Controllers\\AccountPasswords::changePassword', $selfAccount);
+
+// Keep last: explicit native GET routes win; React matches browser paths.
+$routes->get('(:any)', 'AccountShell::index');

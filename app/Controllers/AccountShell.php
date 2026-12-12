@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
-use CodeIgniter\Exceptions\PageNotFoundException;
+use App\Services\AccountReads;
 use CodeIgniter\HTTP\ResponseInterface;
+use Fight\Common\Application\Error\Exception\ResourceNotFound;
+use Symfony\Component\HttpFoundation\AcceptHeader;
 
 /**
  * Class AccountShell
@@ -13,34 +15,22 @@ use CodeIgniter\HTTP\ResponseInterface;
 final class AccountShell extends BaseController
 {
     /**
-     * Renders the public reset completion screen
+     * Renders the shell unless the caller explicitly prefers JSON to HTML
      */
-    public function resetCompletion(): ResponseInterface
+    public function index(): ResponseInterface
     {
-        return $this->index('reset-password/complete');
-    }
-
-    /**
-     * Renders the protected browser's credential-free shell
-     */
-    public function passwordChange(): ResponseInterface
-    {
-        return $this->index('account/password');
-    }
-
-    /**
-     * Renders the account shell without granting account access
-     */
-    public function index(string $screen): ResponseInterface
-    {
-        // The native router trims slashes, but React and the fragment handoff use the exact browser path.
-        $target = $this->request->getServer('REQUEST_URI');
-        if (!is_string($target) || explode('?', $target, 2)[0] !== '/'.$screen) {
-            throw PageNotFoundException::forPageNotFound();
+        $response = $this->response->setContentType('text/html')->setHeader('Vary', 'Accept');
+        $accept = AcceptHeader::fromString($this->request->getHeaderLine('Accept'));
+        $json = $accept->get('application/json');
+        $htmlQuality = $accept->get($response->getHeaderLine('Content-Type'))?->getQuality() ?? 0.0;
+        if (
+            $json !== null && strtolower($json->getValue()) === 'application/json'
+            && $json->getQuality() > max(0.0, $htmlQuality)
+        ) {
+            return AccountReads::error($response, new ResourceNotFound());
         }
 
-        return $this->response
-            ->setContentType('text/html')
+        return $response
             ->setHeader('Cache-Control', 'no-store')
             ->setHeader('Referrer-Policy', 'no-referrer')
             ->setHeader(

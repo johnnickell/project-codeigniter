@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use CodeIgniter\Controller;
+use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
+use LogicException;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -48,5 +50,17 @@ abstract class BaseController extends Controller
 
         // Preload any models, libraries, etc, here.
         // $this->session = service('session');
+    }
+
+    /**
+     * Returns the active native HTTP request
+     */
+    protected function incoming(): IncomingRequest
+    {
+        if (!$this->request instanceof IncomingRequest) {
+            throw new LogicException('This route requires an incoming HTTP request.');
+        }
+
+        return $this->request;
     }
 }
