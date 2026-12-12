@@ -20,7 +20,6 @@ use App\Security\InvitationSecrets;
 use App\Security\PasswordResetSecrets;
 use App\Services\AccountClock;
 use App\Services\AccountErrorProjection;
-use App\Services\AccountPasswords;
 use App\Services\AccountPrincipal;
 use App\Services\AccountReads;
 use App\Services\AccountResetDelivery;
@@ -99,9 +98,7 @@ use Fight\Common\Application\Socket\Publisher;
 use Fight\Common\Application\Templating\TemplateEngine;
 use Fight\Common\Domain\EventSourcing\EventMapper;
 use Fight\Common\Domain\EventSourcing\EventStore;
-use Fight\Common\Domain\Messaging\Command\CommandMessage;
 use Fight\Common\Domain\Value\DateTime\Timezone;
-use Fight\Common\Domain\Value\Internet\EmailAddress;
 use Psr\Http\Client\ClientInterface;
 use Symfony\Component\Mailer\Mailer;
 use Symfony\Component\Mailer\MailerInterface;
@@ -192,48 +189,23 @@ class Services extends BaseService
     }
 
     /**
-     * Composes request admission and lazy setup for password operations
+     * Composes direct secret-bearing operations using the admitted authority when present
      */
-    public static function accountPasswords(): AccountPasswords
+    public static function accountPasswordManagement(?AuthenticatedUserPrincipal $principal = null): PasswordManagement
     {
-        return new AccountPasswords(
-            static function (EmailAddress $email): void {
-                // No production delivery provider is configured in this slice.
-                if (ENVIRONMENT === 'production') {
-                    return;
-                }
-                $secrets = new PasswordResetSecrets(config(AccountTransport::class)->localResetKey());
-                $db = db_connect();
-                $users = new AccountUserStore($db);
-                $handler = new RequestPasswordResetHandler(
-                    $users,
-                    new AccountPasswordResetStore($db, $users),
-                    static::fightTransactionalUnitOfWork(),
-                    $secrets,
-                    $secrets,
-                    new AccountClock(),
-                    static::fightSynchronousEventDispatcher()
-                );
-                $handler->handle(CommandMessage::create(new RequestPasswordReset($email)));
-            },
-            static function (?AuthenticatedUserPrincipal $principal): PasswordManagement {
-                $db = db_connect();
-                $users = new AccountUserStore($db, $principal);
+        $db = db_connect();
+        $users = new AccountUserStore($db, $principal);
 
-                return new PasswordManagement(
-                    $users,
-                    new AccountPasswordResetStore($db, $users),
-                    new SessionRevocationService(new AccountSessionStore($db)),
-                    static::fightTransactionalUnitOfWork(),
-                    new AccountClock(),
-                    new PhpPasswordHasher(PASSWORD_ARGON2ID),
-                    new PhpPasswordValidator(PASSWORD_ARGON2ID),
-                    PasswordHash::fromString(self::DUMMY_PASSWORD_HASH),
-                    static::fightSynchronousEventDispatcher()
-                );
-            },
-            static::accountContexts(),
-            static::throttler()
+        return new PasswordManagement(
+            $users,
+            new AccountPasswordResetStore($db, $users),
+            new SessionRevocationService(new AccountSessionStore($db)),
+            static::fightTransactionalUnitOfWork(),
+            new AccountClock(),
+            new PhpPasswordHasher(PASSWORD_ARGON2ID),
+            new PhpPasswordValidator(PASSWORD_ARGON2ID),
+            PasswordHash::fromString(self::DUMMY_PASSWORD_HASH),
+            static::fightSynchronousEventDispatcher()
         );
     }
 
@@ -869,7 +841,24 @@ class Services extends BaseService
             return static::getSharedInstance('fightCommandRouter');
         }
 
-        return new InMemoryCommandRouter();
+        $router = new InMemoryCommandRouter();
+        $key = config(AccountTransport::class)->configuredLocalResetKey();
+        if ($key !== null) {
+            $secrets = new PasswordResetSecrets($key);
+            $db = db_connect();
+            $users = new AccountUserStore($db);
+            $router->registerHandler(RequestPasswordReset::class, new RequestPasswordResetHandler(
+                $users,
+                new AccountPasswordResetStore($db, $users),
+                static::fightTransactionalUnitOfWork(),
+                $secrets,
+                $secrets,
+                new AccountClock(),
+                static::fightSynchronousEventDispatcher()
+            ));
+        }
+
+        return $router;
     }
 
     /**

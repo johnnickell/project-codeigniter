@@ -16,7 +16,7 @@ starter smoke check. Never send a password, invitation or access credential ther
    npm run build
    ```
 
-   Use Node 22 or newer. `npm ci` installs the exact public `@fight-systems/react-foundation@0.4.0` lock.
+   Use Node 22 or newer. `npm ci` installs the exact public React Foundation and React Router versions in the lock.
    The frontend build includes TypeScript checking; assets go in ignored
    `public/assets/account/`. The PHP image provides MySQLi, Sodium and Argon2id.
 3. Prepare a fresh, private MySQL 8.4 database with InnoDB and `READ COMMITTED` isolation. For a Docker
@@ -106,7 +106,7 @@ configuration and no live delivery.
 
 | Route | Contract |
 |---|---|
-| `GET /login`, `/activate`, `/account`, `/reset-password`, `/reset-password/complete`, `/account/password` | Exact paths only; trailing-slash variants return 404. Query strings do not change path matching. CodeIgniter serves boot schema 2; React owns in-page URL/history. No other path or method falls through to the shell. |
+| Unmatched `GET` | Explicit native routes and existing static assets win. Otherwise CodeIgniter serves boot schema 2 with HTTP `200`; React Router matches account pages or displays Not Found. If `Accept` explicitly prefers `application/json` over HTML, the fallback returns a JSend `404`. Unmatched non-GET requests never serve the shell. |
 | `GET /api/v1/auth/csrf` | Nonce-bound proof and host-only Secure, HttpOnly, SameSite=Strict cookie. |
 | `GET /api/v1/validations/{form}` | Public `login`, `invitation_activation`, `password_reset_request`, `password_reset_completion`, and `password_change` form metadata only. |
 | `POST /api/v1/auth/{activate,login,refresh,logout}` | Same-origin JSON, exact HTTPS Origin and `X-CSRF-Proof`; Secure refresh cookie scoped to `/api/v1/auth`. Logout revokes the current session. |

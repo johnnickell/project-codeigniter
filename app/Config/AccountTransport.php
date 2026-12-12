@@ -53,11 +53,19 @@ final class AccountTransport extends BaseConfig
      */
     public function localResetKey(): string
     {
+        return $this->configuredLocalResetKey() ?? throw new ServiceUnavailable();
+    }
+
+    /**
+     * Returns the reset key only when local reset delivery is configured
+     */
+    public function configuredLocalResetKey(): ?string
+    {
         if (
             ENVIRONMENT === 'production' || preg_match('/\A[a-f0-9]{64}\z/', $this->resetKey) !== 1
             || in_array($this->resetKey, [$this->accessKey, $this->invitationKey, $this->csrfKey], true)
         ) {
-            throw new ServiceUnavailable();
+            return null;
         }
 
         return $this->resetKey;
