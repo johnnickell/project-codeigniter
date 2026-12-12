@@ -4,11 +4,22 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use CodeIgniter\HTTP\IncomingRequest;
+use Fight\AccessControl\Domain\AccessControl\User\UserId;
+use Fight\Common\Application\Error\Exception\InvalidInput;
+use Fight\Common\Domain\Exception\DomainException;
+use Fight\Common\Domain\Value\Internet\EmailAddress;
+use LogicException;
+use SensitiveParameter;
+
 /**
  * Class AccountValidation
  *
  * @phpstan-type Rule array{type: string, args: list<string>, message: string, depends_on: list<string>}
  * @phpstan-type Field array{client_field: string, rules: list<Rule>}
+ * @phpstan-type PasswordInput array{form: 'password_reset_request', email: EmailAddress}
+ *     |array{form: 'password_reset_completion', user: UserId, credential: string, password: string}
+ *     |array{form: 'password_change', current: string, password: string}
  */
 final class AccountValidation
 {
@@ -38,6 +49,100 @@ final class AccountValidation
         $schema = ['schema_version' => 1, 'form_name' => $formName, 'fields' => $fields];
 
         return $schema + ['revision' => hash('sha256', json_encode($schema, JSON_THROW_ON_ERROR))];
+    }
+
+    /**
+     * Validates bounded JSON against the selected password form and projects only use-case inputs
+     *
+     * @return array<string, mixed>
+     *
+     * @phpstan-return PasswordInput
+     */
+    public static function passwordInput(string $form, #[SensitiveParameter] IncomingRequest $request): array
+    {
+        $body = AccountSessions::payload($request);
+
+        return match ($form) {
+            'password_reset_request'    => ['form' => $form, 'email' => self::resetEmail($body)],
+            'password_reset_completion' => ['form' => $form] + self::resetInput($body),
+            'password_change'           => ['form' => $form] + self::changeInput($body),
+            default                     => throw new LogicException('Unsupported password form.')
+        };
+    }
+
+    /**
+     * Checks and converts the submitted reset email
+     *
+     * @param array<string, mixed> $body
+     */
+    private static function resetEmail(#[SensitiveParameter] array $body): EmailAddress
+    {
+        $value = $body['email'] ?? null;
+        if (count($body) !== 1 || !is_string($value) || $value === '' || strlen($value) > 254) {
+            throw new InvalidInput();
+        }
+        try {
+            return EmailAddress::fromString($value);
+        } catch (DomainException) {
+            throw new InvalidInput();
+        }
+    }
+
+    /**
+     * Checks the submitted reset credential and confirmed password
+     *
+     * @param array<string, mixed> $body
+     *
+     * @return array{user: UserId, credential: string, password: string}
+     */
+    private static function resetInput(#[SensitiveParameter] array $body): array
+    {
+        $id = $body['user_id'] ?? null;
+        $credential = $body['credential'] ?? null;
+        if (
+            count($body) !== 4 || !is_string($id)
+            || preg_match('/\A[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\z/', $id) !== 1
+            || !is_string($credential) || preg_match('/\A[0-9a-f]{64}\z/', $credential) !== 1
+        ) {
+            throw new InvalidInput();
+        }
+
+        return ['user' => UserId::fromString($id), 'credential' => $credential, 'password' => self::confirmed($body)];
+    }
+
+    /**
+     * Checks both passwords for a signed-in change
+     *
+     * @param array<string, mixed> $body
+     *
+     * @return array{current: string, password: string}
+     */
+    private static function changeInput(#[SensitiveParameter] array $body): array
+    {
+        $current = $body['current_password'] ?? null;
+        if (count($body) !== 3 || !is_string($current) || !AccountSessions::validPassword($current, 1)) {
+            throw new InvalidInput();
+        }
+
+        return ['current' => $current, 'password' => self::confirmed($body)];
+    }
+
+    /**
+     * Returns the checked new password without truncation or normalization
+     *
+     * @param array<string, mixed> $body
+     */
+    private static function confirmed(#[SensitiveParameter] array $body): string
+    {
+        $password = $body['password'] ?? null;
+        if (
+            !is_string($password) || !AccountSessions::validPassword($password, 8)
+            || ($body['password_confirmation'] ?? null) !== $password
+        ) {
+            throw new InvalidInput();
+        }
+
+        return $password;
     }
 
     /**

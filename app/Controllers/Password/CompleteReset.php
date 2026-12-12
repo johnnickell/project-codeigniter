@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controllers\Password;
+
+use App\Controllers\BaseController;
+use App\Services\AccountReads;
+use CodeIgniter\HTTP\ResponseInterface;
+use Config\Services;
+use Fight\Common\Application\Attribute\Validation;
+use LogicException;
+use Throwable;
+
+/**
+ * Class CompleteReset
+ */
+final class CompleteReset extends BaseController
+{
+    /**
+     * Completes an admitted reset without touching the browser's refresh cookie
+     */
+    #[Validation('password_reset_completion')]
+    public function handle(): ResponseInterface
+    {
+        try {
+            $input = service('passwordInputs')->take($this->incoming());
+            if ($input['form'] !== 'password_reset_completion') {
+                throw new LogicException('Password form does not match the action.');
+            }
+            Services::accountPasswordManagement()->resetPassword(
+                $input['user'],
+                $input['credential'],
+                $input['password']
+            );
+
+            return AccountReads::success($this->response, ['completed' => true]);
+        } catch (Throwable $failure) {
+            return AccountReads::error($this->response, $failure);
+        }
+    }
+}

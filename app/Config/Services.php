@@ -6,6 +6,7 @@ namespace Config;
 
 use App\Delivery\PrivateAccountMailbox;
 use App\Delivery\PrivatePasswordResetCapture;
+use App\Filters\AccountPermission;
 use App\Persistence\AccountActivationStore;
 use App\Persistence\AccountPasswordResetStore;
 use App\Persistence\AccountPermissions;
@@ -25,6 +26,7 @@ use App\Services\AccountReads;
 use App\Services\AccountResetDelivery;
 use App\Services\AccountSessions;
 use App\Services\FirstAdministrator;
+use App\Services\PasswordInputs;
 use App\Services\StarterGreeting;
 use CodeIgniter\Config\BaseService;
 use CodeIgniter\HTTP\IncomingRequest;
@@ -61,7 +63,7 @@ use Fight\Common\Adapter\Http\Error\SafeHttpDiagnostics;
 use Fight\Common\Adapter\Http\Error\SafeHttpErrorPolicy;
 use Fight\Common\Adapter\Messaging\CodeIgniter\QueueCommandBus;
 use Fight\Common\Adapter\Messaging\CodeIgniter\QueueEventDispatcher;
-use Fight\Common\Adapter\Messaging\Command\Sync\Routing\InMemoryCommandRouter;
+use Fight\Common\Adapter\Messaging\Command\Sync\Routing\ServiceAwareCommandRouter;
 use Fight\Common\Adapter\Messaging\Command\Sync\RoutingCommandBus;
 use Fight\Common\Adapter\Messaging\Event\Sync\SimpleEventDispatcher;
 use Fight\Common\Adapter\Messaging\Handler\CommandMessageHandler;
@@ -92,6 +94,7 @@ use Fight\Common\Application\Observability\HealthAggregator;
 use Fight\Common\Application\Observability\MetricsCollector;
 use Fight\Common\Application\Process\ProcessRunner;
 use Fight\Common\Application\Scheduler\Scheduler;
+use Fight\Common\Application\Service\Exception\NotFoundException;
 use Fight\Common\Application\Sms\Transport\SmsTransport;
 use Fight\Common\Application\Socket\PrivatePublisher;
 use Fight\Common\Application\Socket\Publisher;
@@ -99,6 +102,7 @@ use Fight\Common\Application\Templating\TemplateEngine;
 use Fight\Common\Domain\EventSourcing\EventMapper;
 use Fight\Common\Domain\EventSourcing\EventStore;
 use Fight\Common\Domain\Value\DateTime\Timezone;
+use Psr\Container\ContainerInterface;
 use Psr\Http\Client\ClientInterface;
 use Symfony\Component\Mailer\Mailer;
 use Symfony\Component\Mailer\MailerInterface;
@@ -215,7 +219,7 @@ class Services extends BaseService
     public static function accountResetDelivery(): AccountResetDelivery
     {
         $settings = config(AccountTransport::class);
-        $secrets = new PasswordResetSecrets($settings->localResetKey());
+        $secrets = new PasswordResetSecrets($settings->requireLocalResetCaptureKey());
         $db = db_connect();
         $users = new AccountUserStore($db);
         $store = new AccountPasswordResetStore($db, $users);
@@ -241,7 +245,7 @@ class Services extends BaseService
     }
 
     /**
-     * Creates the native route-bound permission gate for the current account read
+     * Creates the native route-bound permission gate for current-account routes
      */
     public static function accountPermission(bool $getShared = true): PermissionFilter
     {
@@ -285,6 +289,26 @@ class Services extends BaseService
             $authentication,
             new SafeErrorResponder(config(App::class), $diagnostics, new AccountErrorProjection())
         );
+    }
+
+    /**
+     * Creates the native HTTP permission adapter for the password filter to reuse
+     */
+    public static function accountPermissionFilter(): AccountPermission
+    {
+        return new AccountPermission();
+    }
+
+    /**
+     * Creates request-keyed storage for admitted password input
+     */
+    public static function passwordInputs(bool $getShared = true): PasswordInputs
+    {
+        if ($getShared) {
+            return static::getSharedInstance('passwordInputs');
+        }
+
+        return new PasswordInputs();
     }
 
     /**
@@ -835,30 +859,62 @@ class Services extends BaseService
     /**
      * Creates the shared command router for project handler registrations
      */
-    public static function fightCommandRouter(bool $getShared = true): InMemoryCommandRouter
+    public static function fightCommandRouter(bool $getShared = true): ServiceAwareCommandRouter
     {
         if ($getShared) {
             return static::getSharedInstance('fightCommandRouter');
         }
 
-        $router = new InMemoryCommandRouter();
-        $key = config(AccountTransport::class)->configuredLocalResetKey();
-        if ($key !== null) {
-            $secrets = new PasswordResetSecrets($key);
-            $db = db_connect();
-            $users = new AccountUserStore($db);
-            $router->registerHandler(RequestPasswordReset::class, new RequestPasswordResetHandler(
-                $users,
-                new AccountPasswordResetStore($db, $users),
-                static::fightTransactionalUnitOfWork(),
-                $secrets,
-                $secrets,
-                new AccountClock(),
-                static::fightSynchronousEventDispatcher()
-            ));
+        $router = new ServiceAwareCommandRouter(new class implements ContainerInterface {
+            /**
+             * Resolves a mapped handler through the native service registry
+             */
+            public function get(string $id): RequestPasswordResetHandler
+            {
+                if (!$this->has($id)) {
+                    throw new NotFoundException('Unknown command handler service.');
+                }
+
+                return Services::accountRequestPasswordResetHandler();
+            }
+
+            /**
+             * Recognizes only handler IDs available through this bridge
+             */
+            public function has(string $id): bool
+            {
+                return $id === 'accountRequestPasswordResetHandler';
+            }
+        });
+        if (config(AccountTransport::class)->canStageLocalPasswordResets()) {
+            $router->registerHandler(RequestPasswordReset::class, 'accountRequestPasswordResetHandler');
         }
 
         return $router;
+    }
+
+    /**
+     * Creates the released reset-request handler on the selected native connection
+     */
+    public static function accountRequestPasswordResetHandler(bool $getShared = true): RequestPasswordResetHandler
+    {
+        if ($getShared) {
+            return static::getSharedInstance('accountRequestPasswordResetHandler');
+        }
+
+        $secrets = new PasswordResetSecrets(config(AccountTransport::class)->requireLocalResetCaptureKey());
+        $db = db_connect();
+        $users = new AccountUserStore($db);
+
+        return new RequestPasswordResetHandler(
+            $users,
+            new AccountPasswordResetStore($db, $users),
+            static::fightTransactionalUnitOfWork(),
+            $secrets,
+            $secrets,
+            new AccountClock(),
+            static::fightSynchronousEventDispatcher()
+        );
     }
 
     /**

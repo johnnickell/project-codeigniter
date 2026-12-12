@@ -12,11 +12,11 @@ deptrac:
     - name: Controllers
       collectors:
         - type: directory
-          value: app/Controllers/(?!AccountPasswords\.php$).*
+          value: app/Controllers/(?!Password/).*
     - name: PasswordHttp
       collectors:
         - type: directory
-          value: app/Controllers/AccountPasswords\.php$
+          value: app/(Controllers/Password/.*|Filters/PasswordAction\.php)$
     - name: PresentationSupport
       collectors:
         - type: directory
@@ -24,7 +24,7 @@ deptrac:
     - name: AccountHttp
       collectors:
         - type: directory
-          value: app/Services/Account(ErrorProjection|Principal|Reads|Sessions|Validation)\.php$
+          value: app/Services/(Account(ErrorProjection|Principal|Reads|Sessions|Validation)|PasswordInputs)\.php$
     - name: AccountPersistence
       collectors:
         - type: directory
@@ -61,6 +61,10 @@ deptrac:
       collectors:
         - type: classLike
           value: ^Fight\\AccessControl\\Application\\AccessControl\\(Authorization|RefreshSession|User)\\.*
+    - name: ContainerContract
+      collectors:
+        - type: classLike
+          value: ^Psr\\Container\\ContainerInterface$
     - name: AccountNativePermission
       collectors:
         - type: classLike
@@ -115,7 +119,7 @@ deptrac:
           value: ^(?!Symfony\\Component\\HttpFoundation\\AcceptHeader$)(Symfony|Twig|Twilio|GuzzleHttp|League|Psr\\Http)\\.*
   ruleset:
     Controllers: [PresentationSupport, AccountHttp, Framework, LoggingContract, CommonApplication, HeaderNegotiation]
-    PasswordHttp: [Controllers, Composition, AccountHttp, Framework, LoggingContract, AccountUseCases, AccountNativePermission, AccessControlDomain, CommonDomain, CommonApplication]
+    PasswordHttp: [Controllers, Composition, AccountHttp, AccountFilter, Framework, LoggingContract, AccountUseCases, AccountNativePermission, AccessControlDomain, CommonDomain, CommonApplication]
     PresentationSupport: []
     AccountHttp: [Framework, AccountOrigin, AccountPersistence, AccountUseCases, AccountNativePermission, AccessControlDomain, CommonDomain, CommonApplication, CommonAdapters]
     AccountFilter: [Framework, Composition, AccountHttp, AccountNativePermission, CommonApplication]
@@ -128,6 +132,6 @@ deptrac:
     AccountConsole: [Composition, Framework, AccessControlDomain, CommonDomain]
     AccountPersistence: [Framework, AccessControlDomain, AccountDeliveryPorts, CommonDomain]
     AccountDeliveryAdapters: [AccountOrigin, AccessControlDomain, AccountDeliveryPorts, CommonDomain]
-    Composition: [PresentationSupport, AccountFilter, AccountHttp, AccountSetup, AccountSetupPorts, AccountPersistence, AccountSecurity, AccountUseCases, AccountNativePermission, AccessControlDomain, AccountDeliveryAdapters, Framework, LoggingContract, Providers, CommonDomain, CommonApplication, CommonAdapters]
+    Composition: [PresentationSupport, PasswordHttp, AccountFilter, ContainerContract, AccountHttp, AccountSetup, AccountSetupPorts, AccountPersistence, AccountSecurity, AccountUseCases, AccountNativePermission, AccessControlDomain, AccountDeliveryAdapters, Framework, LoggingContract, Providers, CommonDomain, CommonApplication, CommonAdapters]
     Templates: [Framework]
     NativeFunctions: []
