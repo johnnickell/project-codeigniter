@@ -71,7 +71,7 @@ after uncertain outcomes. A delivery acknowledgement is not proof of receipt.
 | [TASK-00019](../tasks/00019-TASK.md) | Activate the first administrator and sign in | done |
 | [TASK-00020](../tasks/00020-TASK.md) | Recover an account and change a password | done |
 | [TASK-00021](../tasks/00021-TASK.md) | Inspect and revoke your own sessions | ready-for-agent |
-| [TASK-00033](../tasks/00033-TASK.md) | Separate account HTTP from password commands and let React own browser routes | ready-for-agent |
+| [TASK-00033](../tasks/00033-TASK.md) | Separate account HTTP from password commands and let React own browser routes | in-progress |
 <!-- /planning:children -->
 
 ## Decisions and progress
@@ -80,7 +80,8 @@ Approved decomposition of [EPIC-00003](../epics/00003-EPIC.md). This TICKET prov
 and admission prerequisites for both administration requirements. The original sequence was first-admin
 activation and sign-in, then independent password recovery/change and own-session management slices.
 The maintainer added [TASK-00033](../tasks/00033-TASK.md) as the high-priority follow-up to the password
-slice: dispatch password commands from native HTTP and move browser route matching to React Router.
+slice: dispatch reset requests from native HTTP, keep secret-bearing writes on the released password service,
+and move browser route matching to React Router.
 
 The first-admin TASK depends on [TASK-00016](../tasks/00016-TASK.md) for coverage evidence; it does not replace
 separate engineering coverage work or close the broader Wayfinder. TASK-00019 now has the account

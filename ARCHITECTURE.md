@@ -2,11 +2,12 @@
 
 CodeIgniter owns application configuration, `Config\\Services` discovery, routing, controllers, views, Spark console entry points, and future framework adapters. Fight Common and Fight AccessControl remain public Composer dependencies; copied Domain or Application trees and unpublished-package internals are prohibited.
 
-The bootstrap keeps the public hello-world seam. CodeIgniter serves the credential-free browser shell only
-for GET `/login`, `/activate`, `/account`, `/account/password`, `/reset-password` and `/reset-password/complete`. React owns
-history and hosts the published account components. API paths, assets, other methods and operational paths
-never fall back to the shell. CodeIgniter owns the account transport and keeps session and permission
-admission on the server. See the [first-admin runbook](docs/engineering/LOCAL_ACCOUNT.md) for routes and setup.
+The public hello-world route, other explicit native routes and existing static assets take precedence. A final
+native GET route serves the credential-free shell with HTTP 200, unless the caller explicitly prefers
+`application/json` over HTML. That request gets an HTTP 404 with a top-level JSend object. A tie or wildcard
+alone keeps HTML. Unmatched non-GET requests do not enter the fallback. React Router matches browser paths,
+including Not Found, without a second list in PHP. CodeIgniter remains authoritative for account admission.
+See the [first-admin runbook](docs/engineering/LOCAL_ACCOUNT.md) for routes and setup.
 
 `App\\` remains mapped to `app/`; CodeIgniter-native controllers, configuration, and service discovery are not
 relocated to another framework's layout. The named `home` route supplies URL-generation integration evidence;
@@ -72,14 +73,20 @@ This sequence describes the implemented slice. Arrows are runtime calls, not sta
 Password recovery and change add these transaction boundaries:
 
 ```text
-1. HTTPS reset request -> origin/CSRF, bounded form, local throttle -> released request handler
+1. HTTPS reset request -> native AccountPasswords controller -> origin/CSRF, bounded form, throttle
+   -> RequestPasswordReset -> configured synchronous CommandBus -> released handler
    -> User fence + sealed reset generation (one commit) -> generic acknowledgement
 2. Local Spark -> released delivery claim commit -> private mailbox -> delivery outcome commit
-3. HTTPS reset submit -> origin/CSRF -> released PasswordManagement
+3. HTTPS reset submit -> native controller -> origin/CSRF -> direct PasswordManagement::resetPassword()
    -> User fence + consume grant + update password version + revoke sessions (one commit)
-4. HTTPS change submit -> origin/live Bearer permission -> released PasswordManagement
+4. HTTPS change submit -> origin/live Bearer permission -> native controller -> direct PasswordManagement::changePassword()
    -> User + admitted session fences + update password version + cancel reset + revoke sessions (one commit)
 ```
+
+Only the reset request enters the command pipeline, carrying a checked email. `Config\Services` registers
+its released handler for configured local delivery. Production acknowledges without staging delivery. Redemption
+and change call the released password service directly so passwords and reset credentials never enter command
+payloads. The controller keeps native requests, status, JSON and cookie projection at the HTTP boundary.
 
 The reset grant store validates complete predecessor state against the latest indexed generation. Claim and
 outcome writes require the issuing User authority; cancellation erases recoverable material in the same
@@ -97,14 +104,18 @@ StreamId tuple/hash/JSON migration consequences are documented in the [README](R
 
 ## Maintained native dependency checks
 
-TASK-00015 enforces the current responsibility map through `deptrac.yaml`: controllers depend on framework,
-logging and presentation support; `StarterGreeting` has no outward dependencies. The account HTTP layer
-owns public form projections, session transport and the safe principal read. Native permission delegation,
-account setup, security and persistence use their selected AccessControl ports. Configuration is the concrete composition root;
-views and native procedural registration remain explicit outer seams. Common Domain,
-Application and Adapter contracts are separate external layers, not a universal `Fight\\` allowance. There is no
-owned Domain/Application layer today. New unclassified source fails the unassigned-token check and needs a
-reviewed responsibility/ruleset rather than a catch-all collector.
+`deptrac.yaml` separates native controllers, password HTTP, HTTP projections, permission, persistence and
+composition. The password controller can use the released AccessControl use cases and the native password
+factory with the admitted principal. The shell uses the released Accept-header parser, not a route matcher.
+Configuration owns concrete wiring; HTTP, framework views, persistence and delivery stay outside Application
+and Domain. `StarterGreeting` still has no outward dependencies.
+
+There is no owned Domain/Application today; the checks enforce the current adapter edges, not empty layers.
+When the starter owns a use case, Domain may use the released Domain contracts but never outer host code.
+Application may coordinate owned Domain and released use cases/ports without depending on host HTTP, persistence,
+delivery or framework code. Adapters may depend inward, not the reverse. Add reviewed collectors and rules for
+new layers when needed. Common Domain, Application and Adapter remain distinct external layers; unclassified
+source fails the unassigned-token check.
 
 Reusable router, Guzzle, Twig and local-storage collaborators now use native shared registrations. Queue delivery
 still traverses the synchronous pipelines; selected connection/request/response lifecycles remain native.

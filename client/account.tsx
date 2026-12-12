@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore, type MouseEvent } from 'react';
 import { createRoot } from 'react-dom/client';
+import { BrowserRouter, Link, NavLink, matchRoutes, useLocation, useNavigate, useRoutes } from 'react-router';
 import {
   AccountLinksProvider, ActivationJourney, createAccountSession, discardActivationFragment,
   LoginPage, PasswordChangePage, ResetCompletionJourney, ResetRequestJourney,
@@ -10,11 +11,7 @@ import { BrandProvider, Button, ShellLayout } from '@fight-systems/react-foundat
 import '@fight-systems/react-foundation/styles.css';
 import './brand.css';
 
-const screens = ['/login', '/activate', '/account', '/account/password', '/reset-password', '/reset-password/complete'] as const;
-type Screen = (typeof screens)[number];
-const isScreen = (path: string | null): path is Screen => screens.some((screen) => screen === path);
-const isPublicJourney = (screen: Screen) => screen === '/activate' || screen.startsWith('/reset-password');
-const readScreen = (): Screen => isScreen(window.location.pathname) ? window.location.pathname : '/login';
+type SessionScreen = 'login' | 'account' | 'changePassword';
 
 const resolve: ResolveAccountLink = (destination) => {
   if (destination === 'home') return { href: '/', requirements: [] };
@@ -28,16 +25,13 @@ const activation = takeActivation(window);
 const reset = takeReset(window);
 const brand = { name: 'Fight CodeIgniter Starter' };
 
-function Account({ session, screen, navigate }: {
-  session: AccountSession;
-  screen: Screen;
-  navigate: (to: Screen, replace?: boolean) => void;
-}) {
+function Account({ session, screen }: { session: AccountSession; screen: SessionScreen }) {
+  const navigate = useNavigate();
   const authority = useAuthority(session.authority);
   const continuity = useSyncExternalStore(session.coordinator.subscribe, session.coordinator.getSnapshot);
   const [signingOut, setSigningOut] = useState(false);
 
-  if (screen === '/login') {
+  if (screen === 'login') {
     if (continuity.status === 'restoring' || continuity.status === 'logout') {
       return <p role="status">Checking session…</p>;
     }
@@ -63,94 +57,95 @@ function Account({ session, screen, navigate }: {
     setSigningOut(true);
     try {
       await session.coordinator.logout();
-      navigate('/login', true);
+      navigate('/login', { replace: true });
     } finally {
       setSigningOut(false);
     }
   }
 
-  if (screen === '/account/password') {
+  if (screen === 'changePassword') {
     return <PasswordChangePage service={session.passwordChange} schemas={session.schemas} />;
   }
   return <section aria-labelledby="account-title">
     <h1 id="account-title">Your account</h1>
     <p>{authority.principal.email}</p>
-    <p><a href="/account/password">Change password</a></p>
+    <p><Link to="/account/password">Change password</Link></p>
     <Button busy={signingOut} onClick={() => void signOut()}>Sign out</Button>
   </section>;
 }
 
-function SessionScreens({ runtime, screen, navigate }: {
-  runtime: ApiConfiguration;
-  screen: Screen;
-  navigate: (to: Screen, replace?: boolean) => void;
-}) {
+function SessionScreens({ runtime, screen }: { runtime: ApiConfiguration; screen?: SessionScreen }) {
   const { session, retired } = useAccountSession(() => createAccountSession(runtime, () => ({
     clear() {}, dispose() {},
   })));
-  if (isPublicJourney(screen)) return null;
+  if (!screen) return null;
   if (retired) return <p role="status">Reload this page to start a new session check.</p>;
   if (!session) return <p role="status">Checking session…</p>;
-  return <Account session={session} screen={screen} navigate={navigate} />;
+  return <Account session={session} screen={screen} />;
 }
 
 function App({ runtime }: { runtime: ApiConfiguration }) {
-  const [screen, setScreen] = useState(readScreen);
-  const [sessionStarted, setSessionStarted] = useState(() => !isPublicJourney(readScreen()));
-
-  function show(path: Screen) {
-    if (path !== '/reset-password/complete') reset.clear();
-    if (!isPublicJourney(path)) setSessionStarted(true);
-    setScreen(path);
-  }
+  const location = useLocation();
+  const navigate = useNavigate();
+  const routes: { path: string; screen?: SessionScreen; publicJourney?: boolean; element: React.ReactElement | null }[] = [
+    { path: '/login', screen: 'login', element: null },
+    { path: '/account', screen: 'account', element: null },
+    { path: '/account/password', screen: 'changePassword', element: null },
+    { path: '/activate', publicJourney: true, element: <ActivationJourney runtime={runtime} credential={activation} /> },
+    { path: '/reset-password', publicJourney: true, element: <ResetRequestJourney runtime={runtime} /> },
+    { path: '/reset-password/complete', publicJourney: true, element: <ResetCompletionJourney runtime={runtime} credential={reset} /> },
+    { path: '*', element: <h1>Page not found</h1> },
+  ];
+  const route = matchRoutes(routes, location)?.[0]?.route;
+  const page = useRoutes(routes);
+  const screen = route?.screen;
+  const [sessionStarted, setSessionStarted] = useState(Boolean(screen));
+  if (screen && !sessionStarted) setSessionStarted(true);
 
   useEffect(() => {
+    if (location.pathname !== '/reset-password/complete') reset.clear();
+  }, [location.pathname]);
+
+  useEffect(() => {
+    // Keep React Router's current entry metadata when the credential owner retires a fragment.
+    const history = { replaceState: (_: unknown, title: string, url?: string | URL | null) =>
+      window.history.replaceState(window.history.state, title, url) };
     const onHistory = () => {
-      if (discardActivationFragment(window, window.location, window.history)) {
+      if (discardActivationFragment(window, window.location, history)) {
         activation.clear();
         window.dispatchEvent(new Event('fight:activation-retired'));
       }
-      if (discardResetFragment(window, window.location, window.history)) reset.clear();
-      show(readScreen());
+      if (discardResetFragment(window, window.location, history)) reset.clear();
     };
-    window.addEventListener('popstate', onHistory);
-    window.addEventListener('hashchange', onHistory);
+    window.addEventListener('popstate', onHistory, true);
+    window.addEventListener('hashchange', onHistory, true);
     return () => {
-      window.removeEventListener('popstate', onHistory);
-      window.removeEventListener('hashchange', onHistory);
+      window.removeEventListener('popstate', onHistory, true);
+      window.removeEventListener('hashchange', onHistory, true);
     };
   }, []);
-
-  function navigate(to: Screen, replace = false) {
-    if (window.location.pathname !== to) {
-      if (replace) window.history.replaceState(null, '', to);
-      else window.history.pushState(null, '', to);
-      show(to);
-    }
-  }
 
   function follow(event: MouseEvent<HTMLDivElement>) {
     if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
-    if (!link || link.hasAttribute('target') || link.hasAttribute('download')) return;
+    if (!link || link.hasAttribute('target') || link.hasAttribute('download') || link.hasAttribute('data-reload-application')) return;
     const href = link.getAttribute('href');
-    if (!isScreen(href)) return;
+    // The shared journeys emit ordinary anchors; keep recognized host routes in the same session.
+    if (!href?.startsWith('/') || href.startsWith('//') || matchRoutes(routes, href)?.[0]?.route.path === '*') return;
     event.preventDefault();
-    navigate(href);
+    if (href !== location.pathname) navigate(href);
   }
 
   return <BrandProvider brand={brand}>
     <AccountLinksProvider resolve={resolve}>
-      <ShellLayout publicJourney={isPublicJourney(screen)}>
+      <ShellLayout publicJourney={route?.publicJourney === true}>
         <div className="container py-4" onClick={follow}>
           <nav aria-label="Account" className="d-flex flex-wrap gap-3 mb-4">
-            <a href="/login" aria-current={screen === '/login' ? 'page' : undefined}>Sign in</a>
-            <a href="/account" aria-current={screen === '/account' ? 'page' : undefined}>Account</a>
+            <NavLink to="/login" end>Sign in</NavLink>
+            <NavLink to="/account" end>Account</NavLink>
           </nav>
-          {screen === '/activate' && <ActivationJourney runtime={runtime} credential={activation} />}
-          {screen === '/reset-password' && <ResetRequestJourney runtime={runtime} />}
-          {screen === '/reset-password/complete' && <ResetCompletionJourney runtime={runtime} credential={reset} />}
-          {sessionStarted && <SessionScreens runtime={runtime} screen={screen} navigate={navigate} />}
+          {page}
+          {sessionStarted && <SessionScreens runtime={runtime} screen={screen} />}
         </div>
       </ShellLayout>
     </AccountLinksProvider>
@@ -160,5 +155,5 @@ function App({ runtime }: { runtime: ApiConfiguration }) {
 const root = document.getElementById('account-root');
 if (root?.dataset.schemaVersion === '2' && root.dataset.apiBasePath === '/api/v1' && window.isSecureContext
     && window.location.protocol === 'https:') {
-  createRoot(root).render(<App runtime={{ schemaVersion: 2, apiBasePath: '/api/v1' }} />);
+  createRoot(root).render(<BrowserRouter><App runtime={{ schemaVersion: 2, apiBasePath: '/api/v1' }} /></BrowserRouter>);
 }
