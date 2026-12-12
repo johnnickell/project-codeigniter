@@ -39,4 +39,5 @@ Legacy TASK-00005 is reserved; see [MIGRATION.md](../MIGRATION.md). [Archived TA
 | [TASK-00031](00031-TASK.md) | Use the selected checkout's Fight HTTPS origin | needs-info | — |
 | [TASK-00032](00032-TASK.md) | Make CodeIgniter adapter and coverage conventions reviewable | done | — |
 | [TASK-00033](00033-TASK.md) | Separate account HTTP from password commands and let React own browser routes | done | [TICKET-00011](../tickets/00011-TICKET.md) |
+| [TASK-00034](00034-TASK.md) | Split password endpoints into thin CodeIgniter actions | ready-for-agent | [TICKET-00011](../tickets/00011-TICKET.md) |
 <!-- /planning:records -->
