@@ -42,4 +42,6 @@ Legacy TASK-00005 is reserved; see [MIGRATION.md](../MIGRATION.md). [Archived TA
 | [TASK-00034](00034-TASK.md) | Split password endpoints into thin CodeIgniter actions | done | [TICKET-00011](../tickets/00011-TICKET.md) |
 | [TASK-00035](00035-TASK.md) | Prefer imports over inline fully qualified PHP class names | done | — |
 | [TASK-00036](00036-TASK.md) | Keep CodeIgniter task stacks outside the shared app mount | ready-for-agent | — |
+| [TASK-00037](00037-TASK.md) | Keep CodeIgniter run evidence in its owning workspace | ready-for-agent | — |
+| [TASK-00038](00038-TASK.md) | Retire the CodeIgniter file backlog at hosted activation | needs-info | — |
 <!-- /planning:records -->
