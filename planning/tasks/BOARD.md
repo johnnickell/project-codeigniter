@@ -96,6 +96,7 @@ planning decision; CodeIgniter's primary Mailpit inbox has not been verified.
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
+| 4 | [TASK-00037](00037-TASK.md) | Keep CodeIgniter run evidence in its owning workspace | — (standalone chore) | ready-for-agent | [TASK-00036](00036-TASK.md) | — |
 | 9 | [TASK-00024](00024-TASK.md) | Manage a user's Role membership | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | ready-for-agent | [TASK-00022](00022-TASK.md), [TASK-00026](00026-TASK.md) | — |
 | 10 | [TASK-00025](00025-TASK.md) | Inspect and revoke another user's sessions | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | ready-for-agent | [TASK-00021](00021-TASK.md), [TASK-00022](00022-TASK.md) | — |
 | 12 | [TASK-00027](00027-TASK.md) | Maintain custom Roles and their grants | [TICKET-00013 — Manage custom Roles and browse Permissions](../tickets/00013-TICKET.md) | ready-for-agent | [TASK-00026](00026-TASK.md) | — |
@@ -106,6 +107,7 @@ planning decision; CodeIgniter's primary Mailpit inbox has not been verified.
 |---|---|---|---|---|---|---|
 | — | [TASK-00003](00003-TASK.md) | Prepare Fight Common 2.0 Migration | [TICKET-00003 — Qualify a future Fight Common 2.0 migration](../tickets/00003-TICKET.md) | needs-info | — | — |
 | — | [TASK-00031](00031-TASK.md) | Use the selected checkout's Fight HTTPS origin | — (standalone bug) | needs-info | — | [PR #43](https://github.com/johnnickell/project-codeigniter/pull/43) |
+| — | [TASK-00038](00038-TASK.md) | Retire the CodeIgniter file backlog at hosted activation | — (standalone chore) | needs-info | [TASK-00036](00036-TASK.md) | — |
 
 ## Human Action
 
