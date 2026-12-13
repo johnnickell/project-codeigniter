@@ -9,7 +9,7 @@
 ## Destination
 
 Chart an implementation-ready, local-development CodeIgniter starter built on the released
-`johnnickell/fight-common` v1.2.0 and `johnnickell/fight-access-control` v0.2.0 package contracts. The planned
+`johnnickell/fight-common` and `johnnickell/fight-access-control` package contracts selected in [WF-001](tickets/WF-001-released-package-contract-audit.md). The planned
 application composes MySQL, Redis, Nginx, PHP-FPM, PHP-CLI workers, Cron scheduling, private Mercure SSE, every released
 AccessControl workflow, OpenAPI documentation, and an editable React SPA under `client/` compiled into
 `public/dist/`.
@@ -24,11 +24,8 @@ resolved or excluded, and the map links to its resulting EPIC, requirement TICKE
 
 ## Notes
 
-- Planning amendments close no decision. The latest-stable qualification target in
-  [TICKET-00006](../tickets/00006-TICKET.md), superseding the former Common 1.2+/AccessControl 0.4+ floors,
-  must explicitly reconcile this map's older v0.2.0 evidence gate. Actual upgrade delivery belongs to
-  [TICKET-00008](../tickets/00008-TICKET.md); the baseline below is preserved pending the owning decision,
-  not claimed current or qualified.
+- WF-001 targets the latest stable releases of both packages. This replaces the map's original pins and is
+  separate from the earlier upgrade under [TICKET-00008](../tickets/00008-TICKET.md). An audit is not adoption.
 - This is a decision-only map. It introduces no application API, database schema, environment variable, package
   dependency, runtime behavior, or release claim.
 - The runtime policy targets local development only; it is not implemented or certified by this map.
@@ -53,9 +50,9 @@ resolved or excluded, and the map links to its resulting EPIC, requirement TICKE
 1. **[Released Package Contract Audit](tickets/WF-001-released-package-contract-audit.md) is open and gated.**
    Inventory and classify the complete released public surface without reaching into package internals.
 2. **[CodeIgniter Local Development Runtime Contract](tickets/WF-002-codeigniter-local-development-runtime-contract.md)
-   is open.** The Fight Agent OS ingress contract is available. The maintainer wants a primary runtime,
-   opt-in isolated worktree runtimes with generated names, and local HTTPS access to the Mailpit inbox.
-   The supplier's worktree HTTPS naming is accepted; upstream support for the Mailpit route is still open.
+   is closed.** The accepted policy covers a primary runtime, opt-in isolated worktrees with generated names,
+   and a primary-only local HTTPS Mailpit inbox. Fight Agent OS supports the route; CodeIgniter runtime
+   adoption and browser verification remain implementation work.
 3. **[ADR HTTP and OpenAPI Contract](tickets/WF-003-adr-http-openapi-contract.md) is open.** Set the Action,
    Responder, request, validation, error, versioning, and documentation authority.
 4. **[MySQL Persistence and Bootstrap Contract](tickets/WF-004-mysql-persistence-bootstrap-contract.md) is open.**
@@ -78,8 +75,8 @@ resolved or excluded, and the map links to its resulting EPIC, requirement TICKE
 <!-- planning:decisions -->
 | Decision ID | Title | Type | Mode | Status | Depends on | Gate |
 |---|---|---|---|---|---|---|
-| [WF-001](tickets/WF-001-released-package-contract-audit.md) | WF-001 — Released Package Contract Audit | wayfinder:research | AFK | Open | — | Installable Fight Common v1.2.0 and Fight AccessControl v0.2.0 release tags |
-| [WF-002](tickets/WF-002-codeigniter-local-development-runtime-contract.md) | WF-002 — CodeIgniter Local Development Runtime Contract | wayfinder:grilling | HITL | Open | — | Fight Agent OS support for the local Mailpit HTTPS hostname |
+| [WF-001](tickets/WF-001-released-package-contract-audit.md) | WF-001 — Released Package Contract Audit | wayfinder:research | AFK | Open | — | Latest stable Fight Common and Fight AccessControl install together (AccessControl 0.12.0 excludes Common 2.0.0) |
+| [WF-002](tickets/WF-002-codeigniter-local-development-runtime-contract.md) | WF-002 — CodeIgniter Local Development Runtime Contract | wayfinder:grilling | HITL | Closed | — | — |
 | [WF-003](tickets/WF-003-adr-http-openapi-contract.md) | WF-003 — ADR HTTP and OpenAPI Contract | wayfinder:prototype | HITL | Open | [WF-001](tickets/WF-001-released-package-contract-audit.md) | Symfony canonical wire contract |
 | [WF-004](tickets/WF-004-mysql-persistence-bootstrap-contract.md) | WF-004 — MySQL Persistence and Bootstrap Contract | wayfinder:prototype | HITL | Open | [WF-001](tickets/WF-001-released-package-contract-audit.md), [WF-002](tickets/WF-002-codeigniter-local-development-runtime-contract.md) | — |
 | [WF-005](tickets/WF-005-authentication-account-security-contract.md) | WF-005 — Authentication and Account Security Contract | wayfinder:grilling | HITL | Open | [WF-003](tickets/WF-003-adr-http-openapi-contract.md), [WF-004](tickets/WF-004-mysql-persistence-bootstrap-contract.md) | Symfony authentication contract |
@@ -110,9 +107,10 @@ for the completed Symfony AccessControl client rather than designing against an 
 
 ## Frontier
 
-[WF-002 — CodeIgniter Local Development Runtime Contract](tickets/WF-002-codeigniter-local-development-runtime-contract.md)
-remains the authored frontier. Resume with `/skill:wayfinder work WF-002` when the upstream Mailpit HTTPS
-route is supported. This is not implementation authority.
+[WF-001 — Released Package Contract Audit](tickets/WF-001-released-package-contract-audit.md) is the next
+frontier, but the [latest stable pair conflicts](research/wf-001-latest-stable-pair.md): AccessControl 0.12.0
+requires Common `^1.5.1`, excluding published Common 2.0.0. Resume WF-001 after a compatible stable release
+is available; verify the latest pair installs together before starting the audit.
 
 ## Not yet specified (fog)
 

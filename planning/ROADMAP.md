@@ -23,9 +23,9 @@ remain pending. Use the new hierarchy to keep remaining adoption explicit:
    [engineering proposal](engineering-alignment-proposal.md), not permission to upgrade packages or enforce
    undecided policy. Its local verification, independent review acceptance and applicable QA PASS are recorded in
    the TASK; PR publication and human review/merge remain separate delivery facts.
-2. Continue the [AccessControl application Wayfinder](wayfinder/codeigniter-access-control-application-map.md)
-   through its own decision authority; WF-002 is still its independent runtime frontier. Reconcile its older
-   release baseline before treating WF-001 as evidence for the newer adoption target.
+2. Continue the [AccessControl application Wayfinder](wayfinder/codeigniter-access-control-application-map.md#frontier)
+   after the latest stable Fight package releases can install together for WF-001. WF-002 is closed as a runtime planning decision;
+   it does not qualify CodeIgniter's Mailpit inbox.
 3. [TASK-00003](tasks/00003-TASK.md) remains `needs-info`. Latest-stable qualification must inspect actual release
    lines; if a newest major overlaps that migration, reconcile its existing owner/artifact requirements rather
    than silently excluding the release or starting competing implementation.
