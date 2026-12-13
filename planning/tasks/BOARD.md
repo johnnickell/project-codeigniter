@@ -69,9 +69,10 @@ See the [adoption EPIC](../epics/00002-EPIC.md) for the limits of the completed 
 Planning migration is locally complete in [TASK-00008](00008-TASK.md); independent review remains pending.
 Neither the completed retirement nor planning migration means packages or all standards are adopted.
 
-The existing application's independent planning frontier remains [WF-002](../wayfinder/tickets/WF-002-codeigniter-local-development-runtime-contract.md).
-Its release-audit baseline has a proposed reconciliation in TASK-00009's report, pending the map owner's
-acceptance; no Wayfinder decision or external prerequisite was closed here.
+The application map's [planning frontier](../wayfinder/codeigniter-access-control-application-map.md#frontier) is
+[WF-001](../wayfinder/tickets/WF-001-released-package-contract-audit.md), blocked because latest stable AccessControl
+excludes Common 2.0.0. [WF-002](../wayfinder/tickets/WF-002-codeigniter-local-development-runtime-contract.md) is closed as a
+planning decision; CodeIgniter's primary Mailpit inbox has not been verified.
 
 <!-- planning:board -->
 ## Active Work

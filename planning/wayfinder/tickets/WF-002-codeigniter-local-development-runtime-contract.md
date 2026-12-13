@@ -2,9 +2,7 @@
 
 **Labels:** `wayfinder:grilling`
 **Mode:** HITL
-**Status:** Open
-**Frontier:** Current
-**Gate:** Fight Agent OS support for the local Mailpit HTTPS hostname
+**Status:** Closed
 **Map:** [CodeIgniter AccessControl Starter Application](../codeigniter-access-control-application-map.md)
 **Depends on:** —
 
@@ -37,11 +35,10 @@ certify production infrastructure.
 
 ## Resolution
 
-Open. The original interview accepted the runtime policy while deferring worktree runtimes and awaiting the
-Fight Agent OS proxy contract. The maintainer has since brought isolated worktree runtimes into scope,
-accepted the supplier's current HTTPS naming, and required browser access to the Mailpit inbox. The contract
-is available; the Mailpit route remains open. This is a planning decision, not implementation authority or
-proof of runtime readiness.
+Closed as a planning decision. The maintainer accepted the local runtime policy, including opt-in isolated
+worktrees, the supplier's HTTPS naming, and browser access to the primary Mailpit inbox. The last open
+prerequisite was upstream support for that inbox hostname; the supplier now documents and implements the route.
+This is not implementation authority or proof of runtime readiness.
 
 ### Accepted runtime policy
 
@@ -89,20 +86,21 @@ proof of runtime readiness.
     `https://mail.local.project-codeigniter.dev`. Keep Mailpit and SMTP private; expose only the browser
     inbox through a local-only HTTPS route. This does not approve production or per-worktree inbox routes.
 
-### Remaining gate and follow-up
+### Upstream evidence and implementation follow-up
 
-- Agree with the Fight Agent OS ingress owner on a supported route for the Mailpit hostname. The supplier
-  [route template](https://github.com/johnnickell/fight-agent-os/blob/e0c6ff8b42f6233db3b6d20913c0658389840c0f/etc/docker/ingress/routes.tmpl#L1-L9)
-  admits the enrolled base and generated TASK hostnames, not the `mail` label. DNS and a wildcard certificate
-  do not add a route. Do not bypass admission or publish Mailpit directly to make it work.
-- The maintainer will look into adding this route upstream for enrolled projects. The supplier documents
-  [ingress and TLS ownership](https://github.com/johnnickell/fight-agent-os/blob/e0c6ff8b42f6233db3b6d20913c0658389840c0f/docs/engineering/LOCAL_INGRESS.md)
-  and [enrollment and checkout naming](https://github.com/johnnickell/fight-agent-os/blob/e0c6ff8b42f6233db3b6d20913c0658389840c0f/docs/engineering/LOCAL_DOMAINS.md).
-  CodeIgniter's [enrollment adapter](../../../docs/engineering/LOCAL_TOOLING.md#automatic-local-domain-registration)
-  is documented; no live enrollment or browser readiness for these names was verified.
+- The [Fight Agent OS runbook](https://github.com/johnnickell/fight-agent-os/blob/e21c52e1f3046629cebfd4be32117ec54b3960b8/docs/engineering/LOCAL_INGRESS.md#mailpit-inboxes)
+  and [route template](https://github.com/johnnickell/fight-agent-os/blob/e21c52e1f3046629cebfd4be32117ec54b3960b8/etc/docker/ingress/routes.tmpl)
+  confirm support for `mail.local.{domain}` on the enrolled primary app at `local.{domain}`. Both the exact
+  checkout binding and the primary gateway must opt in. This supersedes the earlier supplier limitation;
+  DNS and a wildcard certificate alone still do not authorize the route. Upstream worktree inbox support
+  does not expand this decision beyond the primary inbox.
+- CodeIgniter must adopt the [consumer gateway contract](https://github.com/johnnickell/fight-agent-os/blob/e21c52e1f3046629cebfd4be32117ec54b3960b8/docs/engineering/local-mailpit/README.md)
+  in separately authorized implementation and verify browser access with normal local DNS and TLS trust.
+  A read-only HTTPS probe reached loopback, but TLS rejected the hostname as `unrecognized name` before HTTP.
+  That does not establish the cause or qualify CodeIgniter's enrollment, gateway, or inbox.
 - Concrete image pins, environment variable names, mounts/ownership mechanics, clean-clone command sequence,
   readiness probes/timings, and destructive-cleanup syntax must be documented and verified in later authorized
   implementation. The accepted policies above constrain those details; this checkpoint does not invent them.
 - Redis durability remains a downstream WF-007 decision, not an implied cache-only or durable-queue guarantee.
 - No EPIC, requirement TICKET, implementation TASK, runtime configuration, dependency, wrapper, or service was
-  created or changed by this decision. No runtime test, package qualification, or deployment readiness is claimed.
+  created or changed by this decision. No successful runtime verification, package qualification, or deployment readiness is claimed.

@@ -3,7 +3,7 @@
 **Labels:** `wayfinder:research`
 **Mode:** AFK
 **Status:** Open
-**Gate:** Installable Fight Common v1.2.0 and Fight AccessControl v0.2.0 release tags
+**Gate:** Latest stable Fight Common and Fight AccessControl install together (AccessControl 0.12.0 excludes Common 2.0.0)
 **Map:** [CodeIgniter AccessControl Starter Application](../codeigniter-access-control-application-map.md)
 **Depends on:** —
 
@@ -34,10 +34,11 @@ future release contents.
 
 ## Resolution
 
-Open. Begin only after both requested release tags are installable.
+Open. The maintainer chose the latest stable releases of both packages, superseding the original
+Common v1.2.0 / AccessControl v0.2.0 pins and the [earlier v1.4.0 / v0.8.0 proposal](../research/2026-10-24-latest-stable-fight-baseline.md).
 
-The [2026-10-24 TASK-00009 report](../research/2026-10-24-latest-stable-fight-baseline.md) supplies an explicit
-proposal to replace this historical v1.2.0/v0.2.0 baseline with exact Common v1.4.0 / AccessControl v0.8.0.
-Isolated installation and bounded contract findings are evidence, not the map owner's acceptance or this complete
-public-surface audit. The Gate, Open state, broader audit scope and downstream dependencies remain unchanged
-pending that separate decision; WF-002 remains the map's independent gated frontier.
+The [release compatibility check](../research/wf-001-latest-stable-pair.md) found Common 2.0.0 published, but
+AccessControl 0.12.0 requires Common `^1.5.1`. The latest stable pair cannot install together. Wait for a compatible
+stable AccessControl release, then recheck the latest stable pair and verify an isolated Composer install before
+starting the audit. Do not fall back to Common 1.x without a new scope decision. This does not authorize a project
+upgrade or change the downstream dependencies.
