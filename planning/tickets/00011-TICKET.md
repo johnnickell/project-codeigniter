@@ -70,7 +70,7 @@ after uncertain outcomes. A delivery acknowledgement is not proof of receipt.
 |---|---|---|
 | [TASK-00019](../tasks/00019-TASK.md) | Activate the first administrator and sign in | done |
 | [TASK-00020](../tasks/00020-TASK.md) | Recover an account and change a password | done |
-| [TASK-00021](../tasks/00021-TASK.md) | Inspect and revoke your own sessions | ready-for-agent |
+| [TASK-00021](../tasks/00021-TASK.md) | Inspect and revoke your own sessions | in-progress |
 | [TASK-00033](../tasks/00033-TASK.md) | Separate account HTTP from password commands and let React own browser routes | done |
 | [TASK-00034](../tasks/00034-TASK.md) | Split password endpoints into thin CodeIgniter actions | done |
 <!-- /planning:children -->

@@ -29,16 +29,18 @@ final class AccountPermission implements FilterInterface
                 throw new PermissionDenied();
             }
             $reads = service('accountReads');
-            $rejected = match ($request->getMethod()) {
-                'POST' => $reads->rejectBearerMutation($request, $response),
-                default => $reads->rejectRead($request, $response)
+            $method = $request->getMethod();
+            $paged = $arguments === ['sessionPage'];
+            $rejected = match ($method) {
+                'POST', 'DELETE' => $reads->rejectBearerMutation($request, $response, $method),
+                default => $reads->rejectRead($request, $response, $paged)
             };
             if ($rejected !== null) {
                 return $rejected;
             }
             config(AccountTransport::class)->accessSigningKey();
 
-            $denied = service('accountPermission')->before($request, $arguments);
+            $denied = service('accountPermission')->before($request, $paged ? [] : $arguments);
 
             return $denied === null ? null : AccountReads::clientJson($denied);
         } catch (Throwable $failure) {

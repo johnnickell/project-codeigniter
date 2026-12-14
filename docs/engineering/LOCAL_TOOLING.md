@@ -64,6 +64,14 @@ revision, Compose project and locator without preparing or starting anything. Ex
 and `.runs/compose/<project>` are left where they are. Aliases, mismatched identity and competing state hold the
 affected operation. Do not move or delete either state to resolve an uncertain result.
 
+Linked-checkout locators pin the canonical main path and the runtime directory's device and inode for the
+HTTPS supplier. A previous CodeIgniter locator with `path`, `branch`, `head`, `project` and `runtime` can be
+reconciled in place only when its owner confirms the original directory and exact Git registration, and the
+matching verification app is still running without published ports or data volumes. At an idle boundary, use
+`./bin/runtime verification-state --worktree /exact/registered/path --reconcile-locator DEV INO` with the
+independently observed directory identity. Then rerun the supplier's exact plan. The command does not repair
+an existing identity mismatch. If ownership cannot be proved, retain the state for its owner.
+
 ## Prepare the verification app
 
 From the selected isolated checkout, prepare the app and dependencies for the gate:

@@ -19,6 +19,13 @@ use LogicException;
 final readonly class AccountPermissions implements PermissionRepository
 {
     public const string READ_SELF = 'READ_SELF_ACCOUNT';
+    public const string READ_OWN_SESSIONS = 'READ_OWN_SESSIONS';
+    public const string DELETE_OWN_SESSIONS = 'DELETE_OWN_SESSIONS';
+    public const array MANAGED = [
+        AccountPolicy::READ_SELF_ID            => self::READ_SELF,
+        'd348270d-ec0b-401f-a92c-3b4003dda8bd' => self::READ_OWN_SESSIONS,
+        '0a27bf03-a47e-4176-a605-abbd521faaf7' => self::DELETE_OWN_SESSIONS
+    ];
 
     /**
      * Constructs AccountPermissions
@@ -32,7 +39,9 @@ final readonly class AccountPermissions implements PermissionRepository
      */
     public function getById(PermissionId $id): ?Permission
     {
-        return $id->toString() === AccountPolicy::READ_SELF_ID ? $this->readSelf() : null;
+        $name = self::MANAGED[$id->toString()] ?? null;
+
+        return $name === null ? null : $this->managed($id, $name);
     }
 
     /**
@@ -40,7 +49,9 @@ final readonly class AccountPermissions implements PermissionRepository
      */
     public function getByName(PermissionName $name): ?Permission
     {
-        return $name->toString() === self::READ_SELF ? $this->readSelf() : null;
+        $id = array_search($name->toString(), self::MANAGED, true);
+
+        return $id === false ? null : $this->managed(PermissionId::fromString($id), $name->toString());
     }
 
     /**
@@ -48,9 +59,15 @@ final readonly class AccountPermissions implements PermissionRepository
      */
     public function getByIds(array $ids): array
     {
-        $read = PermissionId::fromString(AccountPolicy::READ_SELF_ID);
+        $permissions = [];
+        foreach ($ids as $id) {
+            $permission = $this->getById($id);
+            if ($permission !== null) {
+                $permissions[$id->toString()] = $permission;
+            }
+        }
 
-        return array_any($ids, $read->equals(...)) ? [$this->readSelf()] : [];
+        return array_values($permissions);
     }
 
     /**
@@ -58,7 +75,7 @@ final readonly class AccountPermissions implements PermissionRepository
      */
     public function getManaged(): array
     {
-        return [$this->readSelf()];
+        return $this->getByIds(array_map(PermissionId::fromString(...), array_keys(self::MANAGED)));
     }
 
     /**
@@ -102,13 +119,13 @@ final readonly class AccountPermissions implements PermissionRepository
     }
 
     /**
-     * Reads the version-controlled account permission from the installed policy
+     * Reads a version-controlled account permission from the installed policy
      */
-    private function readSelf(): Permission
+    private function managed(PermissionId $id, string $name): Permission
     {
         return Permission::defineManaged(
-            PermissionId::fromString(AccountPolicy::READ_SELF_ID),
-            PermissionName::fromString(self::READ_SELF),
+            $id,
+            PermissionName::fromString($name),
             PermissionTier::ADMIN_SAFE,
             $this->policy->administrator()->getCreatedAt()
         );

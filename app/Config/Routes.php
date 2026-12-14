@@ -31,6 +31,20 @@ $selfAccount = [
     )
 ];
 $routes->get('api/v1/me', '\\App\\Controllers\\AccountApi::me', $selfAccount);
+$routes->get('api/v1/me/sessions', '\\App\\Controllers\\AccountApi::ownedSessions', [
+    'filter'                     => 'accountPermission:sessionPage',
+    PermissionDeclaration::class => new PermissionDeclaration(
+        AdmissionMode::PROTECTED,
+        [PermissionName::fromString(AccountPermissions::READ_OWN_SESSIONS)]
+    )
+]);
+$routes->delete('api/v1/me/sessions/(:segment)', '\\App\\Controllers\\AccountApi::revokeOwnedSession/$1', [
+    'filter'                     => 'accountPermission',
+    PermissionDeclaration::class => new PermissionDeclaration(
+        AdmissionMode::PROTECTED,
+        [PermissionName::fromString(AccountPermissions::DELETE_OWN_SESSIONS)]
+    )
+]);
 $routes->post('api/v1/auth/password/change', 'Password\\ChangePasswordAction::handle', [
     'filter' => 'passwordAction:password_change,'.AccountPermissions::READ_SELF
 ]);

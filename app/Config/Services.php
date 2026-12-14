@@ -21,6 +21,7 @@ use App\Security\InvitationSecrets;
 use App\Security\PasswordResetSecrets;
 use App\Services\AccountClock;
 use App\Services\AccountErrorProjection;
+use App\Services\AccountOwnedSessions;
 use App\Services\AccountPrincipal;
 use App\Services\AccountReads;
 use App\Services\AccountResetDelivery;
@@ -45,6 +46,9 @@ use Fight\AccessControl\Application\AccessControl\Authorization\Service\CurrentP
 use Fight\AccessControl\Application\AccessControl\PasswordResetGrant\CommandHandler\DeliverPasswordResetHandler;
 use Fight\AccessControl\Application\AccessControl\PasswordResetGrant\CommandHandler\ExpirePasswordResetDeliveryHandler;
 use Fight\AccessControl\Application\AccessControl\PasswordResetGrant\CommandHandler\RequestPasswordResetHandler;
+use Fight\AccessControl\Application\AccessControl\RefreshSession\CommandHandler\RevokeSessionHandler;
+use Fight\AccessControl\Application\AccessControl\RefreshSession\QueryHandler\ListActiveSessionsHandler;
+use Fight\AccessControl\Application\AccessControl\RefreshSession\Service\SessionAdministrationAuthorization;
 use Fight\AccessControl\Application\AccessControl\RefreshSession\Service\SessionRevocationService;
 use Fight\AccessControl\Application\AccessControl\RefreshSession\SessionLifecycle;
 use Fight\AccessControl\Application\AccessControl\User\Authentication\TokenIssuer;
@@ -53,7 +57,10 @@ use Fight\AccessControl\Application\AccessControl\User\PasswordManagement;
 use Fight\AccessControl\Application\AccessControl\User\Security\AuthenticationTokenPolicy;
 use Fight\AccessControl\Domain\AccessControl\Authorization\AuthenticatedUserPrincipal;
 use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\Command\RequestPasswordReset;
+use Fight\AccessControl\Domain\AccessControl\RefreshSession\Command\RevokeSession;
+use Fight\AccessControl\Domain\AccessControl\RefreshSession\Exception\SessionAdministrationAuthorizationException;
 use Fight\AccessControl\Domain\AccessControl\User\PasswordHash;
+use Fight\AccessControl\Domain\AccessControl\User\UserId;
 use Fight\Common\Adapter\Auth\Security\JwtDecoder;
 use Fight\Common\Adapter\Auth\Security\JwtEncoder;
 use Fight\Common\Adapter\Auth\Security\PhpPasswordHasher;
@@ -212,6 +219,35 @@ class Services extends BaseService
                 $policy,
                 $events
             )
+        );
+    }
+
+    /**
+     * Composes the native self-only session transport
+     */
+    public static function accountOwnedSessions(): AccountOwnedSessions
+    {
+        $sessions = new AccountSessionStore(db_connect());
+
+        return new AccountOwnedSessions(
+            static::accountContexts(),
+            new ListActiveSessionsHandler($sessions, new AccountClock(), self::denySessionAdministration()),
+            $sessions,
+            static::fightSynchronousCommandBus()
+        );
+    }
+
+    /**
+     * Composes the released conditional revocation and post-commit event
+     */
+    public static function accountRevokeSessionHandler(): RevokeSessionHandler
+    {
+        return new RevokeSessionHandler(
+            new AccountSessionStore(db_connect()),
+            new AccountClock(),
+            self::denySessionAdministration(),
+            static::fightTransactionalUnitOfWork(),
+            static::fightSynchronousEventDispatcher()
         );
     }
 
@@ -894,6 +930,11 @@ class Services extends BaseService
             static fn(): RequestPasswordResetHandler => static::accountRequestPasswordResetHandler()
         );
 
+        $container->factory(
+            RevokeSessionHandler::class,
+            static fn(): RevokeSessionHandler => static::accountRevokeSessionHandler()
+        );
+
         return $container;
     }
 
@@ -907,6 +948,7 @@ class Services extends BaseService
         }
 
         $router = new ServiceAwareCommandRouter(static::fightServiceContainer());
+        $router->registerHandler(RevokeSession::class, RevokeSessionHandler::class);
         if (config(AccountTransport::class)->canStageLocalPasswordResets()) {
             $router->registerHandler(RequestPasswordReset::class, RequestPasswordResetHandler::class);
         }
@@ -974,5 +1016,21 @@ class Services extends BaseService
         return new Flysystem(
             new LocalFilesystemAdapter(config('FightCommon')->storagePath)
         );
+    }
+
+    /**
+     * Disables other-user session administration in both released handlers
+     */
+    private static function denySessionAdministration(): SessionAdministrationAuthorization
+    {
+        return new class implements SessionAdministrationAuthorization {
+            /**
+             * Rejects all cross-account operations
+             */
+            public function assertCanManageSessions(UserId $actorId, UserId $userId): void
+            {
+                throw new SessionAdministrationAuthorizationException('Session administration is not configured.');
+            }
+        };
     }
 }

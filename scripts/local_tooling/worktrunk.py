@@ -46,7 +46,7 @@ def remove(root, selector, expected_oid, delivery=None, *, runtime_free_fixture=
     require(checkout != safe and checkout != Path.cwd().resolve(), 'Main/current checkout is never disposable')
     require(re.fullmatch(r'[0-9a-f]{40}|[0-9a-f]{64}', expected_oid), 'Expected a full source OID')
     paths = state_paths(safe, checkout, project)
-    locator(paths, checkout, project)
+    locator(safe, paths, checkout, project)
     require(not runtime_free_fixture or delivery is None,
             'Runtime-free fixture mode cannot replace delivery or QA runtime teardown')
 
@@ -122,7 +122,7 @@ def remove(root, selector, expected_oid, delivery=None, *, runtime_free_fixture=
         require(state_paths(safe, checkout, project) == paths, 'Runtime path changed before retirement')
         existing = tuple(path for path in paths if path.exists())
         if existing:
-            pinned = locator(paths, checkout, project)
+            pinned = locator(safe, paths, checkout, project)
             require(pinned is not None and pinned.get('head') == expected_oid and pinned['branch'] == branch,
                     'Runtime locator changed before retirement')
             for path in existing:
@@ -132,7 +132,7 @@ def remove(root, selector, expected_oid, delivery=None, *, runtime_free_fixture=
             for path in reversed(existing):
                 postconditions()
                 require(state_paths(safe, checkout, project) == paths and
-                        locator(paths, checkout, project) == pinned and
+                        locator(safe, paths, checkout, project) == pinned and
                         tuple(p for p in paths if p.exists()) == remaining, 'Runtime identity changed before removal')
                 check_mounts(remaining, safe)
                 for candidate in remaining:
@@ -183,13 +183,13 @@ def remove(root, selector, expected_oid, delivery=None, *, runtime_free_fixture=
             'Installed Worktrunk lacks qualified noninteractive removal support')
     if not runtime_free_fixture and present:
         require(state_paths(safe, checkout, project) == paths, 'Runtime path changed before pinning retirement')
-        require(locator(paths, checkout, project) is not None or not any(path.exists() for path in paths),
+        require(locator(safe, paths, checkout, project) is not None or not any(path.exists() for path in paths),
                 'Unlocated runtime state')
-        pin(paths, checkout, project, entry)
+        pin(safe, paths, checkout, project, entry)
     def consumer_paths():
         return tuple(path for path in paths if path.exists()) + ((checkout,) if present else ())
 
-    pinned = locator(paths, checkout, project)
+    pinned = locator(safe, paths, checkout, project)
     checked = consumer_paths()
     for path in checked:
         check_filesystem(path, safe)
@@ -204,7 +204,7 @@ def remove(root, selector, expected_oid, delivery=None, *, runtime_free_fixture=
     source_state()
     target = str(checkout) if present else branch
     require(target, 'No exact native removal target')
-    require(state_paths(safe, checkout, project) == paths and locator(paths, checkout, project) == pinned and
+    require(state_paths(safe, checkout, project) == paths and locator(safe, paths, checkout, project) == pinned and
             consumer_paths() == checked, 'Runtime identity changed before source removal')
     # Refresh both path views after slow admission. They are snapshots, not a lock.
     check_mounts(checked, safe)

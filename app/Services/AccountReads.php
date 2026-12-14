@@ -218,11 +218,14 @@ final readonly class AccountReads
     }
 
     /**
-     * Checks same-origin POST admission when a separate native filter requires a Bearer credential
+     * Checks same-origin admission when a separate native filter requires a Bearer credential
      */
-    public function rejectBearerMutation(IncomingRequest $request, ResponseInterface $response): ?ResponseInterface
-    {
-        $rejection = $this->rejectAdmission($request, $response, 'POST');
+    public function rejectBearerMutation(
+        IncomingRequest $request,
+        ResponseInterface $response,
+        string $method = 'POST'
+    ): ?ResponseInterface {
+        $rejection = $this->rejectAdmission($request, $response, $method);
 
         return $rejection ?? (self::unexpectedTarget($request) ? self::error($response, new InvalidInput()) : null);
     }
@@ -230,14 +233,17 @@ final readonly class AccountReads
     /**
      * Rejects reads with invalid admission or unexpected input
      */
-    public function rejectRead(IncomingRequest $request, ResponseInterface $response): ?ResponseInterface
-    {
+    public function rejectRead(
+        IncomingRequest $request,
+        ResponseInterface $response,
+        bool $allowQuery = false
+    ): ?ResponseInterface {
         $rejection = $this->rejectAdmission($request, $response, 'GET');
         if ($rejection !== null) {
             return $rejection;
         }
         if (
-            self::unexpectedTarget($request) || $request->hasHeader('Content-Type')
+            self::unexpectedTarget($request, $allowQuery) || $request->hasHeader('Content-Type')
             || !in_array($request->getBody(), [null, ''], true)
         ) {
             return self::error($response, new InvalidInput());
@@ -257,12 +263,13 @@ final readonly class AccountReads
     /**
      * Checks for absolute request targets or query parameters on account requests
      */
-    private static function unexpectedTarget(IncomingRequest $request): bool
+    private static function unexpectedTarget(IncomingRequest $request, bool $allowQuery = false): bool
     {
         $target = $request->getServer('REQUEST_URI');
 
-        return (is_string($target) && (!str_starts_with($target, '/') || str_contains($target, '?')))
-            || $request->getUri()->getQuery() !== '';
+        return (is_string($target) && !str_starts_with($target, '/'))
+            || (!$allowQuery && ((is_string($target) && str_contains($target, '?'))
+                || $request->getUri()->getQuery() !== ''));
     }
 
     /**

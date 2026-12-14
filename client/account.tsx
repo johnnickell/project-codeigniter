@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, NavLink, matchRoutes, useLocation, useNavigate, useRoutes } from 'react-router';
 import {
   AccountLinksProvider, ActivationJourney, createAccountSession, discardActivationFragment,
-  LoginPage, PasswordChangePage, ResetCompletionJourney, ResetRequestJourney,
+  LoginPage, OwnedSessionsPage, PasswordChangePage, ResetCompletionJourney, ResetRequestJourney,
   discardResetFragment, takeActivation, takeReset, useAccountSession, useAuthority,
   type AccountSession, type ApiConfiguration, type ResolveAccountLink,
 } from '@fight-systems/react-foundation/account';
@@ -11,7 +11,7 @@ import { BrandProvider, Button, ShellLayout } from '@fight-systems/react-foundat
 import '@fight-systems/react-foundation/styles.css';
 import './brand.css';
 
-type SessionScreen = 'login' | 'account' | 'changePassword';
+type SessionScreen = 'login' | 'account' | 'changePassword' | 'sessions';
 
 const resolve: ResolveAccountLink = (destination) => {
   if (destination === 'home') return { href: '/', requirements: [] };
@@ -66,10 +66,17 @@ function Account({ session, screen }: { session: AccountSession; screen: Session
   if (screen === 'changePassword') {
     return <PasswordChangePage service={session.passwordChange} schemas={session.schemas} />;
   }
+  if (screen === 'sessions') {
+    if (!authority.principal.permissions.includes('READ_OWN_SESSIONS')) return <p role="alert">Sessions access denied.</p>;
+    return <OwnedSessionsPage service={session.sessions} cache={session.authority} logout={() => {
+      if (!signingOut) void signOut();
+    }} />;
+  }
   return <section aria-labelledby="account-title">
     <h1 id="account-title">Your account</h1>
     <p>{authority.principal.email}</p>
     <p><Link to="/account/password">Change password</Link></p>
+    {authority.principal.permissions.includes('READ_OWN_SESSIONS') && <p><Link to="/account/sessions">Active sessions</Link></p>}
     <Button busy={signingOut} onClick={() => void signOut()}>Sign out</Button>
   </section>;
 }
@@ -91,6 +98,7 @@ function App({ runtime }: { runtime: ApiConfiguration }) {
     { path: '/login', screen: 'login', element: null },
     { path: '/account', screen: 'account', element: null },
     { path: '/account/password', screen: 'changePassword', element: null },
+    { path: '/account/sessions', screen: 'sessions', element: null },
     { path: '/activate', publicJourney: true, element: <ActivationJourney runtime={runtime} credential={activation} /> },
     { path: '/reset-password', publicJourney: true, element: <ResetRequestJourney runtime={runtime} /> },
     { path: '/reset-password/complete', publicJourney: true, element: <ResetCompletionJourney runtime={runtime} credential={reset} /> },
