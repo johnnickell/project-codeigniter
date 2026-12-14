@@ -79,7 +79,7 @@ planning decision; CodeIgniter's primary Mailpit inbox has not been verified.
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| 6 | [TASK-00021](00021-TASK.md) | Inspect and revoke your own sessions | [TICKET-00011 — Sign in, recover an account, and manage your sessions](../tickets/00011-TICKET.md) | in-progress | — | — |
+| None | — | — | — | — | — | — |
 
 ## Ready Frontier
 
@@ -95,7 +95,7 @@ planning decision; CodeIgniter's primary Mailpit inbox has not been verified.
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
 | 9 | [TASK-00024](00024-TASK.md) | Manage a user's Role membership | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | ready-for-agent | [TASK-00022](00022-TASK.md), [TASK-00026](00026-TASK.md) | — |
-| 10 | [TASK-00025](00025-TASK.md) | Inspect and revoke another user's sessions | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | ready-for-agent | [TASK-00021](00021-TASK.md), [TASK-00022](00022-TASK.md) | — |
+| 10 | [TASK-00025](00025-TASK.md) | Inspect and revoke another user's sessions | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | ready-for-agent | [TASK-00022](00022-TASK.md) | — |
 | 12 | [TASK-00027](00027-TASK.md) | Maintain custom Roles and their grants | [TICKET-00013 — Manage custom Roles and browse Permissions](../tickets/00013-TICKET.md) | ready-for-agent | [TASK-00026](00026-TASK.md) | — |
 
 ## Needs Info
@@ -138,6 +138,7 @@ planning decision; CodeIgniter's primary Mailpit inbox has not been verified.
 | 4 | [TASK-00019](00019-TASK.md) | Activate the first administrator and sign in | [TICKET-00011 — Sign in, recover an account, and manage your sessions](../tickets/00011-TICKET.md) | done | — | [PR #45](https://github.com/johnnickell/project-codeigniter/pull/45) |
 | 4 | [TASK-00037](00037-TASK.md) | Keep CodeIgniter run evidence in its owning workspace | — (standalone chore) | done | — | [PR #57](https://github.com/johnnickell/project-codeigniter/pull/57) |
 | 5 | [TASK-00020](00020-TASK.md) | Recover an account and change a password | [TICKET-00011 — Sign in, recover an account, and manage your sessions](../tickets/00011-TICKET.md) | done | — | [PR #47](https://github.com/johnnickell/project-codeigniter/pull/47) |
+| 6 | [TASK-00021](00021-TASK.md) | Inspect and revoke your own sessions | [TICKET-00011 — Sign in, recover an account, and manage your sessions](../tickets/00011-TICKET.md) | done | — | — |
 | — | [TASK-00001](00001-TASK.md) | Establish the Governed CodeIgniter Starter Foundation | [TICKET-00001 — CodeIgniter Starter Product and Walking-Slice Acceptance](../tickets/00001-TICKET.md) | done | — | — |
 | — | [TASK-00002](00002-TASK.md) | Adopt the historical Fight Common 1.2 candidate | [TICKET-00002 — Fight Common Version Adoption and Support Evidence](../tickets/00002-TICKET.md) | done | — | — |
 | — | [TASK-00004](00004-TASK.md) | Establish the Complete CodeIgniter Platform Profile | [TICKET-00002 — Fight Common Version Adoption and Support Evidence](../tickets/00002-TICKET.md) | done | — | — |

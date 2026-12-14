@@ -2,7 +2,7 @@
 id: TICKET-00011
 epic: EPIC-00003
 title: Sign in, recover an account, and manage your sessions
-status: ready-for-agent
+status: done
 ---
 
 # Sign in, recover an account, and manage your sessions
@@ -70,7 +70,7 @@ after uncertain outcomes. A delivery acknowledgement is not proof of receipt.
 |---|---|---|
 | [TASK-00019](../tasks/00019-TASK.md) | Activate the first administrator and sign in | done |
 | [TASK-00020](../tasks/00020-TASK.md) | Recover an account and change a password | done |
-| [TASK-00021](../tasks/00021-TASK.md) | Inspect and revoke your own sessions | in-progress |
+| [TASK-00021](../tasks/00021-TASK.md) | Inspect and revoke your own sessions | done |
 | [TASK-00033](../tasks/00033-TASK.md) | Separate account HTTP from password commands and let React own browser routes | done |
 | [TASK-00034](../tasks/00034-TASK.md) | Split password endpoints into thin CodeIgniter actions | done |
 <!-- /planning:children -->
@@ -97,5 +97,6 @@ revocation. Independent Review accepted the candidate and QA passed all 13 scena
 [TASK-00033](../tasks/00033-TASK.md) completes the HTTP and browser routing follow-up, with independent
 Review and HTTPS QA. [TASK-00034](../tasks/00034-TASK.md) then split the three password POST routes into thin
 native actions without changing the browser or session contract. Independent Review accepted it and HTTPS QA
-passed for both the original candidate and the follow-up PR revision. This TICKET remains open for own-session
-management under [TASK-00021](../tasks/00021-TASK.md).
+passed for both the original candidate and the follow-up PR revision. [TASK-00021](../tasks/00021-TASK.md)
+completes own-session listing and revocation with independent Review acceptance and 12 passing QA scenarios.
+All children are complete. Other-user administration remains outside this TICKET.
