@@ -195,11 +195,15 @@ inputs miss. Do not rerun the full suite because only the worker role changed.
 Both build modes, `./bin/phpunit` and the verification runtime lifecycle share `checkout.lock` in the
 canonical per-project verification folder. The phase runner also locks test/report work inside the selected
 checkout at `var/cache/build/container.lock` in case the Docker CLI disconnects before its child exits. The
-checkout marker and private Composer scratch stay in `var/cache/build/<run>/` so the app never mounts the
-canonical evidence tree. Wait for the owner; never delete
-retained lock files to unblock a run. Do not change source, vendor or runtime or run raw tool commands that write
-shared output underneath a running gate. On interruption, wait for native processes to exit; then inspect the
-printed log and final result. A missing result or an interrupted attempt is not success. A hard kill may leave
+checkout marker and private Composer scratch stay in `var/cache/build/<run>/`. The linked verification app
+binds its exact checkout and read-only Git metadata, with no separate bind for canonical evidence. Main's
+verification and web app containers still bind the entire main checkout at `/app`, which includes canonical
+`.runs/`; the web service also binds main read-only. Mount visibility is not proof of an active reader, but
+hold retirement under an overlapping mount unless the [guard qualifies it](#retire-docker-before-source).
+Wait for the owner; never delete retained lock files to unblock a run. Under a running gate, do not change
+source, vendor or runtime or run raw tool commands that write shared output. On interruption, wait for native
+processes to exit; then inspect the printed log and final result. A missing result or an interrupted attempt
+is not success. A hard kill may leave
 private `var/cache/coverage.*` staging and no final snapshot; preserve the log, confirm the writer is gone and
 run the gate again. No source cleanup or force reset is needed.
 
