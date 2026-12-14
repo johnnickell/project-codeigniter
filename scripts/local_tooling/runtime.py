@@ -140,8 +140,20 @@ def image_tags(root, project):
     return expected & set(text(['docker', 'image', 'ls', '--format', '{{.Repository}}:{{.Tag}}'], root).splitlines())
 
 
+def verify_absence(root, safe, checkout, project):
+    # Without a registration or locator, inventories can show absence but cannot authorize teardown.
+    require(not any(native_ids(safe, kind, project) for kind in ('containers', 'networks', 'volumes'))
+            and not image_tags(root, project), 'Unlocated native runtime; inspect ownership before teardown')
+    require(resolve(safe, str(checkout), removed=True) == (safe, checkout, project, None),
+            'Worktree path or locator reappeared during absence check')
+
+
 def down(root, selector=None):
     safe, checkout, project, entry, isolated = selected(root, selector, main=True, removed=True)
+    if entry is None:
+        verify_absence(root, safe, checkout, project)
+        print('Runtime already absent; shared images and caches retained', flush=True)
+        return
     paths = state_paths(safe, checkout, project)
     saved = locator(paths, checkout, project)
     legacy = configuration(root).get('legacy_down', [])
@@ -154,7 +166,6 @@ def down(root, selector=None):
     if not has_resources and not has_images:
         print('Runtime already absent; shared images and caches retained', flush=True)
         return
-    require(entry is not None, 'Unlocated native runtime; inspect ownership before teardown')
     if checkout.is_dir():
         pin(paths, checkout, project, entry)
     else:

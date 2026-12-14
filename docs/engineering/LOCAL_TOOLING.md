@@ -201,8 +201,9 @@ required for this explicitly authorized rollout.
 
 ## Retire Docker before source
 
-The single `bin/runtime finish` command below runs public `bin/down --worktree PATH` first. Repeating it uses
-native Docker inventories; unavailable inventory is an error. Preserve the locator until source retirement.
+`bin/runtime finish` checks the exact checkout and publication identity before running public
+`bin/down --worktree PATH`. Docker teardown comes before source removal. Repeating finish uses native Docker
+inventories; unavailable inventory is an error. Preserve the locator until source retirement.
 Do not delete source with raw Git/rm, force Worktrunk or bypass its hooks.
 
 After required independent acceptance, exact publication verification and durable outcome recording, run from
@@ -213,8 +214,10 @@ its existing supplier procedure; unregistered loopback-only previews have no sup
 ./bin/runtime finish --worktree /absolute/registered/path   --outcome /absolute/surviving/outcome.md --published-oid FULL_OID   --pr https://github.com/OWNER/REPOSITORY/pull/NUMBER
 ```
 
-The outcome must survive outside disposable source. Finish invokes down first and checks the exact live PR,
-ref and published OID. The shared guarded remover then requires clean tracked/untracked source, no active source consumers and no filesystem protections.
+The outcome must survive outside disposable source. Finish checks the exact live PR, ref and published OID
+before teardown so a different registration at the same path cannot inherit the original delivery proof.
+For intentional runtime-only teardown, use `bin/down --worktree PATH`. The shared guarded remover requires
+clean tracked/untracked source, no active source consumers and no filesystem protections.
 All ignored files inside the delivered task checkout are disposable, including dependency installs and
 build output. Save anything needed for delivery in the PR or surviving outcome before running finish. It rechecks effective
 pre/post-remove hooks in both canonical and target contexts. Only absent hooks or the exact repository hook
@@ -233,8 +236,11 @@ binds hold, and a parent bind requires readable process views under the same mou
 The guard checks mounts and native host readers again after slower admission work, before native source or
 runtime removal. These are snapshots, not exclusion locks. Do not stop shared services to clear a hold.
 If Git removal completed but the locator survives, retry with the same absolute path and revision so finish can
-verify and retire only the remaining effects. After success, repeat with the original absolute path; do not
-redirect through a surviving ref.
+verify and retire only the remaining effects. After success, repeat with the original absolute path, including
+for an existing legacy checkout registered outside the standard layouts. Do not redirect through a surviving
+ref. With no registration or locator, finish only verifies absence of the exact path, configuration and native
+project resources. It cannot prove a previous retirement or ref outcome; keep the original outcome for that.
+Any remaining unlocated resources, alias or conflicting identity hold cleanup.
 
 ## Runtime-free qualification fixtures
 

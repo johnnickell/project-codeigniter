@@ -58,6 +58,12 @@ def common(root):
     return Path(text(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'], root)).resolve()
 
 
+def source_slot(safe, checkout):
+    shared = workspace(safe)
+    require(checkout != shared and (shared not in checkout.parents or checkout.parent == shared / 'source')
+            and checkout not in safe.parents, 'Worktree is not an exact source slot')
+
+
 def resolve(root, selector=None, removed=False):
     entries = registrations(root)
     safe = Path(entries[0]['path'])
@@ -76,19 +82,17 @@ def resolve(root, selector=None, removed=False):
         require(checkout.is_dir() and text(['git', 'rev-parse', '--show-toplevel'], checkout) == str(checkout)
                 and common(checkout) == common(safe), 'Registered worktree identity changed')
         if checkout != safe:
-            shared = workspace(safe)
-            require(checkout != shared and (shared not in checkout.parents or checkout.parent == shared / 'source')
-                    and checkout not in safe.parents, 'Worktree is not an exact source slot')
+            source_slot(safe, checkout)
         return safe, checkout, identity(safe, checkout), entry
     require(removed and Path(selector).is_absolute() and str(Path(selector)) == selector,
             'Expected a registered worktree or exact retired absolute path')
     checkout = Path(selector)
     directory(checkout)
+    source_slot(safe, checkout)
     require(not checkout.exists(), 'Foreign source is not a registered checkout')
     project = identity(safe, checkout)
     paths = state_paths(safe, checkout, project)
     entry = locator(paths, checkout, project)
     if entry is None:
-        require(checkout.parent in (safe / '.runs/worktrees', workspace(safe) / 'source')
-                and not any(path.exists() for path in paths), 'Unlocated checkout/runtime; cannot prove retirement')
+        require(not any(path.exists() for path in paths), 'Unlocated checkout/runtime; cannot prove retirement')
     return safe, checkout, project, entry
