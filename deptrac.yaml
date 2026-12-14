@@ -24,7 +24,7 @@ deptrac:
     - name: AccountHttp
       collectors:
         - type: directory
-          value: app/Services/(Account(ErrorProjection|OwnedSessions|Principal|Reads|Sessions|Validation)|OwnedSessionView|Password(Inputs|Trace))\.php$
+          value: app/Services/(Account(ErrorProjection|OwnedSessions|Principal|Reads|Sessions|Users|Validation)|OwnedSessionView|Password(Inputs|Trace)|User(DirectoryView|StatusIntent))\.php$
     - name: AccountPersistence
       collectors:
         - type: directory
@@ -32,7 +32,7 @@ deptrac:
     - name: AccessControlDomain
       collectors:
         - type: classLike
-          value: ^Fight\\AccessControl\\Domain\\AccessControl\\((User|RefreshSession|ActivationGrant|PasswordResetGrant|Authorization|CredentialDelivery|Permission|Role)\\.*|Audit\\SystemId$)
+          value: ^Fight\\AccessControl\\Domain\\AccessControl\\(User|RefreshSession|ActivationGrant|PasswordResetGrant|Authorization|CredentialDelivery|Permission|Role|Audit)\\.*
     - name: AccountDeliveryPorts
       collectors:
         - type: classLike
@@ -130,7 +130,7 @@ deptrac:
     AccountSetup: [AccountSetupPorts, AccountPersistence, AccountOrigin, AccountDeliveryAdapters, AccessControlDomain, CommonApplication, CommonDomain]
     AccountSetupPorts: []
     AccountConsole: [Composition, Framework, AccessControlDomain, CommonDomain]
-    AccountPersistence: [Framework, AccessControlDomain, AccountDeliveryPorts, CommonDomain]
+    AccountPersistence: [Framework, AccessControlDomain, AccountUseCases, AccountDeliveryPorts, CommonApplication, CommonDomain]
     AccountDeliveryAdapters: [AccountOrigin, AccessControlDomain, AccountDeliveryPorts, CommonDomain]
     Composition: [PresentationSupport, PasswordHttp, AccountFilter, ContainerContract, AccountHttp, AccountSetup, AccountSetupPorts, AccountPersistence, AccountSecurity, AccountUseCases, AccountNativePermission, AccessControlDomain, AccountDeliveryAdapters, Framework, LoggingContract, Providers, CommonDomain, CommonApplication, CommonAdapters]
     Templates: [Framework]

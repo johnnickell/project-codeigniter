@@ -35,9 +35,9 @@ final class AccountTransport extends BaseConfig
     }
 
     /**
-     * Requires an invitation key separate from browser signing keys
+     * Requires an activation staging key separate from browser signing keys
      */
-    public function localInvitationKey(): string
+    public function activationEncryptionKey(): string
     {
         if (
             preg_match('/\A[a-f0-9]{64}\z/', $this->invitationKey) !== 1

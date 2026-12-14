@@ -30,7 +30,7 @@ final class AccountPermission implements FilterInterface
             }
             $reads = service('accountReads');
             $method = $request->getMethod();
-            $paged = $arguments === ['sessionPage'];
+            $paged = $arguments === ['sessionPage'] || $arguments === ['usersPage'];
             $rejected = match ($method) {
                 'POST', 'DELETE' => $reads->rejectBearerMutation($request, $response, $method),
                 default => $reads->rejectRead($request, $response, $paged)

@@ -133,6 +133,25 @@ Transaction boundaries and header compatibility are separate from independent ac
 
 StreamId tuple/hash/JSON migration consequences are documented in the [README](README.md#stable-package-baseline).
 
+## Users directory and status changes
+
+```text
+Shared Users UI -> native CodeIgniter routes -> live Bearer permission
+  GET  + READ_USERS                 -> released safe User view -> count and page in one SQL statement
+  POST + operation-specific access -> released status handler -> actor, session and target write locks
+                                     -> user, related authority and typed audit in one commit
+                                     -> post-commit event -> authorized UI refetch
+```
+
+[`AccountUsers`](app/Services/AccountUsers.php) maps the published `/api/v1` contract. The directory count
+and stable page come from one statement, including when the page is empty. The native permission filter checks
+reads separately from each status operation. [`AccountUserLifecycleFence`](app/Persistence/AccountUserLifecycleFence.php)
+re-resolves authority after locking the actor and session, then locks the target before the repository compares
+its complete predecessor. The schema's unique role assignment keeps the single managed Super Admin protected;
+any future role-assignment expansion must revisit this fence. The released handler owns lifecycle transitions,
+related session/reset or activation writes, and audit on the same connection. A post-commit failure is not
+proof of rollback. The shared client re-reads; it does not replay the mutation.
+
 ## Maintained native dependency checks
 
 [`PasswordAction`](app/Filters/PasswordAction.php) checks the matched method's Fight `Validation` form and

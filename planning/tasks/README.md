@@ -27,7 +27,7 @@ Legacy TASK-00005 is reserved; see [MIGRATION.md](../MIGRATION.md). [Archived TA
 | [TASK-00019](00019-TASK.md) | Activate the first administrator and sign in | done | [TICKET-00011](../tickets/00011-TICKET.md) |
 | [TASK-00020](00020-TASK.md) | Recover an account and change a password | done | [TICKET-00011](../tickets/00011-TICKET.md) |
 | [TASK-00021](00021-TASK.md) | Inspect and revoke your own sessions | done | [TICKET-00011](../tickets/00011-TICKET.md) |
-| [TASK-00022](00022-TASK.md) | Browse Users and manage account status | ready-for-agent | [TICKET-00012](../tickets/00012-TICKET.md) |
+| [TASK-00022](00022-TASK.md) | Browse Users and manage account status | done | [TICKET-00012](../tickets/00012-TICKET.md) |
 | [TASK-00023](00023-TASK.md) | Invite users and recover pending delivery | ready-for-agent | [TICKET-00012](../tickets/00012-TICKET.md) |
 | [TASK-00024](00024-TASK.md) | Manage a user's Role membership | ready-for-agent | [TICKET-00012](../tickets/00012-TICKET.md) |
 | [TASK-00025](00025-TASK.md) | Inspect and revoke another user's sessions | ready-for-agent | [TICKET-00012](../tickets/00012-TICKET.md) |

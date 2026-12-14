@@ -16,6 +16,7 @@ use Fight\AccessControl\Domain\AccessControl\CredentialDelivery\CredentialDelive
 use Fight\AccessControl\Domain\AccessControl\CredentialDelivery\DueCredentialDelivery;
 use Fight\AccessControl\Domain\AccessControl\CredentialDelivery\ExpiredCredentialDelivery;
 use Fight\AccessControl\Domain\AccessControl\User\UserId;
+use Fight\AccessControl\Domain\AccessControl\User\UserState;
 use Fight\Common\Domain\Exception\DomainException;
 use LogicException;
 use RuntimeException;
@@ -23,7 +24,7 @@ use RuntimeException;
 /**
  * Class AccountActivationStore
  *
- * Persists the singleton initial private invitation. Later administrative generations are outside this slice.
+ * Persists initial and restoration activation generations; capture stays scoped to the reserved administrator.
  */
 final readonly class AccountActivationStore implements ActivationGrantRepository
 {
@@ -106,7 +107,9 @@ final readonly class AccountActivationStore implements ActivationGrantRepository
      */
     public function getLatestByUserId(UserId $userId): ?ActivationGrant
     {
-        return $this->read('user_id', $userId->toString());
+        $row = $this->latestRow($userId);
+
+        return $row === null ? null : StoredActivationGrant::restore($row);
     }
 
     /**
@@ -188,7 +191,54 @@ final readonly class AccountActivationStore implements ActivationGrantRepository
      */
     public function addSuccessor(ActivationGrant $successor): bool
     {
-        throw new LogicException('Invitation administration is not configured.');
+        $this->requireTransaction();
+        $id = $successor->getUserId();
+        $user = (new AccountUserStore($this->db))->lockRecoveryUser($id);
+        $delivery = $successor->getDelivery();
+        $row = $this->latestRow($id);
+        $previous = $row === null ? null : StoredActivationGrant::restore($row);
+        $openStates = [
+            CredentialDeliveryStatus::PENDING,
+            CredentialDeliveryStatus::CLAIMED,
+            CredentialDeliveryStatus::RETRY_PENDING
+        ];
+        $openDelivery = in_array($previous?->getDelivery()->getStatus(), $openStates, true);
+        if (
+            $user?->getState() !== UserState::PENDING_ACTIVATION || $previous?->isIssued() || $openDelivery
+            || !$successor->isIssued() || $successor->getRevision() !== 0
+            || $successor->getOrigin() !== ActivationOrigin::PRIVATE_INVITATION
+            || !$delivery->isPristine() || !$delivery->getUserId()->equals($id)
+            || !$delivery->getEmail()->equals($user->getEmail())
+            || $delivery->getExpiresAt() != $successor->getExpiresAt()
+            || $this->getById($successor->getId()) !== null
+            || $this->getByDeliveryId($delivery->getId()) !== null
+            || $this->read('digest', $successor->getCredentialHash()) !== null
+        ) {
+            return false;
+        }
+        $generation = $row === null ? 1 : StoredRefreshSession::integer($row['generation']) + 1;
+        $next = [...StoredActivationGrant::row($successor), 'generation' => $generation];
+        if (!$this->db->table('account_activation_grants')->insert($next)) {
+            throw new RuntimeException('Could not insert restored activation authority.');
+        }
+
+        return true;
+    }
+
+    /**
+     * Reads the latest activation generation without dropping earlier terminal authority
+     *
+     * @return array<string, mixed>|null
+     */
+    private function latestRow(UserId $id): ?array
+    {
+        $result = $this->db->table('account_activation_grants')->where('user_id', $id->toString())
+            ->orderBy('generation', 'DESC')->get(1);
+        if (!$result instanceof BaseResult) {
+            throw new RuntimeException('Could not read the latest activation generation.');
+        }
+
+        return $result->getRowArray();
     }
 
     /**

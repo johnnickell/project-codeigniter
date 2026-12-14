@@ -18,6 +18,8 @@ use Fight\AccessControl\Domain\AccessControl\User\User;
 use Fight\AccessControl\Domain\AccessControl\User\UserId;
 use Fight\AccessControl\Domain\AccessControl\User\UserRepository;
 use Fight\AccessControl\Domain\AccessControl\User\UserState;
+use Fight\Common\Application\Error\Exception\PreconditionFailed;
+use Fight\Common\Domain\Collection\ArrayList;
 use Fight\Common\Domain\Repository\Pagination;
 use Fight\Common\Domain\Repository\ResultSet;
 use Fight\Common\Domain\Value\Internet\EmailAddress;
@@ -27,7 +29,7 @@ use RuntimeException;
 /**
  * Class AccountUserStore
  *
- * Persists account setup and authentication authority, not general administration.
+ * Persists account setup, authentication authority and the bounded Users directory.
  */
 final readonly class AccountUserStore implements UserRepository
 {
@@ -42,7 +44,8 @@ final readonly class AccountUserStore implements UserRepository
      */
     public function __construct(
         private BaseConnection $db,
-        private ?AuthenticatedUserPrincipal $passwordChangePrincipal = null
+        private ?AuthenticatedUserPrincipal $passwordChangePrincipal = null,
+        private ?AccountUserLifecycleFence $lifecycleFence = null
     ) {
         $this->sessions = new AccountSessionStore($db);
     }
@@ -269,7 +272,22 @@ final readonly class AccountUserStore implements UserRepository
      */
     public function replaceLifecycleState(User $expected, User $replacement): bool
     {
-        throw new LogicException('Account administration is not configured.');
+        $this->requireTransaction();
+        $fence = $this->lifecycleFence ?? throw new LogicException('Account lifecycle authority is required.');
+        $stored = $fence->lock($this, $expected->getId());
+        if ($stored === null || $this->row($stored) !== $this->row($expected)) {
+            throw new PreconditionFailed();
+        }
+        $row = $this->row($replacement);
+        $changes = array_intersect_key($row, array_flip(['state', 'updated_at', 'auth_version', 'password_hash']));
+        if (array_replace($this->row($stored), $changes) !== $row) {
+            throw new LogicException('A lifecycle operation cannot change other account fields.');
+        }
+        if (!$this->db->table('account_users')->where('id', $expected->getId()->toString())->update($changes)) {
+            throw new RuntimeException('Could not replace account lifecycle state.');
+        }
+
+        return $this->db->affectedRows() === 1;
     }
 
     /**
@@ -277,7 +295,33 @@ final readonly class AccountUserStore implements UserRepository
      */
     public function getAll(Pagination $pagination): ResultSet
     {
-        throw new LogicException('Account administration is not configured.');
+        $ordering = $pagination->orderings();
+        $column = match (array_key_first($ordering)) {
+            null, 'Created' => 'created_at',
+            'ID' => 'id',
+            default => throw new LogicException('Unsupported Users ordering.')
+        };
+        $direction = reset($ordering) ?: Pagination::ASC;
+        $count = $this->db->table('account_users')->select('COUNT(*) AS total_records', false);
+        $page = $this->db->table('account_users')->orderBy($column, $direction)->orderBy('id', 'ASC')
+            ->limit($pagination->limit(), $pagination->offset())->getCompiledSelect();
+        // One statement keeps the total attached to the page, even beyond the last row.
+        $result = $this->db->newQuery()->fromSubquery($count, 'totals')->select('totals.total_records, u.*')
+            ->join('('.$page.') u', '1 = 1', 'left', false)
+            ->orderBy('u.'.$column, $direction)->orderBy('u.id', 'ASC')->get();
+        if (!$result instanceof BaseResult) {
+            throw new RuntimeException('Could not read the Users page.');
+        }
+        $rows = $result->getResultArray();
+        $total = StoredRefreshSession::integer($rows[0]['total_records'] ?? null);
+        $users = ArrayList::of(User::class);
+        foreach ($rows as $row) {
+            if ($row['id'] !== null) {
+                $users->add(StoredAccountUser::fromRow($row));
+            }
+        }
+
+        return ResultSet::strict($pagination->page(), $pagination->perPage(), $total, $users);
     }
 
     /**

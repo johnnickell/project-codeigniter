@@ -49,5 +49,30 @@ $routes->post('api/v1/auth/password/change', 'Password\\ChangePasswordAction::ha
     'filter' => 'passwordAction:password_change,'.AccountPermissions::READ_SELF
 ]);
 
+$directory = new PermissionDeclaration(
+    AdmissionMode::PROTECTED,
+    [PermissionName::fromString(AccountPermissions::READ_USERS)]
+);
+$routes->get('api/v1/users', '\\App\\Controllers\\UsersApi::index', [
+    'filter' => 'accountPermission:usersPage', PermissionDeclaration::class => $directory
+]);
+$routes->get('api/v1/users/(:segment)', '\\App\\Controllers\\UsersApi::detail/$1', [
+    'filter' => 'accountPermission', PermissionDeclaration::class => $directory
+]);
+$statusPermissions = [
+    'enable'  => AccountPermissions::ENABLE_USERS,
+    'disable' => AccountPermissions::DISABLE_USERS,
+    'restore' => AccountPermissions::RESTORE_USERS
+];
+foreach ($statusPermissions as $operation => $permission) {
+    $routes->post('api/v1/users/(:segment)/'.$operation, '\\App\\Controllers\\UsersApi::change/$1/'.$operation, [
+        'filter'                     => 'accountPermission',
+        PermissionDeclaration::class => new PermissionDeclaration(
+            AdmissionMode::PROTECTED,
+            [PermissionName::fromString($permission)]
+        )
+    ]);
+}
+
 // Keep last: explicit native GET routes win; React matches browser paths.
 $routes->get('(:any)', 'AccountShell::index');

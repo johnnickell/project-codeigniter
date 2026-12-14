@@ -33,7 +33,7 @@ starter smoke check. Never send a password, invitation or access credential ther
    | `accounttransport.origin` | Exact enrolled HTTPS origin without a trailing slash or an explicit default port. |
    | `accounttransport.csrfKey` | Private 32 random bytes, encoded as 64 lowercase hex characters. |
    | `accounttransport.accessKey` | A different key in the same format for account access-token signing. |
-   | `accounttransport.invitationKey` | A third independent key in the same format, **local setup only**. Keep it unchanged while pending capture may need retry. |
+   | `accounttransport.invitationKey` | A third independent key in the same format. It seals activation material for local setup and User restoration. Keep it unchanged while staged activation material is retained. |
    | `accounttransport.resetKey` | Another independent key in the same format. It encrypts reset credentials staged for **private local capture**, not passwords or access tokens. Keep it unchanged while local delivery may need retry. |
 
    Keep actual values out of commands, source, screenshots and logs. Missing required security settings
@@ -53,7 +53,8 @@ mkdir -m 0700 writable/account-capture
 Use a synthetic address for the preview. If the capture directory already exists, verify it is a real
 mode-0700 directory owned by the CLI user before using it; do not repurpose another run's capture. The
 migrations install the Super Admin role record. The version-controlled role grants `READ_SELF_ACCOUNT`,
-`READ_OWN_SESSIONS` and `DELETE_OWN_SESSIONS`. Migrations do **not** create or promote an identity. The password-recovery migration preserves existing
+`READ_OWN_SESSIONS`, `DELETE_OWN_SESSIONS`, `READ_USERS`, `ENABLE_USERS`, `DISABLE_USERS` and `RESTORE_USERS`.
+Migrations do **not** create or promote an identity. The password-recovery migration preserves existing
 sessions at authentication version 1 and cannot downgrade that security state. Spark reserves one administrator,
 assigns the role and commits the pending user and encrypted invitation together. Only after commit can the
 released delivery handler claim and invoke the private capture. It contacts no external mail service.
@@ -61,8 +62,8 @@ released delivery handler claim and invoke the private capture. It contacts no e
 When the command confirms capture, privately open the one mode-0600 `.eml` in `writable/account-capture/`.
 Open the captured HTTPS link. Then set a password, sign out, sign in directly at `/login`, reload `/account`
 and sign out again. The fragment is retired from the URL by the public frontend code; never paste it into
-logs, screenshots or issue text. In production-profile verification, remove the local invitation key after
-capture; browser activation only needs the persisted grant and browser signing keys.
+logs, screenshots or issue text. Browser activation needs only the persisted grant and browser signing keys.
+Keep the activation staging key configured if verifying the Users restore operations.
 
 If the browser cannot confirm a sent activation, the form clears the invitation and password fields and
 links to the public `/login` page. Check access by signing in rather than submitting the invitation again.
@@ -116,6 +117,26 @@ Same-origin tabs can receive a best-effort notification; separate browser profil
 next protected request, not via a guaranteed push. If revocation is unconfirmed, check the refreshed list
 before deciding whether another confirmation is needed. Do not replay the request automatically.
 
+## Browse Users and change account status
+
+Sign in as an administrator and open **Users** from **Your account**. The list accepts `page` (1–1000),
+`per_page` (1–100), `sort` (`ID` or `Created`) and `order` (`asc` or `desc`). It defaults to page 1,
+25 rows and `Created asc`. CodeIgniter orders the full directory before paging and breaks creation-time
+ties by ascending ID. Search and filters are not supported. List options and unrelated host options stay
+in the URL when opening a detail or returning to the table.
+
+The browser asks before changing status. Disable ends the target's active sessions and cancels reset authority;
+enable never revives either. A deleted account can be restored to active or to pending activation. The latter
+clears the old password and stages a fresh sealed grant without sending mail. Neither restore option exposes
+a delivery or deletion route. The policy bars self-administration and protects the sole managed Super Admin
+assignment in the current schema. Read and write permissions are independent at the server.
+
+For the production profile, apply the migrations to the application's MySQL database, use InnoDB with
+`READ COMMITTED`, configure the exact HTTPS origin and independent keys above, and build and serve the
+locked browser assets. Configure the activation staging key to enable restore operations; production still
+refuses local capture commands. Existing grant generations are retained. A rollback to the old singleton-grant
+schema is refused once any user has more than one generation.
+
 ## HTTP and production boundary
 
 | Route | Contract |
@@ -129,6 +150,8 @@ before deciding whether another confirmation is needed. Do not replay the reques
 | `POST /api/v1/auth/password/change` | Same-origin with current Bearer authority and native `READ_SELF_ACCOUNT` admission. Checks the admitted session and current password before changing authority. `409` allows current-password correction; absent, stale or lost authority receives `401`. |
 | `GET /api/v1/me` | Short-lived Bearer token plus current session, user and native `READ_SELF_ACCOUNT` admission; safe ID, canonical email and role/permission names. |
 | `GET /api/v1/me/sessions` | Current Bearer session and `READ_OWN_SESSIONS`. Defaults to page 1 with 25 rows; accepts `page` (1–1000) and `per_page` (1–100). Rows are ordered by creation time and ID. |
+| `GET /api/v1/users` and `GET /api/v1/users/{id}` | Current Bearer session and native `READ_USERS`. Top-level JSend data contains only safe user fields and, for list requests, paging and counts. |
+| `POST /api/v1/users/{id}/{enable,disable,restore}` | Current Bearer session, exact HTTPS Origin and the matching `ENABLE_USERS`, `DISABLE_USERS` or `RESTORE_USERS` permission. JSON requires `confirm: true`; restore also requires `restoration_state` (`active` or `pending_activation`). Confirmed success returns `data: null`. Denied, missing, ineligible and stale-at-write outcomes return `403`, `404`, `409` and `412`; a stale actor session returns `401`. On an unconfirmed result, re-read under current authority rather than replaying the write. |
 | `DELETE /api/v1/me/sessions/{id}` | Current Bearer session, exact HTTPS Origin, empty JSON object and `DELETE_OWN_SESSIONS`. No authentication cookies are used by this route. Current target returns `409` with `use_logout`; a missing, foreign or no-longer-usable target returns `404`. |
 
 A native before filter checks the matched action's admission declaration and runs its declared Fight validation
@@ -150,10 +173,9 @@ installation; the local login limiter is not a distributed or external denial-of
 Terminate browser TLS at the trusted gateway and isolate the origin so it is not directly reachable by
 public clients. PHP may see an internal HTTP hop; the app checks Host and Origin without treating forwarded
 scheme or authority headers as trustworthy. Do not rely on request headers in place of origin isolation.
-Production does not use local delivery keys or private capture, refuses the local setup and capture commands,
-and has no public capture or bootstrap route. The production reset request acknowledges without staging
+Production refuses the local setup and capture commands, and has no public capture or bootstrap route. The production reset request acknowledges without staging
 local delivery because no production delivery provider is configured. Production mail, deployment, public
-registration and other-user administration are not part of this slice.
+registration, invitations, role changes and other-user session administration are not part of this slice.
 
 Remove only this run's private capture, test settings and isolated database after verification. Follow the
 [worktree teardown](LOCAL_TOOLING.md#local-qa-and-shared-https) when the owning workflow no longer needs the
