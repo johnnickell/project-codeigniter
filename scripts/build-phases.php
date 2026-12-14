@@ -19,11 +19,11 @@ try {
     if ($root === false || (!$native && $root !== '/app')) {
         throw new RuntimeException('Verification phases require the native checkout or the prepared /app service.');
     }
-    $lock = Storage::lock(Storage::directory('.runs/build').'/container.lock');
+    $lock = Storage::lock(Storage::directory('var/cache/build').'/container.lock');
     if ($operation === '--preflight') {
         $proof = $argv[2] ?? '';
         if (
-            !preg_match('~^\.runs/build/[a-f0-9]{24}/mount$~D', $proof)
+            !preg_match('~^var/cache/build/[a-f0-9]{24}/mount$~D', $proof)
             || !hash_equals($argv[3] ?? '', hash('sha256', Storage::read($proof)))
         ) {
             throw new RuntimeException('The running app cannot read the verification checkout marker.');

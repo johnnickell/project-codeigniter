@@ -26,7 +26,7 @@ try {
         exit(Command::run($runtime->exec($runtime->app()['id'], $arguments)));
     }
     if ($action === 'phpunit') {
-        $lock = Storage::checkoutLock();
+        $lock = $runtime->checkoutLock();
         try {
             $status = Command::run($runtime->exec($runtime->app()['id'], [
                 'env', 'XDEBUG_MODE=off', 'php', 'scripts/build-phases.php', '--focused', ...$arguments

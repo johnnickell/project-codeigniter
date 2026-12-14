@@ -19,7 +19,10 @@ final class Runtime
      */
     public function __construct(public readonly string $root)
     {
-        if (trim(Command::capture(['git', 'rev-parse', '--show-toplevel'])) !== $root || getenv('GIT_INDEX_FILE')) {
+        if (
+            trim(Command::capture(['git', 'rev-parse', '--show-toplevel'])) !== $root
+            || getenv('GIT_INDEX_FILE') !== false
+        ) {
             throw new RuntimeException('Use the registered checkout and its native Git index.');
         }
         $worktrees = explode("\0\0", Command::capture(['git', 'worktree', 'list', '--porcelain', '-z']));
@@ -46,6 +49,27 @@ final class Runtime
         if (!preg_match('/^[a-z0-9][a-z0-9_-]*$/D', $this->project)) {
             throw new RuntimeException('Invalid checkout Compose project name.');
         }
+    }
+
+    /**
+     * Resolves durable gate evidence for this exact checkout under canonical main
+     */
+    public function verificationEvidence(): string
+    {
+        $path = '.runs/build/verification/'.$this->project;
+        Storage::ignored($path, $this->main);
+
+        return Storage::directory($path, $this->main);
+    }
+
+    /**
+     * Acquires the canonical lock shared by host verification commands for this checkout
+     *
+     * @return resource
+     */
+    public function checkoutLock(): mixed
+    {
+        return Storage::lock($this->verificationEvidence().'/checkout.lock');
     }
 
     /**
@@ -102,14 +126,15 @@ final class Runtime
      */
     public function prepare(string $action): int
     {
-        $lock = Storage::checkoutLock();
+        $lock = $this->checkoutLock();
         try {
-            $directory = $this->main === $this->root ? null : trim(Command::capture([
-                './bin/runtime', 'verification-state', '--worktree', $this->root
-            ]));
-            if ($directory === null || $directory === $this->main.'/var/worktrees/'.$this->project) {
-                Storage::ignored('.runs/build-runtime');
-                $directory = Storage::directory('.runs/build-runtime');
+            if ($this->main === $this->root) {
+                Storage::ignored('var/cache/verification');
+                $directory = Storage::directory('var/cache/verification');
+            } else {
+                $directory = trim(Command::capture([
+                    './bin/runtime', 'verification-state', '--worktree', $this->root
+                ]));
             }
 
             return $this->lifecycle($action, $directory);
