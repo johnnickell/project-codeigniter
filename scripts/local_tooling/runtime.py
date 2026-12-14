@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -159,6 +160,25 @@ def qualify_verification_locator(safe, checkout, project, state, owned):
             'Live verification app does not match the exact runtime model, mounts and private network')
 
 
+def qualify_stopped_verification_locator(safe, checkout, project, state, saved, entry):
+    # Normal verification down leaves its exact portless model, but no app, network or data volume.
+    model = state / 'verification-compose.json'
+    require(saved is not None and model.is_file() and not model.is_symlink() and model.lstat().st_nlink == 1
+            and {path.name for path in state.iterdir()} == {'locator.json', model.name}
+            and not any(native_ids(safe, kind, project) for kind in ('containers', 'networks', 'volumes')),
+            'Expected only a normally stopped verification locator and model, with no native resources')
+    labels = {'io.fight.checkout': str(checkout).replace('$', '$$'), 'io.fight.verification-runtime': '1'}
+    require(json.loads(model.read_text()) == {
+        'services': {'app': {'image': project + '-app', 'labels': labels}},
+        'networks': {'default': {'name': project + '_default', 'labels': labels}},
+    }, 'Stopped verification model does not match the exact checkout and project')
+    head = saved.get('head')
+    require(isinstance(head, str) and re.fullmatch(r'[0-9a-f]{40}|[0-9a-f]{64}', head),
+            'Invalid stopped verification locator revision')
+    text(['git', 'merge-base', '--is-ancestor', head, entry['head']], checkout)
+    return head
+
+
 def image_tags(root, project):
     expected = {project + '-' + role + ':latest' for role in configuration(root).get('images', [])}
     return expected & set(text(['docker', 'image', 'ls', '--format', '{{.Repository}}:{{.Tag}}'], root).splitlines())
@@ -259,12 +279,16 @@ def main(root):
             require(isolated and checkout.is_dir() and args.worktree == str(checkout),
                     'Verification state requires an exact linked checkout')
             owned = guard(safe, checkout, project)
+            legacy_head = None
             if args.reconcile_locator is not None:
-                qualify_verification_locator(safe, checkout, project, paths[0], owned)
+                if owned:
+                    qualify_verification_locator(safe, checkout, project, paths[0], owned)
+                else:
+                    legacy_head = qualify_stopped_verification_locator(safe, checkout, project, paths[0], saved, entry)
                 require(selected(root, args.worktree) == (safe, checkout, project, entry, isolated)
                         and state_paths(safe, checkout, project) == paths,
                         'Worktree registration or runtime path changed before reconciliation')
-            pin(safe, paths, checkout, project, entry, reconcile=args.reconcile_locator)
+            pin(safe, paths, checkout, project, entry, reconcile=args.reconcile_locator, legacy_head=legacy_head)
             print(paths[0])
         else:
             guard(safe, checkout, project)

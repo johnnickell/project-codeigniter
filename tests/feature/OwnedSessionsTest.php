@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Database\Migrations\CreateAccountPasswordResets;
 use App\Database\Migrations\CreateAccountSessions;
 use App\Database\Migrations\CreateAccountUsers;
+use App\Persistence\AccountPermissions;
 use App\Persistence\AccountPolicy;
 use App\Persistence\AccountSessionStore;
 use App\Persistence\AccountUserStore;
@@ -19,10 +20,13 @@ use Config\Database;
 use Config\Services;
 use DateTimeImmutable;
 use Fight\AccessControl\Application\AccessControl\Authorization\Admission\PermissionDeclaration;
+use Fight\AccessControl\Domain\AccessControl\Permission\PermissionId;
 use Fight\AccessControl\Domain\AccessControl\Permission\PermissionName;
 use Fight\AccessControl\Domain\AccessControl\RefreshSession\RefreshCredential;
 use Fight\AccessControl\Domain\AccessControl\RefreshSession\RefreshSession;
 use Fight\AccessControl\Domain\AccessControl\RefreshSession\RefreshSessionId;
+use Fight\AccessControl\Domain\AccessControl\Role\Role;
+use Fight\AccessControl\Domain\AccessControl\Role\RoleRepository;
 use Fight\AccessControl\Domain\AccessControl\User\PasswordHash;
 use Fight\AccessControl\Domain\AccessControl\User\User;
 use Fight\AccessControl\Domain\AccessControl\User\UserId;
@@ -93,6 +97,7 @@ final class OwnedSessionsTest extends CIUnitTestCase
     protected function tearDown(): void
     {
         service('superglobals')->unsetServer('REQUEST_URI');
+        Services::resetSingle('accountRoles');
         Services::resetSingle('accountReads');
         Services::resetSingle('accountSessions');
         if ($this->connection->transDepth > 0) {
@@ -150,6 +155,30 @@ final class OwnedSessionsTest extends CIUnitTestCase
         self::assertFalse($this->store->getById($this->foreign->getId())?->isRevoked());
     }
 
+    public function test_read_only_account_can_list_but_cannot_write_a_revocation(): void
+    {
+        $this->grantOnly(AccountPermissions::READ_OWN_SESSIONS);
+        $this->request('GET', self::PATH, $this->current)->assertStatus(200);
+        $this->request('DELETE', self::PATH.'/'.$this->other->getId()->toString(), $this->current)->assertStatus(403);
+
+        $persisted = $this->store->getById($this->other->getId());
+        self::assertInstanceOf(RefreshSession::class, $persisted);
+        self::assertSame(0, $persisted->getRevision());
+        self::assertFalse($persisted->isRevoked());
+    }
+
+    public function test_revoke_only_account_can_revoke_without_list_permission(): void
+    {
+        $this->grantOnly(AccountPermissions::DELETE_OWN_SESSIONS);
+        $this->request('GET', self::PATH, $this->current)->assertStatus(403);
+        $this->request('DELETE', self::PATH.'/'.$this->other->getId()->toString(), $this->current)->assertStatus(200);
+
+        $persisted = $this->store->getById($this->other->getId());
+        self::assertInstanceOf(RefreshSession::class, $persisted);
+        self::assertSame(1, $persisted->getRevision());
+        self::assertTrue($persisted->isRevoked());
+    }
+
     public function test_only_non_current_owned_session_can_be_revoked_and_no_longer_has_access(): void
     {
         $currentPath = self::PATH.'/'.$this->current->getId()->toString();
@@ -177,6 +206,30 @@ final class OwnedSessionsTest extends CIUnitTestCase
         $this->cookieMutation('refresh', $this->otherCredential)->assertStatus(401);
         $this->cookieMutation('logout', $this->currentCredential)->assertStatus(200);
         $this->request('GET', '/api/v1/me', $this->current)->assertStatus(401);
+    }
+
+    /**
+     * Narrows the synthetic owner's role snapshot without replacing authentication or admission
+     */
+    private function grantOnly(string $permission): void
+    {
+        $policy = new AccountPolicy($this->connection);
+        $role = $policy->administrator();
+        $id = (new AccountPermissions($policy))->getByName(PermissionName::fromString($permission))?->getId();
+        self::assertInstanceOf(PermissionId::class, $id);
+        $narrow = Role::reconstitute(
+            $role->getId(),
+            $role->getName(),
+            [$id],
+            true,
+            $role->getCreatedAt(),
+            $role->getUpdatedAt(),
+            $role->getRevision()
+        );
+        $roles = $this->createMock(RoleRepository::class);
+        $roles->expects(self::atLeastOnce())->method('getByIds')->with([$role->getId()])->willReturn([$narrow]);
+        $roles->method('getByName')->willReturn($narrow);
+        Services::injectMock('accountRoles', $roles);
     }
 
     /**

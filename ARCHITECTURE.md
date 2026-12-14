@@ -112,7 +112,23 @@ logout conflict and treats foreign targets as missing. The released revoke handl
 and ownership, commits the conditional replacement on the native connection, and emits the event after
 commit. The shared session page confirms the action and refetches without automatically replaying it.
 
-The diagrams omit public schemas, failure branches, the shared ingress implementation and out-of-scope journeys.
+```text
+Shared Active Sessions page -> CodeIgniter routes -> native permission filter (live Bearer principal)
+  GET    + READ_OWN_SESSIONS   -> ListActiveSessions handler -> native scoped SQL -> safe paged View
+  DELETE + DELETE_OWN_SESSIONS -> same-origin, eligible own target -> synchronous CommandBus
+                               -> RevokeSession handler -> native conditional commit -> revocation event
+                               -> success response -> page refetches its list
+
+Exact Git registration + private Compose ownership -> CodeIgniter runtime tooling -> pinned locator
+  -> Agent OS HTTPS supplier checks the main path, runtime path and directory identity independently
+```
+
+The [routes](app/Config/Routes.php), [session service](app/Services/AccountOwnedSessions.php), and
+[native service registry](app/Config/Services.php) own the HTTP and package wiring. The
+[local tooling runbook](docs/engineering/LOCAL_TOOLING.md#worktree-layout-support) owns the locator and its
+legacy transition; it does not authorize HTTPS enrollment.
+
+The diagrams omit public schemas, most failure branches, the shared ingress implementation and out-of-scope journeys.
 Transaction boundaries and header compatibility are separate from independent acceptance and production deployment.
 
 StreamId tuple/hash/JSON migration consequences are documented in the [README](README.md#stable-package-baseline).

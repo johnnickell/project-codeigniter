@@ -58,7 +58,7 @@ def locator(safe, paths, checkout, project):
     return entry
 
 
-def pin(safe, paths, checkout, project, entry, *, reconcile=None):
+def pin(safe, paths, checkout, project, entry, *, reconcile=None, legacy_head=None):
     state = paths[0]
     saved = locator(safe, paths, checkout, project)
     require(saved is not None or not any(path.exists() for path in paths),
@@ -66,7 +66,8 @@ def pin(safe, paths, checkout, project, entry, *, reconcile=None):
     value = {**entry, 'project': project, 'runtime': str(state)}
     if checkout != safe:
         if reconcile is not None:
-            require(saved == value and all(not path.exists() for path in paths[1:])
+            previous = value if legacy_head is None else {**value, 'head': legacy_head}
+            require(saved == previous and all(not path.exists() for path in paths[1:])
                     and state_identity(state) == reconcile,
                     'Legacy locator or observed runtime identity changed; retain state')
         elif saved is None:

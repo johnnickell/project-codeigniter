@@ -66,11 +66,21 @@ affected operation. Do not move or delete either state to resolve an uncertain r
 
 Linked-checkout locators pin the canonical main path and the runtime directory's device and inode for the
 HTTPS supplier. A previous CodeIgniter locator with `path`, `branch`, `head`, `project` and `runtime` can be
-reconciled in place only when its owner confirms the original directory and exact Git registration, and the
-matching verification app is still running without published ports or data volumes. At an idle boundary, use
-`./bin/runtime verification-state --worktree /exact/registered/path --reconcile-locator DEV INO` with the
-independently observed directory identity. Then rerun the supplier's exact plan. The command does not repair
-an existing identity mismatch. If ownership cannot be proved, retain the state for its owner.
+reconciled in place only when its owner confirms the original directory with an independent device/inode
+observation and the exact Git registration. Do not use a fingerprint first observed after an uncertain move or
+replacement. At an idle boundary, run:
+
+```sh
+./bin/runtime verification-state --worktree /exact/registered/path --reconcile-locator DEV INO
+```
+
+The command admits either the matching running verification app (no ports or data volumes, unchanged
+revision) or a normally stopped verification slot. A stopped slot must retain only the matching five-field
+locator and verification down model, with no project containers, networks or volumes. The original revision
+must be the current revision or its ancestor on the same registered branch. After successful reconciliation,
+restart a stopped app with `./bin/up --verification --worktree /exact/registered/path` from that checkout.
+If preparing HTTPS separately, rerun the supplier's exact plan. Reconciliation does not fix an existing
+identity mismatch. Retain unknown, moved or competing state for its owner.
 
 ## Prepare the verification app
 

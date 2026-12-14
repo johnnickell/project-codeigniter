@@ -59,6 +59,7 @@ use Fight\AccessControl\Domain\AccessControl\Authorization\AuthenticatedUserPrin
 use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\Command\RequestPasswordReset;
 use Fight\AccessControl\Domain\AccessControl\RefreshSession\Command\RevokeSession;
 use Fight\AccessControl\Domain\AccessControl\RefreshSession\Exception\SessionAdministrationAuthorizationException;
+use Fight\AccessControl\Domain\AccessControl\Role\RoleRepository;
 use Fight\AccessControl\Domain\AccessControl\User\PasswordHash;
 use Fight\AccessControl\Domain\AccessControl\User\UserId;
 use Fight\Common\Adapter\Auth\Security\JwtDecoder;
@@ -304,6 +305,18 @@ class Services extends BaseService
     }
 
     /**
+     * Resolves the account role catalog through native service composition
+     */
+    public static function accountRoles(bool $getShared = true): RoleRepository
+    {
+        if ($getShared) {
+            return static::getSharedInstance('accountRoles');
+        }
+
+        return new AccountRoles(new AccountPolicy(db_connect()));
+    }
+
+    /**
      * Creates the native route-bound permission gate for current-account routes
      */
     public static function accountPermission(bool $getShared = true): PermissionFilter
@@ -325,7 +338,7 @@ class Services extends BaseService
                 new AuthoritativePrincipalResolver(
                     new AccountUserStore($db),
                     new AccountSessionStore($db),
-                    new AccountRoles($policy),
+                    static::accountRoles(),
                     new AccountPermissions($policy),
                     new AccountClock()
                 )
