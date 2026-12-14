@@ -55,7 +55,8 @@ wt -C "$main" switch --create "$branch" --base develop --path "$checkout" --no-c
 Verify the resulting registration, branch and revision, then pass its exact path to the selected skill with
 `--checkout`. Reuse an eligible registration instead of allocating if one already owns the branch. Do not depend
 on a global Worktrunk template. The default stays `<main>/.runs/worktrees/<slug>` until the installed workflow
-provider is qualified and the pilot comparison is complete. The qualified default uses a regular `.config/fight-worktree-layout`
+is qualified for external checkouts and the Agent OS/Slim pilot comparison and target layout compatibility
+checks are complete. The qualified default uses a regular `.config/fight-worktree-layout`
 containing `sibling-v1` on its own line; removing it would revert new allocations only, not move existing state.
 
 Run `./bin/runtime inspect --worktree /absolute/registered/path` to report the exact checkout, current branch and
@@ -209,9 +210,15 @@ required for this explicitly authorized rollout.
 inventories; unavailable inventory is an error. Preserve the locator until source retirement.
 Do not delete source with raw Git/rm, force Worktrunk or bypass its hooks.
 
-After required independent acceptance, exact publication verification and durable outcome recording, run from
-the canonical safe checkout running the target's dual-layout lifecycle. Retire any enrolled route first using
-its existing supplier procedure; unregistered loopback-only previews have no supplier route to retire:
+Review and QA may use exact local fixture proof for guarded runtime behavior. Live public `finish` is a
+post-publication delivery check, not a prerequisite for technical acceptance or opening the PR. After required
+independent acceptance, exact publication verification and durable outcome recording, run from the safe
+canonical checkout with the dual-layout lifecycle. If that checkout cannot safely run the entry against the
+published subject, record the exact hold in the delivery receipt and qualify it on the first eligible delivery
+with the code in place. Do not patch main or create a synthetic PR to obtain proof.
+
+Retire any enrolled route first using its existing supplier procedure; unenrolled loopback-only previews
+have no supplier route to retire:
 
 ```sh
 ./bin/runtime finish --worktree /absolute/registered/path   --outcome /absolute/surviving/outcome.md --published-oid FULL_OID   --pr https://github.com/OWNER/REPOSITORY/pull/NUMBER

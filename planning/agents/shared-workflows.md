@@ -46,6 +46,8 @@ during delivery under [publication closeout](../CONVENTIONS.md#publication-close
 acceptance/publication and canonical independent reports. Keep current delivery/cleanup results in the durable
 ignored receipt and actual PR, not tracked markers/tables, a persistent pending-merge queue or recurring
 post-merge planning chore. Planning checks stay offline; uncertain identity holds the affected action.
+Follow the [runtime retirement sequence](../../docs/engineering/LOCAL_TOOLING.md#retire-docker-before-source):
+exact fixture proof is for technical assessment; live `runtime finish` with eligible publication proof is for delivery.
 
 Before reconciliation, pre-publication and final handoff bind the live default against CodeIgniter's `develop`
 policy and existing subject PR using the resolved provider's `.pi/skills/land/scripts/bind-target.py` with target
@@ -84,5 +86,7 @@ Record configured model identity separately from observed execution. Native tool
 
 `/var/terminal/` and `/var/herdr-workspace/` are ignored operator/runtime state; unrelated application `var/` is
 not blanket-ignored. Preserve existing files and inspect ignores/status/staged paths before committing.
-Label source walkthroughs, actual discovery/status observations and live probes separately; record unavailable
-qualifications without turning inherited receipts into target acceptance.
+Fight Agent OS qualifies native Pi intake, fresh-session recovery and trusted role routing. CodeIgniter verifies
+its own layout, exact checkout selection, canonical run-evidence placement and runtime behavior. Label source
+walkthroughs, actual discovery/status observations and live probes separately; inherited provider evidence does
+not establish target acceptance.
