@@ -12,8 +12,6 @@ use Throwable;
  */
 final class Build
 {
-    public const DIRECTORY = '.runs/build';
-
     private const POINTER = 'var/build.json';
     private const PHASE_ENV = ['env', 'XDEBUG_MODE=off', 'COMPOSER_DISABLE_NETWORK=1', 'COMPOSER_NO_INTERACTION=1'];
 
@@ -26,18 +24,17 @@ final class Build
     {
         putenv('GIT_OPTIONAL_LOCKS=0');
         putenv('GIT_NO_LAZY_FETCH=1');
-        if (
-            $native && (getenv('GIT_INDEX_FILE') !== false
-            || trim(Command::capture(['git', 'rev-parse', '--show-toplevel'])) !== getcwd())
-        ) {
-            throw new RuntimeException('Use the checkout root and its native Git index.');
+        $root = getcwd();
+        if ($root === false) {
+            throw new RuntimeException('Cannot read the working directory.');
         }
-        $paths = [self::DIRECTORY, '.runs/cache', 'var/cache/', 'var/reports/coverage'];
+        $runtime = new Runtime($root);
+        $paths = ['.runs/cache', 'var/cache/', 'var/reports/coverage'];
         foreach ($native ? $paths : [...$paths, self::POINTER] as $path) {
             Storage::ignored($path);
         }
         Storage::directory('var');
-        $lock = Storage::checkoutLock();
+        $lock = $runtime->checkoutLock();
         try {
             pcntl_async_signals(true);
             foreach ([SIGHUP, SIGINT, SIGTERM] as $signal) {
@@ -45,13 +42,13 @@ final class Build
                     $this->signal = $number;
                 });
             }
-            $directory = Storage::directory(self::DIRECTORY.'/'.bin2hex(random_bytes(12)));
+            $directory = Storage::directory(bin2hex(random_bytes(12)), $runtime->verificationEvidence());
             $log = fopen($directory.'/build.log', 'xb');
             if ($log === false) {
                 throw new RuntimeException('Could not create a private build log.');
             }
             try {
-                return $this->verify($force, $native, $directory, $log);
+                return $this->verify($force, $native, $runtime, $directory, $log);
             } finally {
                 fclose($log);
             }
@@ -65,21 +62,31 @@ final class Build
      *
      * @param boolean $force
      * @param boolean $native
+     * @param Runtime $runtime
      * @param string $directory
      * @param resource $log
      */
-    private function verify(bool $force, bool $native, string $directory, $log): int
+    private function verify(bool $force, bool $native, Runtime $runtime, string $directory, $log): int
     {
-        $root = getcwd();
         $started = hrtime(true);
-        Command::line($log, 'Build log: '.$root.'/'.$directory."/build.log\n");
+        Command::line($log, 'Build log: '.$directory."/build.log\n");
         $before = $after = null;
         $status = 1;
         $key = $outputs = $reused = null;
         try {
             $before = Source::snapshot();
             Command::line($log, 'Starting source/index snapshot: '.Source::digest($before)."\n");
-            $status = $this->runChecks($force, $native, $directory, $log, $before['files'], $key, $outputs, $reused);
+            $status = $this->runChecks(
+                $force,
+                $native,
+                $runtime,
+                $directory,
+                $log,
+                $before['files'],
+                $key,
+                $outputs,
+                $reused
+            );
         } catch (Throwable $error) {
             Command::line($log, 'Build incomplete: '.$error->getMessage()."\n");
         } finally {
@@ -108,6 +115,9 @@ final class Build
         ));
         $result = [
             'exit'          => $status,
+            'checkout'      => $runtime->root,
+            'project'       => $runtime->project,
+            'head'          => $before['head'] ?? null,
             'source_before' => $before === null ? null : Source::digest($before),
             'source_after'  => $after === null ? null : Source::digest($after),
             'application'   => $key,
@@ -121,7 +131,7 @@ final class Build
         Storage::write($directory.'/result.json', json_encode($result, JSON_THROW_ON_ERROR)."\n");
         if ($status === 0 && $key !== null && $outputs !== null && $reused === null) {
             Storage::write(self::POINTER, json_encode([
-                'run'    => $directory,
+                'run'    => basename($directory),
                 'result' => Source::fileHash($directory.'/result.json')
             ], JSON_THROW_ON_ERROR)."\n");
         }
@@ -134,6 +144,7 @@ final class Build
      *
      * @param boolean $force
      * @param boolean $native
+     * @param Runtime $runtime
      * @param string $directory
      * @param resource $log
      * @param array<string, string> $files
@@ -148,6 +159,7 @@ final class Build
     private function runChecks(
         bool $force,
         bool $native,
+        Runtime $runtime,
         string $directory,
         $log,
         array $files,
@@ -167,14 +179,12 @@ final class Build
 
             return $planning;
         }
-        $root = getcwd();
-        if ($root === false) {
-            throw new RuntimeException('Cannot read the working directory.');
-        }
-        $home = Storage::directory($directory.'/composer');
+        // Only scratch needed inside /app stays in the disposable checkout.
+        $scratch = Storage::directory('var/cache/build/'.basename($directory));
+        $home = Storage::directory($scratch.'/composer');
         // Composer may look in default repositories even for `prohibits php --locked`.
         Storage::write($home.'/config.json', '{"repositories":{"packagist.org":false}}'."\n");
-        $phaseRoot = $native ? $root : '/app';
+        $phaseRoot = $native ? $runtime->root : '/app';
         $command = [...self::PHASE_ENV, 'COMPOSER_HOME='.$phaseRoot.'/'.$home,
             'COMPOSER_CACHE_DIR='.$phaseRoot.'/var/cache/composer', $native ? PHP_BINARY : 'php',
             'scripts/build-phases.php'];
@@ -188,13 +198,12 @@ final class Build
 
             return $status;
         }
-        $runtime = new Runtime($root);
         $app = $runtime->app();
         Command::line(
             $log,
             sprintf("Compose project %s, app %s (started %s), image %s.\n", $runtime->project, ...array_values($app))
         );
-        $proof = $directory.'/mount';
+        $proof = $scratch.'/mount';
         Storage::write($proof, random_bytes(32));
         $ready = Command::run($runtime->exec($app['id'], [...$command, '--preflight', $proof,
             Source::fileHash($proof)]), $log);
@@ -209,7 +218,7 @@ final class Build
         } catch (Throwable $error) {
             Command::line($log, 'Application reuse unavailable: '.$error->getMessage()."\n");
         }
-        $reused = !$force && $key !== null ? $this->reuse($key, $log) : null;
+        $reused = !$force && $key !== null ? $this->reuse($key, dirname($directory), $log) : null;
         if ($reused !== null) {
             Command::line($log, 'Planning ran freshly; application evidence reused: '.$reused."/result.json\n");
             $status = 0;
@@ -256,19 +265,23 @@ final class Build
      * Matches a full-run result, log, inputs and artifacts before reuse
      *
      * @param string $key
+     * @param string $evidence
      * @param resource $log
      */
-    private function reuse(string $key, $log): ?string
+    private function reuse(string $key, string $evidence, $log): ?string
     {
         if (!is_file(self::POINTER)) {
             return null;
         }
         try {
             $pointer = Storage::json(Storage::read(self::POINTER));
-            $run = $pointer['run'] ?? '';
+            $id = $pointer['run'] ?? '';
+            if (!is_string($id) || !preg_match('~^[a-f0-9]{24}$~D', $id)) {
+                throw new RuntimeException('Original evidence has an old or invalid locator.');
+            }
+            $run = $evidence.'/'.$id;
             if (
-                !preg_match('~^'.self::DIRECTORY.'/[a-f0-9]{24}$~D', $run) || is_link($run)
-                || is_link($run.'/result.json') || is_link($run.'/build.log')
+                is_link($run) || is_link($run.'/result.json') || is_link($run.'/build.log')
                 || Source::fileHash($run.'/result.json') !== ($pointer['result'] ?? '')
             ) {
                 throw new RuntimeException('Original evidence is missing or changed.');

@@ -15,11 +15,11 @@ use SplFileInfo;
 final class Storage
 {
     /**
-     * Resolves a checkout-owned output directory without crossing a symlink
+     * Resolves an output directory beneath the checkout or a verified canonical root
      */
-    public static function directory(string $relative): string
+    public static function directory(string $relative, string $root = ''): string
     {
-        $directory = '';
+        $directory = $root;
         foreach (explode('/', $relative) as $part) {
             $directory .= ($directory === '' ? '' : '/').$part;
             clearstatcache(true, $directory);
@@ -47,24 +47,13 @@ final class Storage
     /**
      * Checks that generated files cannot enter Git or overwrite tracked files
      */
-    public static function ignored(string $path): void
+    public static function ignored(string $path, string $root = '.'): void
     {
-        if (Command::capture(['git', 'ls-files', '-z', '--', $path]) !== '') {
+        $git = ['git', '-C', $root];
+        if (Command::capture([...$git, 'ls-files', '-z', '--', $path]) !== '') {
             throw new RuntimeException('Generated path contains tracked source: '.$path);
         }
-        Command::capture(['git', 'check-ignore', '--quiet', '--no-index', '--', $path]);
-    }
-
-    /**
-     * Acquires a lock for the selected checkout against competing verification commands
-     *
-     * @return resource
-     */
-    public static function checkoutLock(): mixed
-    {
-        self::ignored('.runs/build');
-
-        return self::lock(self::directory('.runs/build').'/checkout.lock');
+        Command::capture([...$git, 'check-ignore', '--quiet', '--no-index', '--', $path]);
     }
 
     /**

@@ -28,7 +28,7 @@ are not target runtime qualification.
 | Planning and selection | EPIC → TICKET → TASK; records own state. [Board](../tasks/BOARD.md) selects execution; [Roadmap](../ROADMAP.md#current-decomposition-handoffs) owns planning handoffs. `next` follows [lightweight routing](../CONVENTIONS.md#lightweight-work-routing): read-only validator, all active work or first executable ready TASK, recommend and stop. Stale validation is a planning-owner hold, never automatic `--write`. `done` is not independent acceptance. |
 | Uncertain/planning work | Wayfinder owns unresolved decisions; grill writes an approved EPIC only, then accepted TICKET and TASK decomposition are separate. Research supplies cited evidence to its owner; design/prototype are disposable, design-review challenges that evidence. Inspection/adopt/audit/architecture/security-audit are not repair authority; fix diagnoses and prepares a bug TASK for human acceptance before work. Graph queries are read-only; refresh requires explicit scope. No scope expansion or production implementation follows from these artifacts. |
 | Runtime and commands | Use target `./bin/up`, `./bin/down`, `./bin/composer`, `./bin/exec`, `./bin/phpunit`, `./bin/build`. Prepare explicitly; build does not install/update. Check Compose project, source mounts and port ownership before startup. Git isolation is not runtime isolation. [WF-002](../wayfinder/tickets/WF-002-codeigniter-local-development-runtime-contract.md) records the accepted local runtime policy and upstream Mailpit route support, not CodeIgniter runtime readiness or implementation authority. |
-| Checkout and branch | Ask current checkout versus isolated worktree unless already chosen. New `feature/task-NNNNN-<slug>` branches start at `develop`; never commit to `develop`/`main`. Preserve established branches/unrelated work. Work, Build, Sync and Land retain an explicit or bound registered checkout. When fresh allocation is required, use the [target layout and output rules](../../docs/engineering/LOCAL_TOOLING.md#worktree-layout-support). Keep durable execution evidence out of disposable source and runtime. Extra scratch belongs in canonical `.runs/<YYYY-MM-DD>-<slug>/`. |
+| Checkout and branch | Ask current checkout versus isolated worktree unless already chosen. New `feature/task-NNNNN-<slug>` branches start at `develop`; never commit to `develop`/`main`. Preserve established branches/unrelated work. Work, Build, Sync and Land retain an explicit or bound registered checkout. When fresh allocation is required, use the [target layout and output rules](../../docs/engineering/LOCAL_TOOLING.md#worktree-layout-support). Keep durable execution evidence out of disposable source and runtime. Use the owning run or handoff below. |
 | Canonical evidence | Resolve the base worktree through Git common-directory/registered-worktree metadata. Provider report schemas apply at `<base>/.runs/reviews/<TASK-ID>/review.md` and `<base>/.runs/qa/<TASK-ID>/qa.md`; only the independent owners write them. Engineer evidence: `.runs/tasks/<TASK-ID>/runs/`; Build coordination and locks: `.runs/build/<TASK-ID>/`. Identify a run by project, TASK, run and revision; keep absolute host paths local. Unknown/stale report subjects need evidence-owner reconciliation, not inferred acceptance or repairs. Runtime/session state is not a report. |
 | Completion and gates | Target `done` means accepted-scope implementation plus required local verification, not self-issued independent acceptance. Record warnings/limits and pending Review/QA/delivery separately. Apply [automatic parent completion](../CONVENTIONS.md#automatic-parent-completion) in the same operation; refresh views, validate read-only, inspect frontiers and diff. `./bin/build` is mandatory before every commit/PR. Hosted checks are optional unless explicitly required by accepted TASK/policy. Test product behavior, not these instructions/tools; validate them directly. |
 | Delivery and authority | Work commits, then independent Review; accepted changed behavior needs applicable independent QA (including executable instructions), then Land within publication authority. A skill is not permission. Explicit `/skill:build` delegates its defined coordination through work, fresh Review, QA and Land to an open PR; stage roles remain narrower. `./bin/build` only runs local checks. Recommending either does not invoke it. No automatic push, PR, merge, release, deploy, enrollment or archive follows from `next`, a gate, or TASK closure. |
@@ -38,6 +38,29 @@ maintainer decisions and EPIC-00002's `needs-info` state; TASK-00005 remains res
 work; missing QA prerequisites go to evidence recovery. Accepted work with QA satisfied routes to authorized Land;
 missing publication authority goes to the human. Required-hosted-only evidence and administrative-closeout cases
 follow the provider's handoff/landing definitions with target semantics, not invented implementation changes.
+
+## Run evidence and safe updates
+
+Under canonical main's `.runs/`, Build/Sync own `build/<TASK-ID>/<run>/` and its coordination locks.
+Work and Land keep each attempt's logs and handoff under `tasks/<TASK-ID>/runs/<run>/`. Use the bound run
+when dispatched and a unique run for standalone work. Link to the local gate's canonical log and result;
+do not move verification or web runtime state into the handoff. Use `handoffs/<scope>/` for cross-task
+handoffs, not another TASK or dated root. Review and QA keep their independent reports in `reviews/` and
+`qa/`. Do not create loose logs, direct TASK folders or a separate Land tree.
+
+To recover an interrupted workflow, start with its exact canonical Build run and linked TASK handoff. Check
+project, TASK, run and candidate and inspect native workflow status before continuing. With source gone,
+read the surviving evidence from main; do not infer that a different checkout or a historical verdict owns
+new actions. Never reclaim a lock from its age or a missing process view. Keep old paths for reading.
+
+CodeIgniter uses the provider's packaged skills as-is. For installation or update, inspect the actual loaded
+provider and settings declarations. At an operator-approved idle boundary, follow `harness/pi/README.md`
+(Install) and `harness/pi/WORKFLOW.md` (Safe-boundary adoption) in that reviewed provider. Its copied-package
+flow uses `./bin/install-harness` and `./bin/install-harness --check` **from the provider**, not this target.
+Update the matching Harness and skills together, then launch the intended new Pi process and check its
+workflow selection. For a separately managed declaration, use its existing owner/update mechanism. Do not
+replace active copies or rewrite old sessions or evidence. Missing support for canonical runs holds the
+new workflow; it is not a reason to copy skills into this target or invent an alternate path.
 
 ## Integrated delivery and resource retirement
 

@@ -175,10 +175,13 @@ failure. A dirty starting tree is allowed; a change that leaves it dirty in the 
 or mode differ. The gate does not restore anyone's work. This is a before/after check, not a live monitor; it
 cannot detect edits restored before the final observation. Unsupported or unreadable snapshots fail closed.
 
-Each admitted run prints its private `.runs/build/<run>/build.log` path, with ordered commands, durations,
-exits and warnings, and writes a `result.json` after final verification. Old coverage can remain after a failed
-attempt; use the current run outcome, not the report directory alone. The local Docker success pointer is
-`var/build.json`. Reuse requires matching app container/image/start, source, governing instructions, installed
+Each admitted run prints its absolute log path under canonical main's
+`.runs/build/verification/<compose-project>/<run>/`. The log contains ordered commands, durations, exits and
+warnings. The sibling `result.json` records checkout, project, HEAD and the final result. Keep these links in
+Work or Land's TASK handoff so they still resolve after source retirement. Old coverage can remain after a
+failed attempt; use the current run outcome, not the report directory alone. The disposable Docker success
+pointer is `var/build.json` in the selected checkout; its run ID resolves only in that checkout's canonical
+verification folder. Reuse requires matching app container/image/start, source, governing instructions, installed
 `vendor/`, local `.env` bytes and mode if present, expected output artifacts, and unchanged original log and
 result. A symlinked `.env`, a symlink in tracked or unignored source, or a tracked path beneath a symlink makes
 application evidence ineligible for reuse. The host does not follow these links: an absolute link may resolve
@@ -189,19 +192,38 @@ application reuse; they are still snapshotted and checked freshly. Old formats, 
 inputs miss. Do not rerun the full suite because only the worker role changed.
 `--force` invalidates prior reuse and deliberately runs the application gate fresh.
 
-Both build modes, `./bin/phpunit` and the verification runtime lifecycle share a checkout lock. The phase
-runner also locks test/report work in case the Docker CLI disconnects before its child exits. Wait for the owner; never delete
-retained lock files to unblock a run. Do not change source, vendor or runtime or run raw tool commands that write
-shared output underneath a running gate. On interruption, wait for native processes to exit; then inspect the
-printed log and final result. A missing result or an interrupted attempt is not success. A hard kill may leave
+Both build modes, `./bin/phpunit` and the verification runtime lifecycle share `checkout.lock` in the
+canonical per-project verification folder. The phase runner also locks test/report work inside the selected
+checkout at `var/cache/build/container.lock` in case the Docker CLI disconnects before its child exits. The
+checkout marker and private Composer scratch stay in `var/cache/build/<run>/`. The linked verification app
+binds its exact checkout and read-only Git metadata, with no separate bind for canonical evidence. Main's
+verification and web app containers still bind the entire main checkout at `/app`, which includes canonical
+`.runs/`; the web service also binds main read-only. Mount visibility is not proof of an active reader, but
+hold retirement under an overlapping mount unless the [guard qualifies it](#retire-docker-before-source).
+Wait for the owner; never delete retained lock files to unblock a run. Under a running gate, do not change
+source, vendor or runtime or run raw tool commands that write shared output. On interruption, wait for native
+processes to exit; then inspect the printed log and final result. A missing result or an interrupted attempt
+is not success. A hard kill may leave
 private `var/cache/coverage.*` staging and no final snapshot; preserve the log, confirm the writer is gone and
 run the gate again. No source cleanup or force reset is needed.
 
-The selected runtime path contains generated Compose configuration and a locator, not another resource
-inventory or worker/PID ledger. Application boot never depends on `.runs/`.
+For linked checkouts the verification model `verification-compose.json` lives beside the pinned locator;
+main uses `var/cache/verification/`. The selected runtime path contains generated Compose configuration
+and a locator, not another resource inventory or worker/PID ledger. Application boot never depends on `.runs/`.
 Keep evidence while consumed; record final results in the existing work record/PR before retiring exact owned
 scratch and generated output. Preserve unknown/unique data and unrelated sessions. No new TASK record is
 required for this explicitly authorized rollout.
+
+### Adopt the evidence paths at an idle boundary
+
+Before updating an existing checkout, let its old build, focused tests and verification lifecycle commands
+finish, including any container-side phases. Old and new wrappers use different locks; do not overlap them
+on the same checkout. Update through normal Git integration. Keep old logs, locks, and generated models in
+place; the next normal build misses an old `var/build.json` and records a new result. A prepared verification
+app remains usable. Its next verification lifecycle command renders a new model at the pinned runtime location.
+No migration, installation setting, layout switch, or symlink is needed for the local wrappers.
+
+For role handoffs and shared workflow upgrades, use the [target workflow binding](../../planning/agents/shared-workflows.md#run-evidence-and-safe-updates).
 
 ## Retire Docker before source
 
