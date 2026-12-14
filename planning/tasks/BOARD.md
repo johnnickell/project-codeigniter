@@ -85,10 +85,12 @@ planning decision; CodeIgniter's primary Mailpit inbox has not been verified.
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
+| 2 | [TASK-00039](00039-TASK.md) | Qualify and enable external worktree allocation for CodeIgniter | — (standalone chore) | ready-for-agent | — | — |
 | 7 | [TASK-00022](00022-TASK.md) | Browse Users and manage account status | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | ready-for-agent | — | — |
 | 8 | [TASK-00023](00023-TASK.md) | Invite users and recover pending delivery | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | ready-for-agent | — | — |
 | 11 | [TASK-00026](00026-TASK.md) | Browse Roles and Permissions | [TICKET-00013 — Manage custom Roles and browse Permissions](../tickets/00013-TICKET.md) | ready-for-agent | — | — |
 | — | [TASK-00028](00028-TASK.md) | Qualify PostgreSQL for the starter's database integration tests | — (standalone chore) | ready-for-agent | — | — |
+| — | [TASK-00040](00040-TASK.md) | Reconcile historical CodeIgniter run evidence | — (standalone chore) | ready-for-agent | — | — |
 
 ## Waiting
 
