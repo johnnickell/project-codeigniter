@@ -51,4 +51,20 @@ final class AccountApi extends BaseController
     {
         return service('accountPrincipal')->respond($this->incoming(), $this->response);
     }
+
+    /**
+     * Returns the admitted account's active-session page
+     */
+    public function ownedSessions(): ResponseInterface
+    {
+        return service('accountOwnedSessions')->list($this->incoming(), $this->response);
+    }
+
+    /**
+     * Revokes the admitted account's selected non-current session
+     */
+    public function revokeOwnedSession(string $id): ResponseInterface
+    {
+        return service('accountOwnedSessions')->revoke($this->incoming(), $this->response, $id);
+    }
 }

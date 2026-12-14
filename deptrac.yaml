@@ -24,7 +24,7 @@ deptrac:
     - name: AccountHttp
       collectors:
         - type: directory
-          value: app/Services/(Account(ErrorProjection|Principal|Reads|Sessions|Validation)|Password(Inputs|Trace))\.php$
+          value: app/Services/(Account(ErrorProjection|OwnedSessions|Principal|Reads|Sessions|Validation)|OwnedSessionView|Password(Inputs|Trace))\.php$
     - name: AccountPersistence
       collectors:
         - type: directory

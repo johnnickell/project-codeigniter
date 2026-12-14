@@ -52,8 +52,8 @@ mkdir -m 0700 writable/account-capture
 
 Use a synthetic address for the preview. If the capture directory already exists, verify it is a real
 mode-0700 directory owned by the CLI user before using it; do not repurpose another run's capture. The
-migrations establish the version-controlled Super Admin role and its initial `READ_SELF_ACCOUNT`
-permission. They do **not** create or promote an identity. The password-recovery migration preserves existing
+migrations install the Super Admin role record. The version-controlled role grants `READ_SELF_ACCOUNT`,
+`READ_OWN_SESSIONS` and `DELETE_OWN_SESSIONS`. Migrations do **not** create or promote an identity. The password-recovery migration preserves existing
 sessions at authentication version 1 and cannot downgrade that security state. Spark reserves one administrator,
 assigns the role and commits the pending user and encrypted invitation together. Only after commit can the
 released delivery handler claim and invoke the private capture. It contacts no external mail service.
@@ -105,6 +105,17 @@ If capture is unconfirmed, check committed state and the private mailbox before 
 complete links and capture contents out of logs and issue text. Verify production separately using synthetic
 configuration and no live delivery.
 
+## Inspect and revoke your own sessions
+
+Sign in to the same synthetic account in two separate browser profiles, not two tabs sharing a cookie.
+In the first profile, open **Account** → **Active sessions**. The list identifies the current session.
+This host does not store device hints, so the browser and device labels are unknown. Confirm revocation of
+only the other profile. Check that the list loads again without that session and that the second profile
+cannot regain access by reloading `/account`. Sign out from the first profile to end its current session.
+Same-origin tabs can receive a best-effort notification; separate browser profiles lose server access at the
+next protected request, not via a guaranteed push. If revocation is unconfirmed, check the refreshed list
+before deciding whether another confirmation is needed. Do not replay the request automatically.
+
 ## HTTP and production boundary
 
 | Route | Contract |
@@ -117,6 +128,8 @@ configuration and no live delivery.
 | `POST /api/v1/auth/password-reset/complete` | Same-origin and CSRF-bound. Valid submitted reset credential consumes the grant and changes the password atomically with session revocation. |
 | `POST /api/v1/auth/password/change` | Same-origin with current Bearer authority and native `READ_SELF_ACCOUNT` admission. Checks the admitted session and current password before changing authority. `409` allows current-password correction; absent, stale or lost authority receives `401`. |
 | `GET /api/v1/me` | Short-lived Bearer token plus current session, user and native `READ_SELF_ACCOUNT` admission; safe ID, canonical email and role/permission names. |
+| `GET /api/v1/me/sessions` | Current Bearer session and `READ_OWN_SESSIONS`. Defaults to page 1 with 25 rows; accepts `page` (1–1000) and `per_page` (1–100). Rows are ordered by creation time and ID. |
+| `DELETE /api/v1/me/sessions/{id}` | Current Bearer session, exact HTTPS Origin, empty JSON object and `DELETE_OWN_SESSIONS`. No authentication cookies are used by this route. Current target returns `409` with `use_logout`; a missing, foreign or no-longer-usable target returns `404`. |
 
 A native before filter checks the matched action's admission declaration and runs its declared Fight validation
 rules on bounded JSON. Keep the baseline fields and rules. Only extra length bounds may follow the baseline,

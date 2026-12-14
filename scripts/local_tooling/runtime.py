@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -32,8 +33,16 @@ def compose(root, selector=None, main=False):
     safe, checkout, project, entry, isolated = selected(root, selector, main)
     require(checkout.is_dir(), 'Selected source is absent')
     paths = state_paths(safe, checkout, project)
-    locator(paths, checkout, project)
+    locator(safe, paths, checkout, project)
     guard(safe, checkout, project)
+    args, env, override = full_web_config(root, checkout, project, isolated)
+    pin(safe, paths, checkout, project, entry)
+    write_private(paths[0] / 'override.yaml', override)
+    args += ['--file', str(paths[0] / 'override.yaml')]
+    return args, env, (safe, checkout, project, entry, isolated)
+
+
+def full_web_config(root, checkout, project, isolated):
     for relative in ('vendor', 'var', 'client/node_modules'):
         base = checkout / relative
         require(not base.is_symlink() and (not base.exists() or base.is_dir()), 'Mutable tree must belong to this checkout: ' + relative)
@@ -90,10 +99,7 @@ def compose(root, selector=None, main=False):
             for name in model[group]:
                 override += ['  ' + name + ':', '    name: ' + json.dumps(project + '_' + name),
                              '    labels: ' + json.dumps({'io.fight.checkout': str(checkout)})]
-    pin(paths, checkout, project, entry)
-    write_private(paths[0] / 'override.yaml', '\n'.join(override) + '\n')
-    args += ['--file', str(paths[0] / 'override.yaml')]
-    return args, env, (safe, checkout, project, entry, isolated)
+    return args, env, '\n'.join(override) + '\n'
 
 
 def container_inventory(root):
@@ -112,7 +118,7 @@ def container_inventory(root):
 
 def guard(root, checkout, project):
     containers = container_inventory(root)
-    owned = set()
+    owned = {}
     for container in containers:
         labels = container['Config'].get('Labels') or {}
         if labels.get('com.docker.compose.project') != project:
@@ -120,7 +126,7 @@ def guard(root, checkout, project):
         require(labels.get('io.fight.checkout') == str(checkout), 'Unknown/foreign project container; retain it')
         require(all(Path(m['Source']).resolve() == checkout for m in container['Mounts']
                     if m['Type'] == 'bind' and m['Destination'] == '/app'), 'Project container mounts another checkout')
-        owned.add(container['Id'])
+        owned[container['Id']] = container
     for kind in ('volumes', 'networks'):
         for resource in native_ids(root, kind, project):
             value = query(['docker', kind[:-1], 'inspect', resource], root)[0]
@@ -133,6 +139,68 @@ def guard(root, checkout, project):
                 require(not any(c['Id'] not in owned and any(n.get('NetworkID') == value['Id']
                         for n in c['NetworkSettings']['Networks'].values()) for c in containers),
                         'Network has a foreign/stopped consumer')
+    return list(owned.values())
+
+
+def qualify_verification_locator(safe, checkout, project, state, owned):
+    model = state / 'verification-compose.json'
+    require(model.is_file() and not model.is_symlink() and model.lstat().st_nlink == 1
+            and len(owned) == 1 and not native_ids(safe, 'volumes', project),
+            'Expected one retained verification app, its local model and no data volumes')
+    app = owned[0]
+    labels = app['Config']['Labels']
+    mounts = {(m['Type'], m['Source'], m['Destination'], m['RW']) for m in app['Mounts']}
+    git = str(common(checkout))
+    networks = native_ids(safe, 'networks', project)
+    require(app['State']['Running'] and labels.get('io.fight.verification-runtime') == '1'
+            and labels.get('com.docker.compose.service') == 'app'
+            and labels.get('com.docker.compose.project.working_dir') == str(checkout)
+            and labels.get('com.docker.compose.project.config_files') == f'{checkout}/compose.yaml,{model}'
+            and len(mounts) == len(app['Mounts'])
+            and mounts == {('bind', str(checkout), '/app', True), ('bind', git, git, False)}
+            and not any(app['NetworkSettings']['Ports'].values())
+            and len(networks) == 1
+            and set(app['NetworkSettings']['Networks']) == {project + '_default'}
+            and app['NetworkSettings']['Networks'][project + '_default']['NetworkID'].startswith(networks[0]),
+            'Live verification app does not match the exact runtime model, mounts and private network')
+
+
+def qualify_stopped_verification_locator(safe, checkout, project, state, saved, entry):
+    # Normal verification down leaves its exact portless model, but no app, network or data volume.
+    model = state / 'verification-compose.json'
+    require(saved is not None and model.is_file() and not model.is_symlink() and model.lstat().st_nlink == 1
+            and {path.name for path in state.iterdir()} == {'locator.json', model.name}
+            and not any(native_ids(safe, kind, project) for kind in ('containers', 'networks', 'volumes')),
+            'Expected only a normally stopped verification locator and model, with no native resources')
+    labels = {'io.fight.checkout': str(checkout).replace('$', '$$'), 'io.fight.verification-runtime': '1'}
+    require(json.loads(model.read_text()) == {
+        'services': {'app': {'image': project + '-app', 'labels': labels}},
+        'networks': {'default': {'name': project + '_default', 'labels': labels}},
+    }, 'Stopped verification model does not match the exact checkout and project')
+    return legacy_revision(checkout, saved, entry)
+
+
+def legacy_revision(checkout, saved, entry):
+    head = (saved or {}).get('head')
+    require(isinstance(head, str) and re.fullmatch(r'[0-9a-f]{40}|[0-9a-f]{64}', head),
+            'Invalid legacy locator revision')
+    text(['git', 'merge-base', '--is-ancestor', head, entry['head']], checkout)
+    return head
+
+
+def qualify_web_locator(root, safe, checkout, project, state):
+    model = state / 'override.yaml'
+    _, _, expected = full_web_config(root, checkout, project, isolated=True)
+    require(model.is_file() and not model.is_symlink() and model.lstat().st_nlink == 1
+            and model.read_bytes() == expected.encode(),
+            'Full web override does not match the exact checkout and project; retain state')
+    owned = guard(safe, checkout, project)
+    labels = [container['Config']['Labels'] for container in owned]
+    require(not any(value.get('io.fight.verification-runtime') for value in labels)
+            and (not labels or any(value.get('com.docker.compose.project.working_dir') == str(checkout)
+                                   and value.get('com.docker.compose.project.config_files') ==
+                                   f'{checkout}/compose.yaml,{model}' for value in labels)),
+            'Expected a stopped full web slot or a matching full web Compose container')
 
 
 def image_tags(root, project):
@@ -155,7 +223,7 @@ def down(root, selector=None):
         print('Runtime already absent; shared images and caches retained', flush=True)
         return
     paths = state_paths(safe, checkout, project)
-    saved = locator(paths, checkout, project)
+    saved = locator(safe, paths, checkout, project)
     legacy = configuration(root).get('legacy_down', [])
     if legacy:
         run([*legacy, str(checkout)], root)
@@ -167,7 +235,7 @@ def down(root, selector=None):
         print('Runtime already absent; shared images and caches retained', flush=True)
         return
     if checkout.is_dir():
-        pin(paths, checkout, project, entry)
+        pin(safe, paths, checkout, project, entry)
     else:
         require(saved is not None, 'Missing locator for removed source')
     cleanup = paths[0] / 'down.json'
@@ -207,14 +275,20 @@ def down(root, selector=None):
 def main(root):
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('up', 'down', 'docker', 'inspect', 'finish', 'image-name', 'verification-state'))
+    parser.add_argument('action', choices=('up', 'down', 'docker', 'inspect', 'finish', 'image-name',
+                                          'verification-state', 'reconcile-web'))
     parser.add_argument('--worktree')
     parser.add_argument('--build-only', action='store_true')
     parser.add_argument('--task', help='Actual TASK identity for an enrolled new worktree')
     parser.add_argument('--outcome')
     parser.add_argument('--published-oid')
     parser.add_argument('--pr')
+    parser.add_argument('--reconcile-locator', nargs=2, type=int, metavar=('DEV', 'INO'))
     args, argv = parser.parse_known_args()
+    require(args.reconcile_locator is None or args.action in ('verification-state', 'reconcile-web'),
+            '--reconcile-locator requires verification-state or reconcile-web')
+    require(args.action != 'reconcile-web' or args.reconcile_locator is not None,
+            'reconcile-web requires --reconcile-locator DEV INO')
     if args.action == 'image-name':
         require(len(argv) == 1 and argv[0].replace('-', '').isalnum(), 'Expected one image role')
         print(selected(root, args.worktree)[2] + '-' + argv[0])
@@ -223,23 +297,37 @@ def main(root):
         require(not argv, 'Unexpected down arguments')
         down(root, args.worktree)
         return 0
-    if args.action in ('inspect', 'verification-state'):
+    if args.action in ('inspect', 'verification-state', 'reconcile-web'):
         require(not argv, 'Unexpected runtime selection arguments')
         safe, checkout, project, entry, isolated = selected(root, args.worktree, removed=args.action == 'inspect')
         paths = state_paths(safe, checkout, project)
-        saved = locator(paths, checkout, project)
-        if args.action == 'verification-state':
-            require(isolated and checkout.is_dir() and args.worktree == str(checkout),
-                    'Verification state requires an exact linked checkout')
-            guard(safe, checkout, project)
-            pin(paths, checkout, project, entry)
-            print(paths[0])
-        else:
+        saved = locator(safe, paths, checkout, project)
+        if args.action == 'inspect':
             guard(safe, checkout, project)
             print(json.dumps({'checkout': str(checkout), 'project': project, 'runtime': str(paths[0]),
                 'branch': entry.get('branch') if entry else None, 'head': entry.get('head') if entry else None,
                 'locator': str(paths[0] / 'locator.json') if saved else None,
                 'resources': {kind: native_ids(safe, kind, project) for kind in ('containers', 'networks', 'volumes')}}))
+            return 0
+        require(isolated and checkout.is_dir() and args.worktree == str(checkout),
+                'Runtime state requires an exact linked checkout')
+        legacy_head = None
+        if args.action == 'reconcile-web':
+            legacy_head = legacy_revision(checkout, saved, entry)
+            qualify_web_locator(root, safe, checkout, project, paths[0])
+        else:
+            owned = guard(safe, checkout, project)
+            if args.reconcile_locator is not None:
+                if owned:
+                    qualify_verification_locator(safe, checkout, project, paths[0], owned)
+                else:
+                    legacy_head = qualify_stopped_verification_locator(safe, checkout, project, paths[0], saved, entry)
+        if args.reconcile_locator is not None:
+            require(selected(root, args.worktree) == (safe, checkout, project, entry, isolated)
+                    and state_paths(safe, checkout, project) == paths,
+                    'Worktree registration or runtime path changed before reconciliation')
+        pin(safe, paths, checkout, project, entry, reconcile=args.reconcile_locator, legacy_head=legacy_head)
+        print(paths[0])
         return 0
     if args.action == 'finish':
         require(not argv and args.worktree and args.outcome and args.published_oid and args.pr,

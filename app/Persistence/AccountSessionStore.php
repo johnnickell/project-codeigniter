@@ -71,15 +71,23 @@ final readonly class AccountSessionStore implements RefreshSessionRepository
      */
     public function getByUserId(UserId $userId, DateTimeImmutable $at, Pagination $pagination): ResultSet
     {
-        // shortcut: this first-account slice has no session-list endpoint; move paging into SQL before exposing it.
-        $sessions = $this->getAllActiveByUserId($userId, $at);
-        $page = array_slice($sessions, $pagination->offset(), $pagination->limit());
+        $active = $this->db->table('account_sessions')->where(self::active($userId, $at));
+        $count = (clone $active)->select('COUNT(*) AS total_records', false);
+        $page = $active->orderBy('created_at', 'ASC')->orderBy('id', 'ASC')
+            ->limit($pagination->limit(), $pagination->offset())->getCompiledSelect();
+        // Count and page share one statement snapshot; an empty page still carries the count.
+        $rows = $this->rows($this->db->newQuery()->fromSubquery($count, 'totals')
+            ->select('totals.total_records, s.*, d.digest, d.position AS digest_position')
+            ->join('('.$page.') s', '1 = 1', 'left', false)
+            ->join('account_session_digests d', 'd.session_id = s.id', 'left')
+            ->orderBy('s.created_at', 'ASC')->orderBy('s.id', 'ASC')->orderBy('d.position', 'ASC'));
+        $total = StoredRefreshSession::integer($rows[0]['total_records'] ?? null);
 
         return ResultSet::strict(
             $pagination->page(),
             $pagination->perPage(),
-            count($sessions),
-            ArrayList::of(RefreshSession::class)->replace($page)
+            $total,
+            ArrayList::of(RefreshSession::class)->replace($rows[0]['id'] === null ? [] : $this->restore($rows))
         );
     }
 
@@ -88,14 +96,7 @@ final readonly class AccountSessionStore implements RefreshSessionRepository
      */
     public function getAllActiveByUserId(UserId $userId, DateTimeImmutable $at): array
     {
-        $instant = StoredRefreshSession::instant($at);
-
-        return $this->sessions($this->query()->where([
-            's.user_id'               => $userId->toString(),
-            's.revoked'               => 0,
-            's.idle_expires_at >'     => $instant,
-            's.absolute_expires_at >' => $instant
-        ]));
+        return $this->sessions($this->query()->where(self::active($userId, $at)));
     }
 
     /**
@@ -155,6 +156,23 @@ final readonly class AccountSessionStore implements RefreshSessionRepository
         }
 
         return true;
+    }
+
+    /**
+     * Builds the usable-session conditions for exactly one account
+     *
+     * @return array<string, int|string>
+     */
+    private static function active(UserId $userId, DateTimeImmutable $at): array
+    {
+        $instant = StoredRefreshSession::instant($at);
+
+        return [
+            'user_id'               => $userId->toString(),
+            'revoked'               => 0,
+            'idle_expires_at >'     => $instant,
+            'absolute_expires_at >' => $instant
+        ];
     }
 
     /**
@@ -240,13 +258,40 @@ final readonly class AccountSessionStore implements RefreshSessionRepository
      */
     private function sessions(BaseBuilder $builder): array
     {
+        return $this->restore($this->rows($builder));
+    }
+
+    /**
+     * Reads the selected session rows
+     *
+     * @param BaseBuilder $builder
+     *
+     * @phpstan-param BaseBuilder<*> $builder
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function rows(BaseBuilder $builder): array
+    {
         $query = $builder->get();
         if (!$query instanceof BaseResult) {
             throw new RuntimeException('Could not read account sessions.');
         }
+
+        return $query->getResultArray();
+    }
+
+    /**
+     * Restores each complete session once
+     *
+     * @param list<array<string, mixed>> $rows
+     *
+     * @return list<RefreshSession>
+     */
+    private function restore(array $rows): array
+    {
         $sessions = [];
         $records = [];
-        foreach ($query->getResultArray() as $row) {
+        foreach ($rows as $row) {
             $id = StoredRefreshSession::text($row['id']);
             $records[$id] ??= ['row' => $row, 'digests' => []];
             if (StoredRefreshSession::integer($row['digest_position']) !== count($records[$id]['digests'])) {

@@ -48,7 +48,7 @@ final readonly class AccountPolicy
         return Role::reconstitute(
             RoleId::fromString(self::ROLE_ID),
             RoleName::fromString(Role::SUPER_ADMIN_NAME),
-            [PermissionId::fromString(self::READ_SELF_ID)],
+            array_map(PermissionId::fromString(...), array_keys(AccountPermissions::MANAGED)),
             true,
             $created,
             $created,

@@ -34,24 +34,51 @@ def state_paths(safe, checkout, project):
     return (new,) if external and not (old.exists() or cache.exists()) else (old, cache)
 
 
-def locator(paths, checkout, project):
+def state_identity(path):
+    directory(path)
+    info = path.lstat()
+    return [info.st_dev, info.st_ino]
+
+
+def locator(safe, paths, checkout, project):
     path = paths[0] / 'locator.json'
     require(not path.is_symlink() and (not path.exists() or path.is_file()), 'Invalid runtime locator')
     if not path.exists():
         return None
+    require(path.lstat().st_nlink == 1, 'Aliased runtime locator')
     entry = json.loads(path.read_text())
     require(isinstance(entry, dict) and entry.get('path') == str(checkout) and entry.get('project') == project
             and isinstance(entry.get('branch'), str)
             and entry.get('runtime', str(paths[0])) == str(paths[0]), 'Locator identity mismatch')
     require(paths[0].parent.name != 'runtime' or entry.get('runtime') == str(paths[0]),
             'External runtime locator must pin its state path')
+    if 'main' in entry or 'identity' in entry:
+        require(entry.get('main') == str(safe) and entry.get('runtime') == str(paths[0])
+                and entry.get('identity') == state_identity(paths[0]), 'Replaced or moved runtime state: ' + str(paths[0]))
     return entry
 
 
-def pin(paths, checkout, project, entry):
-    require(locator(paths, checkout, project) is not None or not paths[0].exists(),
+def pin(safe, paths, checkout, project, entry, *, reconcile=None, legacy_head=None):
+    state = paths[0]
+    saved = locator(safe, paths, checkout, project)
+    require(saved is not None or not any(path.exists() for path in paths),
             'Unlocated runtime configuration; inspect before writing')
-    write_private(paths[0] / 'locator.json', json.dumps({**entry, 'project': project, 'runtime': str(paths[0])}) + '\n')
+    value = {**entry, 'project': project, 'runtime': str(state)}
+    if checkout != safe:
+        if reconcile is not None:
+            previous = value if legacy_head is None else {**value, 'head': legacy_head}
+            require(saved == previous and all(not path.exists() for path in paths[1:])
+                    and state_identity(state) == reconcile,
+                    'Legacy locator or observed runtime identity changed; retain state')
+        elif saved is None:
+            state.mkdir(parents=True, mode=0o700)
+        else:
+            require('identity' in saved, 'Unpinned worktree locator; inspect before reconciliation')
+        identity = state_identity(state)
+        require(identity == (reconcile if reconcile is not None else (saved or {}).get('identity', identity)),
+                'Runtime identity changed before pinning')
+        value.update(main=str(safe), identity=identity)
+    write_private(state / 'locator.json', json.dumps(value) + '\n')
 
 
 def common(root):
@@ -92,7 +119,7 @@ def resolve(root, selector=None, removed=False):
     require(not checkout.exists(), 'Foreign source is not a registered checkout')
     project = identity(safe, checkout)
     paths = state_paths(safe, checkout, project)
-    entry = locator(paths, checkout, project)
+    entry = locator(safe, paths, checkout, project)
     if entry is None:
         require(not any(path.exists() for path in paths), 'Unlocated checkout/runtime; cannot prove retirement')
     return safe, checkout, project, entry

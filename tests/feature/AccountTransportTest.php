@@ -285,6 +285,19 @@ final class AccountTransportTest extends CIUnitTestCase
         yield 'password change' => ['POST', '/api/v1/auth/password/change'];
     }
 
+    public function test_owned_session_list_requires_native_bearer_admission(): void
+    {
+        $this->configureTransport('off');
+        config(AccountTransport::class)->accessKey = bin2hex(random_bytes(32));
+
+        $result = $this->withHeaders(['Host' => 'account.test', 'Accept' => 'application/json'])
+            ->get('/api/v1/me/sessions?page=1&per_page=25');
+
+        $result->assertStatus(401);
+        self::assertSame('Bearer', $result->response()->getHeaderLine('WWW-Authenticate'));
+        self::assertSame('no-store', $result->response()->getHeaderLine('Cache-Control'));
+    }
+
     public function test_native_permission_route_fails_closed_without_the_access_key(): void
     {
         $this->configureTransport('off');

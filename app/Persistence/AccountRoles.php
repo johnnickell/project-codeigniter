@@ -65,7 +65,7 @@ final readonly class AccountRoles implements RoleRepository
      */
     public function getContainingPermission(PermissionId $id): array
     {
-        return $id->toString() === AccountPolicy::READ_SELF_ID ? $this->getManaged() : [];
+        return isset(AccountPermissions::MANAGED[$id->toString()]) ? $this->getManaged() : [];
     }
 
     /**

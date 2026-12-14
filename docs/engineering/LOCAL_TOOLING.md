@@ -64,6 +64,43 @@ revision, Compose project and locator without preparing or starting anything. Ex
 and `.runs/compose/<project>` are left where they are. Aliases, mismatched identity and competing state hold the
 affected operation. Do not move or delete either state to resolve an uncertain result.
 
+Linked-checkout locators pin the canonical main path and the runtime directory's device and inode for the
+HTTPS supplier. A previous CodeIgniter locator with `path`, `branch`, `head`, `project` and `runtime` can be
+reconciled in place only when its owner confirms the original directory with an independent device/inode
+observation and the exact Git registration. Do not use a fingerprint first observed after an uncertain move or
+replacement. At an idle boundary, use the command for the mode that created the slot.
+
+For a verification-only slot, run:
+
+```sh
+./bin/runtime verification-state --worktree /exact/registered/path --reconcile-locator DEV INO
+```
+
+The command admits either the matching running verification app (no ports or data volumes, unchanged
+revision) or a normally stopped verification slot. A stopped slot must retain only the matching five-field
+locator and verification down model, with no project containers, networks or volumes. The original revision
+must be the current revision or its ancestor on the same registered branch. After successful reconciliation,
+restart a stopped app with `./bin/up --verification --worktree /exact/registered/path` from that checkout.
+For a full web slot, run this from the exact linked checkout, whether the stack is still up or was already
+brought down normally:
+
+```sh
+./bin/runtime reconcile-web --worktree /exact/registered/path --reconcile-locator DEV INO
+```
+
+The command requires the original five-field locator on the same registered branch and a current or ancestor
+revision. The saved full web override must match what the selected checkout would generate. Native ownership
+checks still hold foreign resources and consumers, even stopped ones; if containers remain, at least one must
+match the full Compose configuration, and none may be a verification app. The command only pins the locator:
+it does not stop containers, delete volumes or change ingress. Afterward the ordinary full Compose commands
+work again. Use `./bin/down --worktree /exact/registered/path` only when ready to discard the isolated
+stack's disposable named volumes as usual; **save any needed data first**. Then use `./bin/up --worktree
+/exact/registered/path` to prepare it again, or let the guarded retirement procedure finish an eligible teardown.
+
+If preparing HTTPS separately, rerun the supplier's exact plan. Reconciliation does not fix an existing
+identity mismatch. If the saved override no longer matches or state is unknown, moved or competing, retain it
+for its owner; do not edit the locator or bypass teardown checks.
+
 ## Prepare the verification app
 
 From the selected isolated checkout, prepare the app and dependencies for the gate:

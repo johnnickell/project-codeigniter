@@ -52,7 +52,7 @@ This sequence describes the implemented slice. Arrows are runtime calls, not sta
   The released delivery handler claims before invoking [`PrivateInvitationCapture`](app/Delivery/PrivateInvitationCapture.php)
   and separately records the outcome. The local capture never opens a mail connection. No HTTP caller can
   reserve an administrator or read capture. [`AccountPolicy`](app/Persistence/AccountPolicy.php) defines one
-  immutable initial role and permission; managed and custom catalog writes are not part of this slice.
+  immutable initial role and its own-account permissions; managed and custom catalog writes are out of scope.
 - [`AccountSessions`](app/Services/AccountSessions.php) passes validated input to released `UserAuthentication`
   and `SessionLifecycle`. The caller's transaction couples grant consumption, User authority and a new
   refresh session on activation. Login couples the new session and authority revision. The
@@ -103,7 +103,32 @@ Missing, stale or lost authority still requires authentication. Neither operatio
 The private mailbox only writes from local Spark; production serves the routes but does not stage local
 reset delivery or invoke capture.
 
-The diagrams omit public schemas, failure branches, the shared ingress implementation and out-of-scope journeys.
+Own-session requests reuse the native route permission filter and its Bearer-derived principal. The list
+query uses the admitted account and session IDs, never client-supplied owner or current-session fields.
+The store counts and selects usable sessions in one SQL snapshot, orders by creation time and ID, and applies
+paging before joining digest history. The browser receives only the safe projected View with UTC timestamps.
+The revoke route requires its own permission and exact HTTPS Origin; it rejects the current session with a
+logout conflict and treats foreign targets as missing. The released revoke handler rechecks target usability
+and ownership, commits the conditional replacement on the native connection, and emits the event after
+commit. The shared session page confirms the action and refetches without automatically replaying it.
+
+```text
+Shared Active Sessions page -> CodeIgniter routes -> native permission filter (live Bearer principal)
+  GET    + READ_OWN_SESSIONS   -> ListActiveSessions handler -> native scoped SQL -> safe paged View
+  DELETE + DELETE_OWN_SESSIONS -> same-origin, eligible own target -> synchronous CommandBus
+                               -> RevokeSession handler -> native conditional commit -> revocation event
+                               -> success response -> page refetches its list
+
+Exact Git registration + private Compose ownership -> CodeIgniter runtime tooling -> pinned locator
+  -> Agent OS HTTPS supplier checks the main path, runtime path and directory identity independently
+```
+
+The [routes](app/Config/Routes.php), [session service](app/Services/AccountOwnedSessions.php), and
+[native service registry](app/Config/Services.php) own the HTTP and package wiring. The
+[local tooling runbook](docs/engineering/LOCAL_TOOLING.md#worktree-layout-support) owns the locator and its
+legacy transition; it does not authorize HTTPS enrollment.
+
+The diagrams omit public schemas, most failure branches, the shared ingress implementation and out-of-scope journeys.
 Transaction boundaries and header compatibility are separate from independent acceptance and production deployment.
 
 StreamId tuple/hash/JSON migration consequences are documented in the [README](README.md#stable-package-baseline).

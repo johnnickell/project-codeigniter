@@ -28,11 +28,11 @@ Use the [local account runbook](docs/engineering/LOCAL_ACCOUNT.md) for locked de
 schema, migrations and a first-admin invitation on the enrolled HTTPS preview. The operator runs Spark
 explicitly; there is no setup, capture or public registration endpoint.
 
-CodeIgniter serves the boot schema 2 shell for GET `/login`, `/activate`, `/account`, `/account/password`,
-`/reset-password`, and `/reset-password/complete` only. The home page, API paths, asset misses and unsupported
-methods keep their native handling. The shell grants no authority and does not start over HTTP. The same-origin
-`/api/v1` API owns session access, password recovery and signed-in password change. The runbook explains how
-to capture a local reset link without sending production mail.
+CodeIgniter serves the boot schema 2 shell; React Router owns account pages, including `/account/sessions`.
+Explicit native routes and static assets take precedence, and the shell does not grant authority or start over
+HTTP. The same-origin `/api/v1` API owns sign-in, password recovery, signed-in password change and own-session
+management. The runbook explains how to capture local reset links without sending production mail and how to
+verify revocation with two independent browser sessions.
 
 ## Stable package baseline
 
