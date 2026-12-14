@@ -97,7 +97,7 @@ recovery actions. Human merge stays separate; preserve open-PR remote heads.
 
 Select the installed `/skill:<name>` in native Pi with the intended TASK and checkout.
 Check `fight_workflow_status` or `/fight-workflow` for the selected skill, effect, TASK, mode and bound checkout.
-Build requires the same TASK in default mode. When the checkout is unbound, pass the chosen registered checkout.
+Build requires the same TASK in default mode. For a fresh unbound selection, use the procedure below.
 Build and Sync both report phase `qa`. The skill and effect identify the coordinator.
 For a selected Build TASK, use the installed provider’s `fight_build_stage` for each fresh role, including
 repairs and cleanup-only Land. If it is unavailable, report the missing capability and hold that stage.
@@ -113,3 +113,27 @@ Fight Agent OS qualifies native Pi intake, fresh-session recovery and trusted ro
 its own layout, exact checkout selection, canonical run-evidence placement and runtime behavior. Label source
 walkthroughs, actual discovery/status observations and live probes separately; inherited provider evidence does
 not establish target acceptance.
+
+### Fresh unbound checkout selection
+
+For CodeIgniter, native Build intake reserves the run and delegates unbound Git selection to its coordinator.
+Use the same target rule if standalone Work or QA requires a fresh isolated checkout. This is not a new route
+for stage dispatch. A bound, saved or explicit registered checkout takes precedence; verify and keep it. An
+unbound selection is not permission to use main, and a resume never allocates a second checkout.
+
+1. Resolve the canonical main checkout from the Git registration and common directory. Verify origin, the fetched
+   `origin/develop` revision, the committed runnable TASK and its blockers, existing TASK branches, clean Git
+   state and current run ownership before allocating. Reuse an eligible, unambiguous registration.
+2. For fresh unbound selection, call `selectTaskCheckout(base, taskId)` from
+   `src/workflow/task-checkout.mjs` in the installed Fight Harness package resolved from actual Pi metadata.
+   Use canonical main as `base` and omit the checkout argument, so the allocator reads main's
+   [layout declaration](../../docs/engineering/LOCAL_TOOLING.md#worktree-layout-support). Do not substitute a
+   provider source checkout, a global Worktrunk template or a path computed from the terminal directory.
+3. Verify the returned full path, branch and revision against Git and `./bin/runtime inspect --worktree` with
+   that exact absolute path. For Build, record the selection in the original reserved run's `context.md` and
+   `Prepared start` in `ledger.md`, following the installed Build skill before any dispatch. Keep the original
+   run and repair allowance on resume. QA in a Build inherits that Build's registered checkout.
+
+If the installed allocator is unavailable, returns a conflict or leaves partial effects, hold selection for
+its owner. Reconcile the exact Git registration and run before retrying; do not fall back to main or create
+another checkout.

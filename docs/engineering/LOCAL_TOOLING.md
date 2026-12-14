@@ -44,9 +44,16 @@ exact source checkout. Composer, the application and the gate write through its 
 source retirement removes that disposable output with the checkout. Keep durable execution evidence under
 canonical main's ignored `.runs/`, not in the source or runtime slot.
 
-Use the sibling layout for a new, explicitly selected checkout only after checking the path and the effective
-Worktrunk startup hooks. From the verified main checkout, with `main`, `branch` and a vacant canonical sibling
-`checkout` set to their exact values:
+New isolated allocations use the sibling layout when canonical main has the regular file
+[`.config/fight-worktree-layout`](../../.config/fight-worktree-layout) containing exactly `sibling-v1` and one LF.
+The [target workflow binding](../../planning/agents/shared-workflows.md#fresh-unbound-checkout-selection)
+explains how Fight selects the path when native Pi leaves the checkout unbound. An eligible existing registration
+is reused, not moved. Main is selected only by explicit request. A reviewed revert of the declaration restores
+`<main>/.runs/worktrees/<slug>` for new allocations; it does not move existing source, runtime or evidence.
+An invalid declaration holds new allocation rather than selecting a different path.
+
+For a separately authorized manual selection, check the path and effective Worktrunk startup hooks first.
+Set `main`, `branch` and a vacant canonical sibling `checkout` to their exact values:
 
 ```sh
 wt -C "$main" switch --create "$branch" --base develop --path "$checkout" --no-cd
@@ -54,10 +61,7 @@ wt -C "$main" switch --create "$branch" --base develop --path "$checkout" --no-c
 
 Verify the resulting registration, branch and revision, then pass its exact path to the selected skill with
 `--checkout`. Reuse an eligible registration instead of allocating if one already owns the branch. Do not depend
-on a global Worktrunk template. The default stays `<main>/.runs/worktrees/<slug>` until the installed workflow
-is qualified for external checkouts and the Agent OS/Slim pilot comparison and target layout compatibility
-checks are complete. The qualified default uses a regular `.config/fight-worktree-layout`
-containing `sibling-v1` on its own line; removing it would revert new allocations only, not move existing state.
+on a global Worktrunk template or use manual registration as a fallback after a failed default allocation.
 
 Run `./bin/runtime inspect --worktree /absolute/registered/path` to report the exact checkout, current branch and
 revision, Compose project and locator without preparing or starting anything. Existing legacy `var/worktrees/<project>`
