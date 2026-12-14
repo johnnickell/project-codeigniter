@@ -2,8 +2,8 @@
 
 Use host PHP CLI 8.4 or newer, Git and Docker with Compose v2 for verification. `./bin/build` also requires
 host PCNTL for interruption handling. Image and Composer downloads belong to explicit setup. Python 3 remains
-necessary for the full web/ingress lifecycle, archive command and guarded source retirement, not the gate or
-its setup. The full web lifecycle also requires native Compose `!override` support. Worktrunk is needed only
+necessary for the full web/ingress lifecycle, linked-checkout verification setup, archive command and guarded
+source retirement, not the gate or main verification setup. The full web lifecycle also requires native Compose `!override` support. Worktrunk is needed only
 for guarded source removal and must support `remove --foreground --format=json --yes`.
 
 ## Select the checkout
@@ -26,6 +26,38 @@ renaming its resources. Worktree ports bind dynamically on loopback; inspect the
 `./bin/runtime docker compose ps`. Compose health is not proof of an application/browser journey. No shared
 ingress enrollment, custom DNS, certificate enrollment, database migrations or imported main data is implicit.
 Already-enrolled local projects maintain their host binding and HTTPS preview during startup as described below.
+
+## Worktree layout support
+
+Resolve main using the Git registration and common directory, not the current directory. Work, Build, Sync and
+Land keep an explicit or saved registered checkout, even when it uses an older layout. Never move a registration
+or allocate a second checkout to resume a run. Keep coordination, run locks, handoffs and independent reports
+under main's ignored `.runs/`. Identify work by project, TASK, run and revision; host paths are local locators.
+
+The sibling layout puts source in `<main-parent>/.worktrees/<main-basename>/source/<slug>` and private runtime
+files in the adjacent `runtime/<compose-project>`. Mount the exact checkout and, when needed, read-only Git
+metadata. Never mount the shared workspace or redirect mutable paths through main. Compose overrides, locators,
+verification Compose scratch and lifecycle-generated output stay in that runtime slot. Application files such as
+`vendor/`, framework `writable/` and gate reports still belong to the exact checkout, outside main's app mount.
+
+Use the sibling layout for a new, explicitly selected checkout only after checking the path and the effective
+Worktrunk startup hooks. From the verified main checkout, with `main`, `branch` and a vacant canonical sibling
+`checkout` set to their exact values:
+
+```sh
+wt -C "$main" switch --create "$branch" --base develop --path "$checkout" --no-cd
+```
+
+Verify the resulting registration, branch and revision, then pass its exact path to the selected skill with
+`--checkout`. Reuse an eligible registration instead of allocating if one already owns the branch. Do not depend
+on a global Worktrunk template. The default stays `<main>/.runs/worktrees/<slug>` until the installed workflow
+provider is qualified and the pilot comparison is complete. The qualified default uses a regular `.config/fight-worktree-layout`
+containing `sibling-v1` on its own line; removing it would revert new allocations only, not move existing state.
+
+Run `./bin/runtime inspect --worktree /absolute/registered/path` to report the exact checkout, current branch and
+revision, Compose project and locator without preparing or starting anything. Existing legacy `var/worktrees/<project>`
+and `.runs/compose/<project>` are left where they are. Aliases, mismatched identity and competing state hold the
+affected operation. Do not move or delete either state to resolve an uncertain result.
 
 ## Prepare the verification app
 
@@ -160,8 +192,8 @@ printed log and final result. A missing result or an interrupted attempt is not 
 private `var/cache/coverage.*` staging and no final snapshot; preserve the log, confirm the writer is gone and
 run the gate again. No source cleanup or force reset is needed.
 
-Ignored `var/worktrees/<project>/` in canonical main contains generated Compose configuration and a locator,
-not a second resource inventory or a worker/PID admission ledger. Application boot never depends on `.runs/`.
+The selected runtime path contains generated Compose configuration and a locator, not another resource
+inventory or worker/PID ledger. Application boot never depends on `.runs/`.
 Keep evidence while consumed; record final results in the existing work record/PR before retiring exact owned
 scratch and generated output. Preserve unknown/unique data and unrelated sessions. No new TASK record is
 required for this explicitly authorized rollout.
@@ -173,7 +205,8 @@ native Docker inventories; unavailable inventory is an error. Preserve the locat
 Do not delete source with raw Git/rm, force Worktrunk or bypass its hooks.
 
 After required independent acceptance, exact publication verification and durable outcome recording, run from
-the canonical safe checkout:
+the canonical safe checkout running the target's dual-layout lifecycle. Retire any enrolled route first using
+its existing supplier procedure; unregistered loopback-only previews have no supplier route to retire:
 
 ```sh
 ./bin/runtime finish --worktree /absolute/registered/path   --outcome /absolute/surviving/outcome.md --published-oid FULL_OID   --pr https://github.com/OWNER/REPOSITORY/pull/NUMBER
@@ -191,10 +224,14 @@ circumvent that hold.
 
 An open PR qualifies once it is ready for review and its exact head is published. Check status
 does not affect cleanup. A verified merged PR also qualifies.
-Finish removes the checkout with Worktrunk's ordinary clean-source check and uses its
-`--force-delete` branch option for the exact published local branch. The remote PR branch survives.
-Verify source, registration, local ref, runtime and generated config absence separately.
-After successful retirement, repeat using the original absolute path; do not redirect through a surviving ref.
+Finish uses Worktrunk's ordinary clean-source and non-force branch rules. An unchanged unmerged local ref may
+be retained; the remote PR head is not deleted. Check source, registration, local ref, Docker resources and
+runtime state separately. Source and generated runtime paths both need host-consumer checks. Inspect all
+container mounts, including stopped containers, before probing processes: disjoint binds need no probe, direct
+binds hold, and a parent bind requires positive process visibility. Do not stop shared services to clear a hold.
+If Git removal completed but the locator survives, retry with the same absolute path and revision so finish can
+verify and retire only the remaining effects. After success, repeat with the original absolute path; do not
+redirect through a surviving ref.
 
 ## Runtime-free qualification fixtures
 

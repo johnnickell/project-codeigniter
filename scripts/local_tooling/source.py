@@ -10,9 +10,9 @@ import sys
 from .resources import query, require, text
 
 
-def parent_mount_unused(container, mount, checkout, source, safe):
+def parent_mount_unused(container, mount, path, source, safe):
     """Qualify parent-only exposure without stopping unrelated application services"""
-    target = str(PurePosixPath(mount['Destination']) / checkout.relative_to(source))
+    target = str(PurePosixPath(mount['Destination']) / path.relative_to(source))
     require(container['State']['Running'], 'Parent source mount requires live consumer qualification')
     configured = json.dumps({key: container['Config'].get(key) for key in ('WorkingDir', 'Entrypoint', 'Cmd')})
     require(target not in configured, 'Container configuration consumes candidate source')
@@ -79,18 +79,48 @@ def readonly_docker_handles(output, safe):
             qualified.add(pid)
 
 
-def check(checkout, safe):
-    # Exact/child mounts always hold, including stopped containers. Parent-only
-    # exposure needs positive live qualification, not shared shutdown.
-    ids = text(['docker', 'ps', '-aq'], safe).splitlines()
-    for container in query(['docker', 'inspect', *ids], safe) if ids else []:
+def check_mounts(paths, safe):
+    # Inspect running and stopped mounts before any process probe. An exact or
+    # child bind always holds; only a parent bind needs live qualification.
+    from .runtime import container_inventory
+
+    if not paths:
+        return
+    containers = container_inventory(safe)
+    names = sorted({mount['Name'] for container in containers for mount in container['Mounts']
+                    if mount['Type'] == 'volume'})
+    volumes = {value['Name']: value for value in query(['docker', 'volume', 'inspect', *names], safe)} if names else {}
+    require(set(volumes) == set(names), 'Container volume visibility unavailable')
+    parents = []
+    for container in containers:
         for mount in container['Mounts']:
-            if mount['Type'] == 'bind':
-                source = Path(mount['Source']).resolve()
-                require(source != checkout and checkout not in source.parents,
-                        'Source bind dependency remains; qualify the actual consumer before source removal')
-                if source in checkout.parents:
-                    parent_mount_unused(container, mount, checkout, source, safe)
+            kind = mount['Type']
+            if kind in ('tmpfs', 'image'):
+                continue
+            if kind == 'volume':
+                volume = volumes[mount['Name']]
+                require(volume['Driver'] == 'local', 'Container volume backing storage is unknown')
+                options = volume.get('Options') or {}
+                if options:
+                    require({'bind', 'rbind'} & set(options.get('o', '').split(',')) and options.get('device'),
+                            'Container volume backing storage is unknown')
+                reported = Path(options.get('device', mount['Source']))
+            else:
+                require(kind == 'bind', 'Container mount type is unknown')
+                reported = Path(mount['Source'])
+            require(reported.is_absolute(), 'Container bind source visibility unavailable')
+            source = reported.resolve()
+            for path in paths:
+                require(source != path and path not in source.parents,
+                        'Bind dependency remains for ' + str(path) + '; release its exact consumer')
+                if source in path.parents:
+                    require(kind == 'bind', 'Parent volume dependency remains for ' + str(path))
+                    parents.append((container, mount, path, source))
+    for container, mount, path, source in parents:
+        parent_mount_unused(container, mount, path, source, safe)
+
+
+def check_host(checkout, safe):
     result = subprocess.run(['lsof', '-nP', '-Fpuaftn', '+D', str(checkout)], cwd=safe,
                             capture_output=True, text=True, timeout=60)
     require(result.returncode in (0, 1) and not result.stderr.strip(), 'Source consumer visibility unavailable')
@@ -108,6 +138,13 @@ def check(checkout, safe):
     def walk_error(error):
         raise error
 
+    acl_batch = []
+
+    def check_acls():
+        require(len(text(['ls', '-lde', '--', *acl_batch], safe).splitlines()) == len(acl_batch),
+                'Source ACL protection or ambiguous filesystem inventory; no automatic stripping')
+        acl_batch.clear()
+
     for directory, dirs, files in os.walk(checkout, followlinks=False, onerror=walk_error):
         if Path(directory) != checkout:
             require(not os.path.lexists(Path(directory) / '.git'), 'Nested Git checkout retained')
@@ -117,5 +154,13 @@ def check(checkout, safe):
             require(info.st_uid == os.getuid() and not getattr(info, 'st_flags', 0), 'Source filesystem protection/foreign owner')
             require(not stat.S_ISSOCK(info.st_mode), 'Source socket remains')
             if sys.platform == 'darwin':
-                require(len(text(['ls', '-lde', str(path)], safe).splitlines()) == 1,
-                        'Source ACL protection; no automatic stripping')
+                acl_batch.append(str(path))
+                if len(acl_batch) == 128:
+                    check_acls()
+    if acl_batch:
+        check_acls()
+
+
+def check(checkout, safe):
+    check_mounts((checkout,), safe)
+    check_host(checkout, safe)

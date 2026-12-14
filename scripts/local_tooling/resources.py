@@ -49,8 +49,9 @@ def registrations(root):
     for block in blocks:
         fields = dict(line.split(' ', 1) if ' ' in line else (line, '') for line in block.split('\0') if line)
         if 'worktree' in fields:
-            result.append({'path': str(Path(fields['worktree']).resolve()),
-                           'branch': fields.get('branch', '').removeprefix('refs/heads/')})
+            result.append({'path': fields['worktree'],
+                           'branch': fields.get('branch', '').removeprefix('refs/heads/'),
+                           'head': fields.get('HEAD', '')})
     require(result, 'No registered Git worktrees')
     return result
 
