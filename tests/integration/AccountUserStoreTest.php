@@ -8,10 +8,14 @@ use App\Database\Migrations\CreateAccountActivationGrants;
 use App\Database\Migrations\CreateAccountPasswordResets;
 use App\Database\Migrations\CreateAccountSessions;
 use App\Database\Migrations\CreateAccountUsers;
+use App\Database\Migrations\RetainActivationGenerations;
 use App\Persistence\AccountActivationStore;
 use App\Persistence\AccountPasswordResetStore;
+use App\Persistence\AccountPermissions;
 use App\Persistence\AccountPolicy;
+use App\Persistence\AccountRoles;
 use App\Persistence\AccountSessionStore;
+use App\Persistence\AccountUserLifecycleFence;
 use App\Persistence\AccountUserStore;
 use App\Security\InvitationSecrets;
 use App\Security\PasswordResetSecrets;
@@ -22,14 +26,18 @@ use Config\AccountTransport;
 use Config\Database;
 use Config\Services;
 use DateTimeImmutable;
+use Fight\AccessControl\Application\AccessControl\Authorization\Service\AuthoritativePrincipalResolver;
 use Fight\AccessControl\Application\AccessControl\PasswordResetGrant\CommandHandler\RequestPasswordResetHandler;
 use Fight\AccessControl\Application\AccessControl\RefreshSession\Service\SessionRevocationService;
 use Fight\AccessControl\Application\AccessControl\User\PasswordManagement;
+use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationGrant;
+use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationOrigin;
 use Fight\AccessControl\Domain\AccessControl\Authorization\AuthenticatedUserPrincipal;
 use Fight\AccessControl\Domain\AccessControl\CredentialDelivery\CredentialDeliveryStatus;
 use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\Command\RequestPasswordReset;
 use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\PasswordResetCredential;
 use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\PasswordResetGrant;
+use Fight\AccessControl\Domain\AccessControl\Permission\PermissionName;
 use Fight\AccessControl\Domain\AccessControl\RefreshSession\RefreshCredential;
 use Fight\AccessControl\Domain\AccessControl\RefreshSession\RefreshSession;
 use Fight\AccessControl\Domain\AccessControl\RefreshSession\RefreshSessionId;
@@ -42,6 +50,8 @@ use Fight\Common\Adapter\Auth\Security\PhpPasswordHasher;
 use Fight\Common\Adapter\Auth\Security\PhpPasswordValidator;
 use Fight\Common\Adapter\Persistence\CodeIgniter\CodeIgniterTransactionalUnitOfWork;
 use Fight\Common\Application\Error\Exception\AuthenticationRequired;
+use Fight\Common\Application\Error\Exception\PreconditionFailed;
+use Fight\Common\Domain\Repository\Pagination;
 use Fight\Common\Domain\Value\Internet\EmailAddress;
 use PHPUnit\Framework\TestCase;
 
@@ -65,6 +75,8 @@ final class AccountUserStoreTest extends TestCase
         (new CreateAccountSessions($forge))->up();
         (new CreateAccountUsers($forge))->up();
         (new CreateAccountActivationGrants($forge))->up();
+        require_once APPPATH.'Database/Migrations/2026-12-07-000005_RetainActivationGenerations.php';
+        (new RetainActivationGenerations($forge))->up();
         require_once APPPATH.'Database/Migrations/2026-12-07-000003_CreateAccountPasswordResets.php';
         (new CreateAccountPasswordResets($forge))->up();
         $this->sessions = new AccountSessionStore($this->db);
@@ -336,6 +348,122 @@ final class AccountUserStoreTest extends TestCase
 
         $this->expectException(AuthenticationRequired::class);
         $passwords->changePassword($active->getId(), 'synthetic wrong password', 'synthetic replacement');
+    }
+
+    public function test_directory_orders_before_paging_and_retains_count_on_an_empty_page(): void
+    {
+        $at = new DateTimeImmutable('2026-12-07T10:00:00.123456+00:00');
+        $this->db->transBegin();
+        foreach ([3, 2, 1] as $index) {
+            $created = $index === 2 ? $at->modify('-1 microsecond') : $at;
+            $id = UserId::fromString('22222222-2222-4222-8222-22222222222'.$index);
+            $this->users->add(User::invite($id, EmailAddress::fromString('user'.$index.'@example.test'), $created));
+        }
+        self::assertTrue($this->db->transCommit());
+
+        $first = $this->users->getAll(Pagination::strict(1, 2, ['Created' => 'ASC']));
+        $second = $this->users->getAll(Pagination::strict(2, 2, ['Created' => 'ASC']));
+        $empty = $this->users->getAll(Pagination::strict(3, 2, ['ID' => 'DESC']));
+        $ids = $this->users->getAll(Pagination::strict(2, 2, ['ID' => 'DESC']));
+
+        self::assertSame(['user2@example.test', 'user1@example.test'], array_map(
+            static fn(User $user): string => $user->getEmail()->toString(),
+            $first->records()->toArray()
+        ));
+        self::assertSame('user3@example.test', $second->records()->toArray()[0]->getEmail()->toString());
+        self::assertSame('user1@example.test', $ids->records()->toArray()[0]->getEmail()->toString());
+        self::assertSame([], $empty->records()->toArray());
+        self::assertSame(3, $empty->totalRecords());
+    }
+
+    public function test_only_a_terminal_activation_can_be_superseded_and_history_stays_addressable(): void
+    {
+        $at = new DateTimeImmutable();
+        $secrets = new InvitationSecrets(bin2hex(random_bytes(32)));
+        $email = EmailAddress::fromString('restored@example.test');
+        $user = User::invite(UserId::generate(), $email, $at);
+        $issue = static function () use ($user, $email, $at, $secrets): ActivationGrant {
+            $credential = $secrets->generate();
+
+            return ActivationGrant::issue(
+                ActivationOrigin::PRIVATE_INVITATION,
+                $user->getId(),
+                $credential,
+                $at,
+                $at->modify('+1 day'),
+                $email,
+                $secrets->encrypt($credential->toString())
+            );
+        };
+        $initial = $issue();
+        $next = $issue();
+        $grants = new AccountActivationStore($this->db);
+        $this->db->transBegin();
+        $this->users->add($user);
+        self::assertTrue($grants->addSuccessor($initial));
+        self::assertFalse($grants->addSuccessor($next));
+        self::assertTrue($grants->replace($initial, $initial->consume($at->modify('+1 minute'))));
+        self::assertTrue($grants->addSuccessor($next));
+        self::assertTrue($this->db->transCommit());
+
+        self::assertTrue($grants->getById($initial->getId())?->isConsumed());
+        self::assertSame($next->getId()->toString(), $grants->getLatestByUserId($user->getId())?->getId()->toString());
+    }
+
+    public function test_lifecycle_write_rejects_a_stale_target_under_current_actor_authority(): void
+    {
+        $at = new DateTimeImmutable();
+        $hash = PasswordHash::fromString(password_hash('synthetic original', PASSWORD_BCRYPT));
+        $policy = new AccountPolicy($this->db);
+        $role = $policy->administrator();
+        $actor = User::invite(UserId::generate(), EmailAddress::fromString('admin@example.test'), $at);
+        $actor->assignRole($role->getId(), $at);
+        $activeActor = clone $actor;
+        $activeActor->activate($hash, $at);
+        $actorSession = $this->session($activeActor, $at);
+        $target = User::invite(UserId::generate(), EmailAddress::fromString('target@example.test'), $at);
+        $activeTarget = clone $target;
+        $activeTarget->activate($hash, $at);
+        $this->db->transBegin();
+        self::assertTrue($this->users->addWithRoleAssignments($actor, [$role]));
+        $this->users->add($target);
+        self::assertTrue($this->users->replaceAuthenticationAuthorityAndAddRefreshSession(
+            $actor,
+            $activeActor,
+            $actorSession
+        ));
+        self::assertTrue($this->users->replaceAuthenticationAuthority($target, $activeTarget));
+        self::assertTrue($this->db->transCommit());
+
+        $principal = new AuthenticatedUserPrincipal($actor->getId(), $actorSession->getId(), 1, [], []);
+        $resolver = new AuthoritativePrincipalResolver(
+            $this->users,
+            $this->sessions,
+            new AccountRoles($policy),
+            new AccountPermissions($policy),
+            new AccountClock()
+        );
+        $store = new AccountUserStore($this->db, lifecycleFence: new AccountUserLifecycleFence(
+            $this->db,
+            $resolver,
+            $principal,
+            PermissionName::fromString(AccountPermissions::DISABLE_USERS)
+        ));
+        $loser = clone $activeTarget;
+        $loser->disable($at);
+        $this->db->table('account_users')->where('id', $target->getId()->toString())->update(['auth_revision' => 2]);
+
+        $this->db->transBegin();
+        $this->expectException(PreconditionFailed::class);
+        try {
+            $store->replaceLifecycleState($activeTarget, $loser);
+        } finally {
+            $this->db->transRollback();
+            $unchanged = $this->users->getById($target->getId());
+            self::assertNotNull($unchanged);
+            self::assertSame(UserState::ACTIVE, $unchanged->getState());
+            self::assertSame(2, $unchanged->getAuthenticationAuthorityRevision());
+        }
     }
 
     /**

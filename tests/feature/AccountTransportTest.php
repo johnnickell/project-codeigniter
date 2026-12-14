@@ -15,6 +15,7 @@ use Config\AccountTransport;
 use Config\Database;
 use Config\Services;
 use DateTimeImmutable;
+use Fight\AccessControl\Application\AccessControl\Authorization\Admission\PermissionDeclaration;
 use Fight\AccessControl\Domain\AccessControl\RefreshSession\RefreshCredential;
 use Fight\AccessControl\Domain\AccessControl\RefreshSession\RefreshSession;
 use Fight\AccessControl\Domain\AccessControl\RefreshSession\RefreshSessionId;
@@ -214,9 +215,12 @@ final class AccountTransportTest extends CIUnitTestCase
         self::assertSame('fail', json_decode((string) $result->response()->getBody())->status);
     }
 
-    #[DataProvider('selfPermissionRoutes')]
-    public function test_an_authenticated_account_without_the_permission_is_denied(string $method, string $route): void
-    {
+    #[DataProvider('protectedAccountRoutes')]
+    public function test_an_authenticated_account_without_the_permission_is_denied(
+        string $method,
+        string $route,
+        ?string $permission = null
+    ): void {
         $this->configureTransport('off');
         $key = bin2hex(random_bytes(32));
         config(AccountTransport::class)->accessKey = $key;
@@ -266,6 +270,12 @@ final class AccountTransportTest extends CIUnitTestCase
 
             $result->assertStatus(403);
             self::assertSame('no-store', $result->response()->getHeaderLine('Cache-Control'));
+            if ($permission !== null) {
+                $declaration = service('router')->getMatchedRouteOptions()[PermissionDeclaration::class] ?? null;
+                self::assertInstanceOf(PermissionDeclaration::class, $declaration);
+                self::assertCount(1, $declaration->requirements);
+                self::assertSame($permission, $declaration->requirements[0]->toString());
+            }
         } finally {
             if ($db->transDepth > 0) {
                 $db->transRollback();
@@ -277,12 +287,18 @@ final class AccountTransportTest extends CIUnitTestCase
     }
 
     /**
-     * @return iterable<string, array{string, string}>
+     * @return iterable<string, array{string, string, 2?: string}>
      */
-    public static function selfPermissionRoutes(): iterable
+    public static function protectedAccountRoutes(): iterable
     {
-        yield 'current principal' => ['GET', '/api/v1/me'];
+        $user = '/api/v1/users/22222222-2222-4222-8222-222222222222';
+        yield 'current principal' => ['GET', '/api/v1/me', 'READ_SELF_ACCOUNT'];
         yield 'password change' => ['POST', '/api/v1/auth/password/change'];
+        yield 'Users list' => ['GET', '/api/v1/users', 'READ_USERS'];
+        yield 'User detail' => ['GET', $user, 'READ_USERS'];
+        yield 'enable User' => ['POST', $user.'/enable', 'ENABLE_USERS'];
+        yield 'disable User' => ['POST', $user.'/disable', 'DISABLE_USERS'];
+        yield 'restore User' => ['POST', $user.'/restore', 'RESTORE_USERS'];
     }
 
     public function test_owned_session_list_requires_native_bearer_admission(): void

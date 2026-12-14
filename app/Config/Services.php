@@ -8,11 +8,13 @@ use App\Delivery\PrivateAccountMailbox;
 use App\Delivery\PrivatePasswordResetCapture;
 use App\Filters\AccountPermission;
 use App\Persistence\AccountActivationStore;
+use App\Persistence\AccountLifecycleAudit;
 use App\Persistence\AccountPasswordResetStore;
 use App\Persistence\AccountPermissions;
 use App\Persistence\AccountPolicy;
 use App\Persistence\AccountRoles;
 use App\Persistence\AccountSessionStore;
+use App\Persistence\AccountUserLifecycleFence;
 use App\Persistence\AccountUserStore;
 use App\Security\AccountBearer;
 use App\Security\AccountLoginThrottle;
@@ -26,9 +28,11 @@ use App\Services\AccountPrincipal;
 use App\Services\AccountReads;
 use App\Services\AccountResetDelivery;
 use App\Services\AccountSessions;
+use App\Services\AccountUsers;
 use App\Services\FirstAdministrator;
 use App\Services\PasswordInputs;
 use App\Services\StarterGreeting;
+use App\Services\UserDirectoryView;
 use CodeIgniter\Config\BaseService;
 use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\RequestInterface;
@@ -53,13 +57,21 @@ use Fight\AccessControl\Application\AccessControl\RefreshSession\Service\Session
 use Fight\AccessControl\Application\AccessControl\RefreshSession\SessionLifecycle;
 use Fight\AccessControl\Application\AccessControl\User\Authentication\TokenIssuer;
 use Fight\AccessControl\Application\AccessControl\User\Authentication\UserAuthentication;
+use Fight\AccessControl\Application\AccessControl\User\CommandHandler\DisableUserHandler;
+use Fight\AccessControl\Application\AccessControl\User\CommandHandler\EnableUserHandler;
+use Fight\AccessControl\Application\AccessControl\User\CommandHandler\RestoreUserHandler;
 use Fight\AccessControl\Application\AccessControl\User\PasswordManagement;
+use Fight\AccessControl\Application\AccessControl\User\QueryHandler\ListUsersHandler;
 use Fight\AccessControl\Application\AccessControl\User\Security\AuthenticationTokenPolicy;
 use Fight\AccessControl\Domain\AccessControl\Authorization\AuthenticatedUserPrincipal;
 use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\Command\RequestPasswordReset;
+use Fight\AccessControl\Domain\AccessControl\Permission\PermissionName;
 use Fight\AccessControl\Domain\AccessControl\RefreshSession\Command\RevokeSession;
 use Fight\AccessControl\Domain\AccessControl\RefreshSession\Exception\SessionAdministrationAuthorizationException;
 use Fight\AccessControl\Domain\AccessControl\Role\RoleRepository;
+use Fight\AccessControl\Domain\AccessControl\User\Command\DisableUser;
+use Fight\AccessControl\Domain\AccessControl\User\Command\EnableUser;
+use Fight\AccessControl\Domain\AccessControl\User\Command\RestoreUser;
 use Fight\AccessControl\Domain\AccessControl\User\PasswordHash;
 use Fight\AccessControl\Domain\AccessControl\User\UserId;
 use Fight\Common\Adapter\Auth\Security\JwtDecoder;
@@ -124,6 +136,7 @@ use Fight\Common\Application\Socket\Publisher;
 use Fight\Common\Application\Templating\TemplateEngine;
 use Fight\Common\Domain\EventSourcing\EventMapper;
 use Fight\Common\Domain\EventSourcing\EventStore;
+use Fight\Common\Domain\Messaging\Command\CommandMessage;
 use Fight\Common\Domain\Value\DateTime\Timezone;
 use GuzzleHttp\Client as GuzzleHttpClient;
 use GuzzleHttp\ClientInterface as GuzzleClientInterface;
@@ -305,6 +318,25 @@ class Services extends BaseService
     }
 
     /**
+     * Composes Users reads and request-bound status changes
+     */
+    public static function accountUsers(bool $getShared = true): AccountUsers
+    {
+        if ($getShared) {
+            return static::getSharedInstance('accountUsers');
+        }
+        $users = new AccountUserStore(db_connect());
+
+        return new AccountUsers(
+            static::accountContexts(),
+            $users,
+            new ListUsersHandler($users),
+            new UserDirectoryView(static::accountRoles()),
+            self::changeAccountUserStatus(...)
+        );
+    }
+
+    /**
      * Resolves the account role catalog through native service composition
      */
     public static function accountRoles(bool $getShared = true): RoleRepository
@@ -330,18 +362,10 @@ class Services extends BaseService
                 return null;
             }
             $decoder = new JwtDecoder(config(AccountTransport::class)->accessSigningKey());
-            $db = db_connect();
-            $policy = new AccountPolicy($db);
 
             return RequestAuthority::user(new CurrentPrincipalProvider(
                 new AccountBearer($decoder, $header ?? ''),
-                new AuthoritativePrincipalResolver(
-                    new AccountUserStore($db),
-                    new AccountSessionStore($db),
-                    static::accountRoles(),
-                    new AccountPermissions($policy),
-                    new AccountClock()
-                )
+                self::accountPrincipalResolver()
             ));
         }, static::accountContexts());
         $diagnostics = new class implements SafeHttpDiagnostics {
@@ -416,7 +440,7 @@ class Services extends BaseService
             new AccountUserStore($db),
             new AccountActivationStore($db),
             static::fightTransactionalUnitOfWork(),
-            new InvitationSecrets($settings->localInvitationKey()),
+            new InvitationSecrets($settings->activationEncryptionKey()),
             new AccountClock(),
             static::fightSynchronousEventDispatcher(),
             $settings->origin,
@@ -1028,6 +1052,70 @@ class Services extends BaseService
 
         return new Flysystem(
             new LocalFilesystemAdapter(config('FightCommon')->storagePath)
+        );
+    }
+
+    /**
+     * Runs the released handler with the admitted actor and one native transaction
+     */
+    private static function changeAccountUserStatus(
+        AuthenticatedUserPrincipal $actor,
+        DisableUser|EnableUser|RestoreUser $command
+    ): void {
+        $db = db_connect();
+        $clock = new AccountClock();
+        $sessions = new AccountSessionStore($db);
+        $permission = PermissionName::fromString(match (true) {
+            $command instanceof DisableUser => AccountPermissions::DISABLE_USERS,
+            $command instanceof EnableUser => AccountPermissions::ENABLE_USERS,
+            default => AccountPermissions::RESTORE_USERS
+        });
+        $fence = new AccountUserLifecycleFence($db, self::accountPrincipalResolver(), $actor, $permission);
+        $users = new AccountUserStore($db, lifecycleFence: $fence);
+        $audit = new AccountLifecycleAudit($db);
+        $transactions = static::fightTransactionalUnitOfWork();
+        $events = static::fightSynchronousEventDispatcher();
+        if ($command instanceof RestoreUser) {
+            $secrets = new InvitationSecrets(config(AccountTransport::class)->activationEncryptionKey());
+            $handler = new RestoreUserHandler(
+                $users,
+                new AccountActivationStore($db),
+                $secrets,
+                $secrets,
+                $clock,
+                $transactions,
+                $events,
+                $audit
+            );
+        } elseif ($command instanceof DisableUser) {
+            $handler = new DisableUserHandler(
+                $users,
+                new SessionRevocationService($sessions),
+                $clock,
+                $transactions,
+                $events,
+                new AccountPasswordResetStore($db, $users),
+                $audit
+            );
+        } else {
+            $handler = new EnableUserHandler($users, $transactions, $events, $clock, $audit);
+        }
+        $handler->handle(CommandMessage::create($command));
+    }
+
+    /**
+     * Resolves live principal authority from the same native connection used for account writes
+     */
+    private static function accountPrincipalResolver(): AuthoritativePrincipalResolver
+    {
+        $db = db_connect();
+
+        return new AuthoritativePrincipalResolver(
+            new AccountUserStore($db),
+            new AccountSessionStore($db),
+            static::accountRoles(),
+            new AccountPermissions(new AccountPolicy($db)),
+            new AccountClock()
         );
     }
 

@@ -4,20 +4,23 @@ import { BrowserRouter, Link, NavLink, matchRoutes, useLocation, useNavigate, us
 import {
   AccountLinksProvider, ActivationJourney, createAccountSession, discardActivationFragment,
   LoginPage, OwnedSessionsPage, PasswordChangePage, ResetCompletionJourney, ResetRequestJourney,
-  discardResetFragment, takeActivation, takeReset, useAccountSession, useAuthority,
-  type AccountSession, type ApiConfiguration, type ResolveAccountLink,
+  UserDetail, UsersPage, discardResetFragment, takeActivation, takeReset, useAccountSession, useAuthority,
+  type AccountSession, type AdministrationNotice, type ApiConfiguration, type ResolveAccountLink,
 } from '@fight-systems/react-foundation/account';
 import { BrandProvider, Button, ShellLayout } from '@fight-systems/react-foundation/controls';
 import '@fight-systems/react-foundation/styles.css';
 import './brand.css';
 
-type SessionScreen = 'login' | 'account' | 'changePassword' | 'sessions';
+type SessionScreen = 'login' | 'account' | 'changePassword' | 'sessions' | 'users' | 'userDetail';
+const usersPath = '/admin/users';
+const userRead = [{ kind: 'authenticated' }, { kind: 'permissions', all: ['READ_USERS'] }] as const;
 
 const resolve: ResolveAccountLink = (destination) => {
   if (destination === 'home') return { href: '/', requirements: [] };
   if (destination === 'account') return { href: '/account', requirements: [{ kind: 'authenticated' }] };
   if (destination === 'signIn') return { href: '/login', requirements: [{ kind: 'public' }] };
   if (destination === 'requestReset') return { href: '/reset-password', requirements: [{ kind: 'public' }] };
+  if (destination === 'users') return { href: usersPath, requirements: userRead };
   return null;
 };
 
@@ -25,7 +28,7 @@ const activation = takeActivation(window);
 const reset = takeReset(window);
 const brand = { name: 'Fight CodeIgniter Starter' };
 
-function Account({ session, screen }: { session: AccountSession; screen: SessionScreen }) {
+function Account({ session, screen, userId }: { session: AccountSession; screen: SessionScreen; userId?: string }) {
   const navigate = useNavigate();
   const authority = useAuthority(session.authority);
   const continuity = useSyncExternalStore(session.coordinator.subscribe, session.coordinator.getSnapshot);
@@ -50,6 +53,14 @@ function Account({ session, screen }: { session: AccountSession; screen: Session
         Check session
       </Button>
     </>;
+  }
+  if (screen === 'users' || screen === 'userDetail') {
+    if (authority.status === 'authenticated' && !authority.principal.permissions.includes('READ_USERS')) {
+      return <p role="alert">Users access denied.</p>;
+    }
+    return userId ? <UserDetails key={userId} session={session} userId={userId} />
+      : <UsersPage service={session.users} cache={session.authority}
+        detailHref={(id) => `${usersPath}/${id}${window.location.search}`} />;
   }
   if (authority.status !== 'authenticated') return <p role="status">Checking session…</p>;
 
@@ -77,18 +88,31 @@ function Account({ session, screen }: { session: AccountSession; screen: Session
     <p>{authority.principal.email}</p>
     <p><Link to="/account/password">Change password</Link></p>
     {authority.principal.permissions.includes('READ_OWN_SESSIONS') && <p><Link to="/account/sessions">Active sessions</Link></p>}
+    {authority.principal.permissions.includes('READ_USERS') && <p><Link to={usersPath}>Users</Link></p>}
     <Button busy={signingOut} onClick={() => void signOut()}>Sign out</Button>
   </section>;
 }
 
-function SessionScreens({ runtime, screen }: { runtime: ApiConfiguration; screen?: SessionScreen }) {
+function UserDetails({ session, userId }: { session: AccountSession; userId: string }) {
+  const [outcome, setOutcome] = useState<{ notice: AdministrationNotice; current: () => boolean }>();
+  const backHref = usersPath + window.location.search;
+  const navigate = useNavigate();
+  return <UserDetail userId={userId} service={session.users} cache={session.authority}
+    administration={session.userAdministration} backHref={backHref} onBack={() => navigate(backHref)}
+    notice={outcome?.current() ? outcome.notice : undefined}
+    onOutcome={(notice) => setOutcome({ notice, current: session.authority.captureAuthenticationContext() })} />;
+}
+
+function SessionScreens({ runtime, screen, userId }: {
+  runtime: ApiConfiguration; screen?: SessionScreen; userId?: string;
+}) {
   const { session, retired } = useAccountSession(() => createAccountSession(runtime, () => ({
     clear() {}, dispose() {},
   })));
   if (!screen) return null;
   if (retired) return <p role="status">Reload this page to start a new session check.</p>;
   if (!session) return <p role="status">Checking session…</p>;
-  return <Account session={session} screen={screen} />;
+  return <Account session={session} screen={screen} userId={userId} />;
 }
 
 function App({ runtime }: { runtime: ApiConfiguration }) {
@@ -99,12 +123,15 @@ function App({ runtime }: { runtime: ApiConfiguration }) {
     { path: '/account', screen: 'account', element: null },
     { path: '/account/password', screen: 'changePassword', element: null },
     { path: '/account/sessions', screen: 'sessions', element: null },
+    { path: usersPath, screen: 'users', element: null },
+    { path: `${usersPath}/:userId`, screen: 'userDetail', element: null },
     { path: '/activate', publicJourney: true, element: <ActivationJourney runtime={runtime} credential={activation} /> },
     { path: '/reset-password', publicJourney: true, element: <ResetRequestJourney runtime={runtime} /> },
     { path: '/reset-password/complete', publicJourney: true, element: <ResetCompletionJourney runtime={runtime} credential={reset} /> },
     { path: '*', element: <h1>Page not found</h1> },
   ];
-  const route = matchRoutes(routes, location)?.[0]?.route;
+  const match = matchRoutes(routes, location)?.[0];
+  const route = match?.route;
   const page = useRoutes(routes);
   const screen = route?.screen;
   const [sessionStarted, setSessionStarted] = useState(Boolean(screen));
@@ -141,7 +168,7 @@ function App({ runtime }: { runtime: ApiConfiguration }) {
     // The shared journeys emit ordinary anchors; keep recognized host routes in the same session.
     if (!href?.startsWith('/') || href.startsWith('//') || matchRoutes(routes, href)?.[0]?.route.path === '*') return;
     event.preventDefault();
-    if (href !== location.pathname) navigate(href);
+    if (href !== `${window.location.pathname}${window.location.search}${window.location.hash}`) navigate(href);
   }
 
   return <BrandProvider brand={brand}>
@@ -153,7 +180,7 @@ function App({ runtime }: { runtime: ApiConfiguration }) {
             <NavLink to="/account" end>Account</NavLink>
           </nav>
           {page}
-          {sessionStarted && <SessionScreens runtime={runtime} screen={screen} />}
+          {sessionStarted && <SessionScreens runtime={runtime} screen={screen} userId={match?.params.userId} />}
         </div>
       </ShellLayout>
     </AccountLinksProvider>
