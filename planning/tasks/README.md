@@ -44,4 +44,6 @@ Legacy TASK-00005 is reserved; see [MIGRATION.md](../MIGRATION.md). [Archived TA
 | [TASK-00036](00036-TASK.md) | Keep CodeIgniter task stacks outside the shared app mount | done | — |
 | [TASK-00037](00037-TASK.md) | Keep CodeIgniter run evidence in its owning workspace | done | — |
 | [TASK-00038](00038-TASK.md) | Retire the CodeIgniter file backlog at hosted activation | needs-info | — |
+| [TASK-00039](00039-TASK.md) | Qualify and enable external worktree allocation for CodeIgniter | ready-for-agent | — |
+| [TASK-00040](00040-TASK.md) | Reconcile historical CodeIgniter run evidence | ready-for-agent | — |
 <!-- /planning:records -->
