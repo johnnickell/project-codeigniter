@@ -36,10 +36,13 @@ under main's ignored `.runs/`. Identify work by project, TASK, run and revision;
 
 The sibling layout puts source in `<main-parent>/.worktrees/<main-basename>/source/<slug>` and private runtime
 files in the adjacent `runtime/<compose-project>`. Mount the exact checkout and, when needed, read-only Git
-metadata. Never mount the shared workspace or redirect mutable paths through main. Lifecycle files (locator,
-Compose override, teardown model and verification Compose model) stay in the runtime slot. Composer, the
-application and the gate write through the exact checkout's `/app` bind: `vendor/`, `writable/`, `var/cache/`
-and `var/reports/` belong to that checkout, outside main's app mount. Startup does not prepare a second cache.
+metadata. Never mount the shared workspace or redirect mutable paths through main. Keep lifecycle-owned state
+in the runtime slot: the locator, private configuration, Compose scratch, teardown and verification models.
+Generated Composer dependencies and caches, application output and disposable build output may stay in the
+exact source checkout. Composer, the application and the gate write through its `/app` bind, including
+`vendor/`, `writable/`, `var/cache/` and `var/reports/`. Startup does not prepare a second cache. Guarded
+source retirement removes that disposable output with the checkout. Keep durable execution evidence under
+canonical main's ignored `.runs/`, not in the source or runtime slot.
 
 Use the sibling layout for a new, explicitly selected checkout only after checking the path and the effective
 Worktrunk startup hooks. From the verified main checkout, with `main`, `branch` and a vacant canonical sibling
