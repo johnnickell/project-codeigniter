@@ -85,6 +85,7 @@ planning decision; CodeIgniter's primary Mailpit inbox has not been verified.
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
+| 1 | [TASK-00041](00041-TASK.md) | Verify CodeIgniter teardown and safe cleanup beside missing binds | — (standalone chore) | ready-for-agent | — | — |
 | 2 | [TASK-00039](00039-TASK.md) | Qualify and enable external worktree allocation for CodeIgniter | — (standalone chore) | ready-for-agent | — | — |
 | 8 | [TASK-00023](00023-TASK.md) | Invite users and recover pending delivery | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | ready-for-agent | — | — |
 | 10 | [TASK-00025](00025-TASK.md) | Inspect and revoke another user's sessions | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | ready-for-agent | — | — |
