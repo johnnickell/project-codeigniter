@@ -36,9 +36,10 @@ under main's ignored `.runs/`. Identify work by project, TASK, run and revision;
 
 The sibling layout puts source in `<main-parent>/.worktrees/<main-basename>/source/<slug>` and private runtime
 files in the adjacent `runtime/<compose-project>`. Mount the exact checkout and, when needed, read-only Git
-metadata. Never mount the shared workspace or redirect mutable paths through main. Compose overrides, locators,
-verification Compose scratch and lifecycle-generated output stay in that runtime slot. Application files such as
-`vendor/`, framework `writable/` and gate reports still belong to the exact checkout, outside main's app mount.
+metadata. Never mount the shared workspace or redirect mutable paths through main. Lifecycle files (locator,
+Compose override, teardown model and verification Compose model) stay in the runtime slot. Composer, the
+application and the gate write through the exact checkout's `/app` bind: `vendor/`, `writable/`, `var/cache/`
+and `var/reports/` belong to that checkout, outside main's app mount. Startup does not prepare a second cache.
 
 Use the sibling layout for a new, explicitly selected checkout only after checking the path and the effective
 Worktrunk startup hooks. From the verified main checkout, with `main`, `branch` and a vacant canonical sibling
@@ -228,7 +229,9 @@ Finish uses Worktrunk's ordinary clean-source and non-force branch rules. An unc
 be retained; the remote PR head is not deleted. Check source, registration, local ref, Docker resources and
 runtime state separately. Source and generated runtime paths both need host-consumer checks. Inspect all
 container mounts, including stopped containers, before probing processes: disjoint binds need no probe, direct
-binds hold, and a parent bind requires positive process visibility. Do not stop shared services to clear a hold.
+binds hold, and a parent bind requires readable process views under the same mount namespace and root.
+The guard checks mounts and native host readers again after slower admission work, before native source or
+runtime removal. These are snapshots, not exclusion locks. Do not stop shared services to clear a hold.
 If Git removal completed but the locator survives, retry with the same absolute path and revision so finish can
 verify and retire only the remaining effects. After success, repeat with the original absolute path; do not
 redirect through a surviving ref.

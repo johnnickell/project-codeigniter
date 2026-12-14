@@ -6,7 +6,7 @@ import shutil
 import subprocess
 
 from .preparation import locator, pin, resolve, state_paths
-from .source import check_host, check_mounts
+from .source import check_filesystem, check_host, check_mounts
 from .resources import native_ids, query, registrations, require, run, text
 
 
@@ -123,15 +123,20 @@ def remove(root, selector, expected_oid, delivery=None, *, runtime_free_fixture=
             pinned = locator(paths, checkout, project)
             require(pinned is not None and pinned.get('head') == expected_oid and pinned['branch'] == branch,
                     'Runtime locator changed before retirement')
-            check_mounts(existing, safe)
             for path in existing:
-                check_host(path, safe)
+                check_filesystem(path, safe)
             # Keep the locator through cleanup of any earlier-layout cache.
+            remaining = existing
             for path in reversed(existing):
+                postconditions()
                 require(state_paths(safe, checkout, project) == paths and
-                        locator(paths, checkout, project) == pinned, 'Runtime identity changed before removal')
-                check_mounts((path,), safe)
+                        locator(paths, checkout, project) == pinned and
+                        tuple(p for p in paths if p.exists()) == remaining, 'Runtime identity changed before removal')
+                check_mounts(remaining, safe)
+                for candidate in remaining:
+                    check_host(candidate, safe)
                 shutil.rmtree(path)
+                remaining = remaining[:-1]
             require(not any(path.exists() or path.is_symlink() for path in paths), 'Runtime configuration remains')
         print(json.dumps({'project': project, 'eligible_closeout': True, 'source_absent': True,
                           'registration_absent': True, 'runtime_absent': True, 'config_absent': True,
@@ -181,13 +186,15 @@ def remove(root, selector, expected_oid, delivery=None, *, runtime_free_fixture=
         require(locator(paths, checkout, project) is not None or not any(path.exists() for path in paths),
                 'Unlocated runtime state')
         pin(paths, checkout, project, entry)
-    checked = ((checkout,) if present else ()) + tuple(path for path in paths if path.exists())
-    check_mounts(checked, safe)
+    def consumer_paths():
+        return tuple(path for path in paths if path.exists()) + ((checkout,) if present else ())
+
+    pinned = locator(paths, checkout, project)
+    checked = consumer_paths()
     for path in checked:
-        check_host(path, safe)
+        check_filesystem(path, safe)
     source_state()
-    # Re-read complete effective pre/post hooks in BOTH contexts immediately before
-    # the native effect, using the same inherited config/environment as removal.
+    # Re-read effective pre/post hooks in both contexts with removal's config and environment.
     removal_hooks(safe, checkout if present else safe, runtime_free_fixture=runtime_free_fixture)
     # Runtime/hook inventory is native work too: recheck source ownership last.
     if runtime_free_fixture:
@@ -197,8 +204,12 @@ def remove(root, selector, expected_oid, delivery=None, *, runtime_free_fixture=
     source_state()
     target = str(checkout) if present else branch
     require(target, 'No exact native removal target')
-    require(state_paths(safe, checkout, project) == paths, 'Runtime path changed before source removal')
+    require(state_paths(safe, checkout, project) == paths and locator(paths, checkout, project) == pinned and
+            consumer_paths() == checked, 'Runtime identity changed before source removal')
+    # Refresh both path views after slow admission. They are snapshots, not a lock.
     check_mounts(checked, safe)
+    for path in checked:
+        check_host(path, safe)
     result = subprocess.run(['wt', 'remove', '--foreground', '--format=json', '--yes', '--', target],
                             cwd=safe, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True, timeout=120)
     require(result.returncode == 0, 'Worktrunk removal failed; inspect partial effects without force')

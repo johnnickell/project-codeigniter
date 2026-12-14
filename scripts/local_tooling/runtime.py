@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from .preparation import common, directory, locator, pin, resolve, state_paths
+from .preparation import common, locator, pin, resolve, state_paths
 from .resources import Hold, native_ids, query, require, run, text, write_private
 
 
@@ -266,13 +266,6 @@ def main(root):
             from .ingress_client import ensure
             provider, registered = ensure(safe, checkout, args.task)
         prepare = configuration(root).get('startup', [])
-        paths = state_paths(safe, checkout, project)
-        output = paths[0] / 'output' if len(paths) == 1 else checkout
-        for relative in configuration(root).get('directories', []):
-            path = output / relative
-            require(output in path.parents, 'Runtime output must stay inside its owner')
-            directory(path)
-            path.mkdir(parents=True, exist_ok=True)
         if prepare:
             run(prepare, checkout, env=env)
         # Local gate evidence binds the immutable image ID. Avoid timestamped

@@ -16,23 +16,46 @@ def parent_mount_unused(container, mount, path, source, safe):
     require(container['State']['Running'], 'Parent source mount requires live consumer qualification')
     configured = json.dumps({key: container['Config'].get(key) for key in ('WorkingDir', 'Entrypoint', 'Cmd')})
     require(target not in configured, 'Container configuration consumes candidate source')
-    # Use the configured container identity: root without ptrace capabilities
-    # can have less /proc visibility than the application user. Check every
-    # process and retain source if any inspection remains unavailable.
+    invisible = 'Parent-mounted container process visibility unavailable with configured identity: ' + container['Id'][:12]
+    host = container['HostConfig']
+    require(host['PidMode'] in ('', 'private') and not host['Privileged'] and
+            not {'ALL', 'SYS_ADMIN', 'CAP_SYS_ADMIN'} & {cap.upper() for cap in host.get('CapAdd') or []} and
+            all(not PurePosixPath(m['Destination']).is_relative_to('/proc') for m in container['Mounts']),
+            invisible)
+    # Use the configured identity. The projected path is meaningful only in a
+    # proven common root and mount namespace; unobservable or racing tasks hold.
     # Return status only: no process arguments, descriptors or private data escape.
     script = r'''
+self=/proc/$$
+[ "$self/ns/pid" -ef /proc/1/ns/pid ] || exit 2
+[ "$(readlink "$self/root")" = / ] || exit 2
+awk '$4 == "/" && $5 == "/proc" && $(NF-2) == "proc" && $NF !~ /(^|,)hidepid=/ { visible = 1 }
+     END { exit !visible }' "$self/mountinfo" || exit 2
 for process in /proc/[0-9]*; do
-    [ "$process" = "/proc/$$" ] && continue
-    [ -d "$process" ] || continue
-    [ -r "$process/cmdline" ] && [ -r "$process/maps" ] && [ -r "$process/fd" ] || exit 2
-    grep -F -q -- "$1" "$process/cmdline" "$process/maps"
-    status=$?
-    [ "$status" -eq 0 ] && exit 3
-    [ "$status" -eq 1 ] || exit 2
-    for descriptor in "$process/cwd" "$process/exe" "$process"/fd/*; do
-        [ -L "$descriptor" ] || continue
-        value=$(readlink "$descriptor") || { [ ! -L "$descriptor" ] && continue; exit 2; }
-        case "$value" in "$1"|"$1"/*) exit 3 ;; esac
+    [ "$process" = "$self" ] && continue
+    threads=$(ls -A "$process/task") || exit 2
+    [ -n "$threads" ] || exit 2
+    for tid in $threads; do
+        task="$process/task/$tid"
+        [ "$task/ns/mnt" -ef "$self/ns/mnt" ] && [ "$task/root" -ef "$self/root" ] &&
+            [ "$(readlink "$task/root")" = / ] || exit 2
+        grep -F -q -- "$1" "$task/cmdline" "$task/maps"
+        status=$?
+        [ "$status" -eq 0 ] && exit 3
+        [ "$status" -eq 1 ] || exit 2
+        fds=$(ls -A "$task/fd") || exit 2
+        for descriptor in cwd exe; do
+            value=$(readlink "$task/$descriptor") || exit 2
+            case "$value" in "$1"|"$1"/*|"$1 (deleted)") exit 3 ;; /*) ;; *) exit 2 ;; esac
+        done
+        for fd in $fds; do
+            value=$(readlink "$task/fd/$fd") || exit 2
+            case "$value" in
+                "$1"|"$1"/*|"$1 (deleted)") exit 3 ;;
+                /*|'pipe:['*']'|'socket:['*']'|anon_inode:*) ;;
+                *) exit 2 ;;
+            esac
+        done
     done
 done
 '''
@@ -40,8 +63,7 @@ done
                              'sh', '-c', script, 'source-consumer-check', target],
                             cwd=safe, capture_output=True, text=True, timeout=60)
     require(result.returncode != 3, 'Parent-mounted container consumes candidate source: ' + container['Id'][:12])
-    require(result.returncode == 0,
-            'Parent-mounted container process visibility unavailable with configured identity: ' + container['Id'][:12])
+    require(result.returncode == 0 and not result.stderr, invisible)
 
 
 def readonly_docker_handles(output, safe):
@@ -128,6 +150,9 @@ def check_host(checkout, safe):
     # Docker VM handles are not an active task; unknown readers/writers still hold.
     if result.stdout.strip():
         readonly_docker_handles(result.stdout, safe)
+
+
+def check_filesystem(checkout, safe):
     device = checkout.parent.stat().st_dev
     if sys.platform.startswith('linux'):
         for line in Path('/proc/self/mountinfo').read_bytes().splitlines():
@@ -162,5 +187,6 @@ def check_host(checkout, safe):
 
 
 def check(checkout, safe):
+    check_filesystem(checkout, safe)
     check_mounts((checkout,), safe)
     check_host(checkout, safe)

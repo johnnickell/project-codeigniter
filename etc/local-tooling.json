@@ -6,9 +6,6 @@
     "writable/logs",
     "writable/fight-common-storage"
   ],
-  "directories": [
-    "var/cache"
-  ],
   "images": [
     "app",
     "web"
