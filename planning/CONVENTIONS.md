@@ -205,7 +205,7 @@ Run read-only planning validation and inspect the changed links afterward. There
 For new TASK branches, use `feature/task-NNNNN-<slug>` from `develop`; never commit directly to `develop` or `main`.
 Preserve established branches rather than renaming or rewriting them retroactively. Choose current checkout or
 isolated worktree with the user unless already selected. TASK PR titles use `TASK-NNNNN — <TASK title>`.
-Scratch belongs in gitignored `.runs/<YYYY-MM-DD>-<slug>/`; isolated worktrees belong in `.runs/worktrees/`.
+Scratch belongs in canonical gitignored `.runs/<YYYY-MM-DD>-<slug>/`. Follow the [target layout rules](../docs/engineering/LOCAL_TOOLING.md#worktree-layout-support) for isolated worktrees.
 
 Before final commit/PR:
 

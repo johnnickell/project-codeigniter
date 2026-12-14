@@ -24,6 +24,15 @@ final class Runtime
         }
         $worktrees = explode("\0\0", Command::capture(['git', 'worktree', 'list', '--porcelain', '-z']));
         $this->main = substr(explode("\0", $worktrees[0])[0], strlen('worktree '));
+        $common = ['rev-parse', '--path-format=absolute', '--git-common-dir'];
+        $commonDirectory = realpath(trim(Command::capture(['git', ...$common])));
+        $mainCommonDirectory = realpath(trim(Command::capture(['git', '-C', $this->main, ...$common])));
+        if (
+            realpath($this->main) !== $this->main || $commonDirectory === false
+            || $commonDirectory !== $mainCommonDirectory
+        ) {
+            throw new RuntimeException('Canonical main Git ownership mismatch.');
+        }
         $registered = array_any($worktrees, static fn (string $block): bool => str_starts_with(
             $block,
             'worktree '.$root."\0"
@@ -93,10 +102,16 @@ final class Runtime
      */
     public function prepare(string $action): int
     {
-        Storage::ignored('.runs/build-runtime');
-        $directory = Storage::directory('.runs/build-runtime');
         $lock = Storage::checkoutLock();
         try {
+            $directory = $this->main === $this->root ? null : trim(Command::capture([
+                './bin/runtime', 'verification-state', '--worktree', $this->root
+            ]));
+            if ($directory === null || $directory === $this->main.'/var/worktrees/'.$this->project) {
+                Storage::ignored('.runs/build-runtime');
+                $directory = Storage::directory('.runs/build-runtime');
+            }
+
             return $this->lifecycle($action, $directory);
         } finally {
             fclose($lock);
@@ -108,7 +123,7 @@ final class Runtime
      */
     private function lifecycle(string $action, string $directory): int
     {
-        $override = $directory.'/compose.json';
+        $override = $directory.'/verification-compose.json';
         $labels = ['io.fight.checkout' => $this->root, 'io.fight.verification-runtime' => '1'];
         // Do not adopt another runtime (including an ordinary web stack) or remove shared storage.
         $owned = [];
