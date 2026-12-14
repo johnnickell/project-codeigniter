@@ -27,7 +27,7 @@ Legacy TASK-00005 is reserved; see [MIGRATION.md](../MIGRATION.md). [Archived TA
 | [TASK-00019](00019-TASK.md) | Activate the first administrator and sign in | done | [TICKET-00011](../tickets/00011-TICKET.md) |
 | [TASK-00020](00020-TASK.md) | Recover an account and change a password | done | [TICKET-00011](../tickets/00011-TICKET.md) |
 | [TASK-00021](00021-TASK.md) | Inspect and revoke your own sessions | done | [TICKET-00011](../tickets/00011-TICKET.md) |
-| [TASK-00022](00022-TASK.md) | Browse Users and manage account status | in-progress | [TICKET-00012](../tickets/00012-TICKET.md) |
+| [TASK-00022](00022-TASK.md) | Browse Users and manage account status | done | [TICKET-00012](../tickets/00012-TICKET.md) |
 | [TASK-00023](00023-TASK.md) | Invite users and recover pending delivery | ready-for-agent | [TICKET-00012](../tickets/00012-TICKET.md) |
 | [TASK-00024](00024-TASK.md) | Manage a user's Role membership | ready-for-agent | [TICKET-00012](../tickets/00012-TICKET.md) |
 | [TASK-00025](00025-TASK.md) | Inspect and revoke another user's sessions | ready-for-agent | [TICKET-00012](../tickets/00012-TICKET.md) |
@@ -44,4 +44,6 @@ Legacy TASK-00005 is reserved; see [MIGRATION.md](../MIGRATION.md). [Archived TA
 | [TASK-00036](00036-TASK.md) | Keep CodeIgniter task stacks outside the shared app mount | done | — |
 | [TASK-00037](00037-TASK.md) | Keep CodeIgniter run evidence in its owning workspace | done | — |
 | [TASK-00038](00038-TASK.md) | Retire the CodeIgniter file backlog at hosted activation | needs-info | — |
+| [TASK-00039](00039-TASK.md) | Qualify and enable external worktree allocation for CodeIgniter | ready-for-agent | — |
+| [TASK-00040](00040-TASK.md) | Reconcile historical CodeIgniter run evidence | ready-for-agent | — |
 <!-- /planning:records -->
