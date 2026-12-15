@@ -73,6 +73,9 @@ worktrees. Keep coordination, handoffs and independent reports under the canonic
 
 ## Completion and pre-submit gate
 
+The QA agent owns independent checks and evidence. Follow [independent QA and evidence](planning/CONVENTIONS.md#independent-qa-and-evidence)
+for voluntary previews, missing prerequisites and decisions that still need an owner.
+
 Record verified acceptance and outstanding review in the TASK; update parent progress and strategic narrative
 when affected. Preserve blockers, refresh views with `./bin/planning-check --write`, then run read-only
 `./bin/planning-check`, inspect frontiers, and run `git diff --check`.

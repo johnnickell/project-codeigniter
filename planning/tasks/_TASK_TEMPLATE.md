@@ -37,9 +37,14 @@ the shared security process.
 
 ## Verification and evidence
 
-Name focused checks, before/after evidence, and the canonical gate. For a bug, reproduce it and add one failing
-regression test before fixing it. Tests cover production code and meaningful behavior; verify documentation
-and tooling directly without adding tooling tests to the product suite.
+Name Work's focused checks and canonical gate. For a bug, reproduce it and add one failing regression test
+before fixing it. Tests cover production code and meaningful behavior; verify documentation and tooling
+directly without adding tooling tests to the product suite.
+
+For [independent QA](../CONVENTIONS.md#independent-qa-and-evidence), specify the authorized setup, interface,
+action, expected result, rejection cases and evidence QA collects. Name any separate approval and its owner.
+QA reports incomplete checks and continues unaffected work when prerequisites are unavailable. A voluntary
+preview is not a test assignment or acceptance evidence.
 
 ## Coordination
 

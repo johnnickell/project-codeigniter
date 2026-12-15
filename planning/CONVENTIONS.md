@@ -42,6 +42,23 @@ Roadmap status tables are generated views. Authored strategy and decision narrat
 rules adopt the Fight Agent OS structure; [MIGRATION.md](MIGRATION.md) preserves the old identities and
 [SOURCE-NOTICE.md](SOURCE-NOTICE.md) records the inspected baseline and tooling provenance.
 
+## Independent QA and evidence
+
+The QA agent runs the applicable independent checks and collects evidence. TASKs name the setup,
+interface, action, expected result, rejection cases and evidence to retain. Use authorized disposable
+fixtures, browser or terminal automation, direct inspection for instructions, and qualified existing
+evidence where it proves the same behavior. Review and QA remain independent of Work.
+
+A person may preview a result voluntarily. Delivery must not depend on someone running or watching a
+check, reproducing an issue for QA, returning logs or screenshots, confirming a result, or granting a
+testing waiver. If a required capability is unavailable, QA records the check as incomplete, with the
+unverified behavior, impact, missing prerequisite, owner and next team action. Continue checks that do
+not depend on it; do not report a pass or assign the blocked check to a person.
+
+Keep real dependencies and decisions about access, product behavior, rollout and merge separate. Request
+only an actual decision or prerequisite from its owner; after it is available, QA runs the affected check.
+This rule does not grant access or permission to change shared state.
+
 ## Publication closeout
 
 Land closes independently accepted TASKs, eligible parents and applicable current Board/Roadmap/README/docs

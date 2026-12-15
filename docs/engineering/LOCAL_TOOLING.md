@@ -338,9 +338,16 @@ with `./bin/composer install --no-interaction --prefer-dist --no-progress` if no
 run from the canonical checkout and omit `--worktree "$PWD"` in both lifecycle commands. `--build-only`
 prepares images without starting HTTP services and is not browser setup.
 
-For a browser smoke check, use the loopback URL reported by `./bin/runtime docker compose ps`. To preview the
-same running checkout through shared HTTPS, run from that checkout with an absolute path to a Fight Agent OS
-supplier checkout that supports framework previews.
+The QA agent runs browser checks and captures evidence in the canonical QA run. Use the loopback URL from
+`./bin/runtime docker compose ps` only for a loopback check. For an enrolled HTTPS check, verify the selected
+checkout and its registered origin using normal DNS and TLS; a healthy stack or a `200` alone does not identify
+the checkout. If the authorized fixture, browser or trust prerequisites are missing, follow the
+[independent QA incomplete-check rule](../../planning/CONVENTIONS.md#independent-qa-and-evidence).
+A person may preview a result without providing test evidence.
+
+The following shared HTTPS setup commands are for an already authorized setup or preview, not a QA fallback.
+Use them from the selected checkout with an absolute path to a Fight Agent OS supplier checkout that supports
+framework previews. QA does not change enrollment, DNS or trust to obtain a passing check.
 
 ```sh
 ./bin/ingress certificate --certificate-action setup --supplier "$supplier"

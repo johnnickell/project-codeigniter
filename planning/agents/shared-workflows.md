@@ -33,6 +33,11 @@ are not target runtime qualification.
 | Completion and gates | Target `done` means accepted-scope implementation plus required local verification, not self-issued independent acceptance. Record warnings/limits and pending Review/QA/delivery separately. Apply [automatic parent completion](../CONVENTIONS.md#automatic-parent-completion) in the same operation; refresh views, validate read-only, inspect frontiers and diff. `./bin/build` is mandatory before every commit/PR. Hosted checks are optional unless explicitly required by accepted TASK/policy. Test product behavior, not these instructions/tools; validate them directly. |
 | Delivery and authority | Work commits, then independent Review; accepted changed behavior needs applicable independent QA (including executable instructions), then Land within publication authority. A skill is not permission. Explicit `/skill:build` delegates its defined coordination through work, fresh Review, QA and Land to an open PR; stage roles remain narrower. `./bin/build` only runs local checks. Recommending either does not invoke it. No automatic push, PR, merge, release, deploy, enrollment or archive follows from `next`, a gate, or TASK closure. |
 
+Apply the target's [independent QA and evidence rule](../CONVENTIONS.md#independent-qa-and-evidence) at
+handoff and during QA. Do not use a provider operator-only checklist to make a CodeIgniter operator run a
+check or return observations. Keep the affected scenario incomplete if QA cannot obtain admissible evidence;
+route only the missing capability or genuine decision to its owner, then resume independent QA.
+
 Investigation completion can close its narrowed parent, not unfinished adoption. Preserve TICKET-00008/00009's
 maintainer decisions and EPIC-00002's `needs-info` state; TASK-00005 remains reserved. Review findings return to
 work; missing QA prerequisites go to evidence recovery. Accepted work with QA satisfied routes to authorized Land;
