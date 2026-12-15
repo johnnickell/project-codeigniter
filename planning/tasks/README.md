@@ -47,5 +47,5 @@ Legacy TASK-00005 is reserved; see [MIGRATION.md](../MIGRATION.md). [Archived TA
 | [TASK-00039](00039-TASK.md) | Qualify and enable external worktree allocation for CodeIgniter | done | — |
 | [TASK-00040](00040-TASK.md) | Reconcile historical CodeIgniter run evidence | ready-for-agent | — |
 | [TASK-00041](00041-TASK.md) | Verify CodeIgniter teardown and safe cleanup beside missing binds | ready-for-agent | — |
-| [TASK-00042](00042-TASK.md) | Assign CodeIgniter backlog testing and evidence collection to the QA agent | ready-for-agent | — |
+| [TASK-00042](00042-TASK.md) | Assign CodeIgniter backlog testing and evidence collection to the QA agent | in-progress | — |
 <!-- /planning:records -->
