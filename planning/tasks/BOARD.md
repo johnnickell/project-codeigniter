@@ -79,7 +79,7 @@ planning decision; CodeIgniter's primary Mailpit inbox has not been verified.
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| 2 | [TASK-00042](00042-TASK.md) | Assign CodeIgniter backlog testing and evidence collection to the QA agent | — (standalone chore) | in-progress | — | — |
+| None | — | — | — | — | — | — |
 
 ## Ready Frontier
 
@@ -135,6 +135,7 @@ planning decision; CodeIgniter's primary Mailpit inbox has not been verified.
 | 2 | [TASK-00010](00010-TASK.md) | Define the CodeIgniter engineering alignment contract | [TICKET-00007 — Specify the CodeIgniter-adapted engineering contract](../tickets/00007-TICKET.md) | done | — | [PR #15](https://github.com/johnnickell/project-codeigniter/pull/15) |
 | 2 | [TASK-00016](00016-TASK.md) | Collect meaningful coverage in one complete test run | [TICKET-00009 — Enforce the CodeIgniter-adapted Agent OS engineering contract](../tickets/00009-TICKET.md) | done | — | [PR #37](https://github.com/johnnickell/project-codeigniter/pull/37) |
 | 2 | [TASK-00039](00039-TASK.md) | Qualify and enable external worktree allocation for CodeIgniter | — (standalone chore) | done | — | [PR #62](https://github.com/johnnickell/project-codeigniter/pull/62) |
+| 2 | [TASK-00042](00042-TASK.md) | Assign CodeIgniter backlog testing and evidence collection to the QA agent | — (standalone chore) | done | — | — |
 | 3 | [TASK-00013](00013-TASK.md) | Integrate CodeIgniter's shared Pi workflow binding | [TICKET-00010 — Integrate the shared Pi skills and next-work conventions](../tickets/00010-TICKET.md) | done | — | [PR #16](https://github.com/johnnickell/project-codeigniter/pull/16) |
 | 3 | [TASK-00017](00017-TASK.md) | Enforce a complete once-only read-only build locally and in CI | [TICKET-00009 — Enforce the CodeIgniter-adapted Agent OS engineering contract](../tickets/00009-TICKET.md) | done | — | [PR #39](https://github.com/johnnickell/project-codeigniter/pull/39) |
 | 4 | [TASK-00019](00019-TASK.md) | Activate the first administrator and sign in | [TICKET-00011 — Sign in, recover an account, and manage your sessions](../tickets/00011-TICKET.md) | done | — | [PR #45](https://github.com/johnnickell/project-codeigniter/pull/45) |
