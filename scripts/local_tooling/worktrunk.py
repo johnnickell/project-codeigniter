@@ -5,7 +5,7 @@ import re
 import shutil
 import subprocess
 
-from .preparation import locator, pin, resolve, state_paths
+from .preparation import locator, pin, resolve, source_absent, state_paths
 from .source import check_filesystem, check_host, check_mounts
 from .resources import native_ids, query, registrations, require, run, text
 
@@ -90,14 +90,14 @@ def remove(root, selector, expected_oid, delivery=None, *, runtime_free_fixture=
     require(not runtime_free_fixture or not branch.startswith('qa/'),
             'Runtime-free fixture mode cannot remove a QA-purpose ref')
     ref = 'refs/heads/' + branch if branch else None
-    present = checkout.is_dir()
+    present = not source_absent(checkout)
     require(delivery is None or ref is not None, 'Delivery requires the exact local branch')
     if ref:
         text(['git', 'check-ref-format', ref], safe)
     if delivery:
         delivery(safe, checkout, ref)
     require(resolve(safe, str(checkout), removed=True) == (safe, checkout, project, entry)
-            and present == checkout.is_dir(), 'Worktree path or locator identity changed before teardown')
+            and present != source_absent(checkout), 'Worktree path or locator identity changed before teardown')
     teardown()
 
     def ref_oid():
@@ -107,7 +107,7 @@ def remove(root, selector, expected_oid, delivery=None, *, runtime_free_fixture=
     def complete(branch_outcome='already_absent'):
         def postconditions():
             entries = registrations(safe)
-            require(not checkout.exists() and not checkout.is_symlink() and
+            require(source_absent(checkout) and
                     not any(value['path'] == str(checkout) or (branch and value['branch'] == branch)
                             for value in entries),
                     'Worktrunk retained/recreated source or registered owner; inspect actual outcome, never force')
@@ -140,6 +140,7 @@ def remove(root, selector, expected_oid, delivery=None, *, runtime_free_fixture=
                 shutil.rmtree(path)
                 remaining = remaining[:-1]
             require(not any(path.exists() or path.is_symlink() for path in paths), 'Runtime configuration remains')
+            postconditions()
         print(json.dumps({'project': project, 'eligible_closeout': True, 'source_absent': True,
                           'registration_absent': True, 'runtime_absent': True, 'config_absent': True,
                           'ref': ref, 'branch_outcome': branch_outcome,
@@ -159,8 +160,7 @@ def remove(root, selector, expected_oid, delivery=None, *, runtime_free_fixture=
                 require(not text(['git', 'ls-files', '--others', '--ignored', '--exclude-standard'], checkout),
                         'Ignored/private output remains; dispose only known temporary output after consumers end')
         else:
-            require(not checkout.exists() and not checkout.is_symlink() and
-                    not any(value['path'] == str(checkout) for value in entries),
+            require(source_absent(checkout) and not any(value['path'] == str(checkout) for value in entries),
                     'Absent source path/registration changed before removal')
             require(not any(value['branch'] == branch for value in entries),
                     'Surviving ref is checked out in a registered worktree; source/ref retained')

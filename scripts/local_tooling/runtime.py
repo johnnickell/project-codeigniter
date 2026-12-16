@@ -7,7 +7,7 @@ import re
 import subprocess
 import sys
 
-from .preparation import common, locator, pin, resolve, state_paths
+from .preparation import common, locator, pin, resolve, source_absent, state_paths
 from .resources import Hold, native_ids, query, require, run, text, write_private
 
 
@@ -19,10 +19,10 @@ def environment():
     return {key: value for key, value in os.environ.items() if not key.startswith('COMPOSE_')}
 
 
-def selected(root, selector=None, main=False, removed=False):
+def selected(root, selector=None, main=False, removed=False, *, docker_only=False):
     if selector is None and not main:
         selector = str(root)
-    safe, checkout, project, entry = resolve(root, selector, removed)
+    safe, checkout, project, entry = resolve(root, selector, removed, docker_only=docker_only)
     isolated = checkout != safe
     if not isolated:
         project = configuration(root)['project']
@@ -217,7 +217,7 @@ def verify_absence(root, safe, checkout, project):
 
 
 def down(root, selector=None):
-    safe, checkout, project, entry, isolated = selected(root, selector, main=True, removed=True)
+    safe, checkout, project, entry, isolated = selected(root, selector, main=True, removed=True, docker_only=True)
     if entry is None:
         verify_absence(root, safe, checkout, project)
         print('Runtime already absent; shared images and caches retained', flush=True)
@@ -234,10 +234,11 @@ def down(root, selector=None):
     if not has_resources and not has_images:
         print('Runtime already absent; shared images and caches retained', flush=True)
         return
-    if checkout.is_dir():
-        pin(safe, paths, checkout, project, entry)
+    if 'project' in entry:  # Selected by its saved locator, not by a Git registration.
+        require(saved == entry, 'Retired runtime locator changed before teardown')
     else:
-        require(saved is not None, 'Missing locator for removed source')
+        require(not source_absent(checkout), 'Registered source disappeared before teardown')
+        pin(safe, paths, checkout, project, entry)
     cleanup = paths[0] / 'down.json'
     write_private(cleanup, json.dumps({'services': {}, 'name': project}) + '\n')
     command = ['docker', 'compose', '--project-directory', str(paths[0]), '--project-name', project,

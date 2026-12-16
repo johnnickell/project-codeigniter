@@ -3,6 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import stat
 
 from .resources import registrations, require, text, write_private
 
@@ -91,7 +92,21 @@ def source_slot(safe, checkout):
             and checkout not in safe.parents, 'Worktree is not an exact source slot')
 
 
-def resolve(root, selector=None, removed=False):
+def source_absent(path):
+    # Only a missing component proves absence; do not follow aliases or swallow lookup errors.
+    existing = path
+    for part in (*reversed(path.parents), path):
+        try:
+            mode = part.lstat().st_mode
+        except FileNotFoundError:
+            existing = part.parent
+            break
+        require(stat.S_ISDIR(mode), 'Aliased or non-directory source: ' + str(part))
+    require(existing.resolve(strict=True) == existing, 'Aliased source: ' + str(path))
+    return existing != path
+
+
+def resolve(root, selector=None, removed=False, *, docker_only=False):
     entries = registrations(root)
     safe = Path(entries[0]['path'])
     directory(safe)
@@ -114,12 +129,20 @@ def resolve(root, selector=None, removed=False):
     require(removed and Path(selector).is_absolute() and str(Path(selector)) == selector,
             'Expected a registered worktree or exact retired absolute path')
     checkout = Path(selector)
-    directory(checkout)
     source_slot(safe, checkout)
-    require(not checkout.exists(), 'Foreign source is not a registered checkout')
+    denied = None
+    try:
+        require(source_absent(checkout), 'Foreign source is not a registered checkout')
+    except PermissionError as error:
+        if not docker_only:
+            raise
+        denied = error
     project = identity(safe, checkout)
     paths = state_paths(safe, checkout, project)
     entry = locator(safe, paths, checkout, project)
+    # A pin can authorize explicit Docker teardown, but cannot prove source absence.
+    if denied is not None and (entry is None or 'identity' not in entry):
+        raise denied
     if entry is None:
         require(not any(path.exists() for path in paths), 'Unlocated checkout/runtime; cannot prove retirement')
     return safe, checkout, project, entry
