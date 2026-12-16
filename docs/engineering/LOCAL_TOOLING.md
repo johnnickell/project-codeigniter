@@ -304,16 +304,21 @@ does not affect cleanup. A verified merged PR also qualifies.
 Finish uses Worktrunk's ordinary clean-source and non-force branch rules. An unchanged unmerged local ref may
 be retained; the remote PR head is not deleted. Check source, registration, local ref, Docker resources and
 runtime state separately. Source and generated runtime paths both need host-consumer checks. Inspect all
-container mounts, including stopped containers, before probing processes: disjoint binds need no probe, direct
-binds hold, and a parent bind requires readable process views under the same mount namespace and root.
-The guard checks mounts and native host readers again after slower admission work, before native source or
-runtime removal. These are snapshots, not exclusion locks. Do not stop shared services to clear a hold.
-If Git removal completed but the locator survives, retry with the same absolute path and revision so finish can
-verify and retire only the remaining effects. After success, repeat with the original absolute path, including
-for an existing legacy checkout registered outside the standard layouts. Do not redirect through a surviving
-ref. With no registration or locator, finish only verifies absence of the exact path, configuration and native
-project resources. It cannot prove a previous retirement or ref outcome; keep the original outcome for that.
-Any remaining unlocated resources, alias or conflicting identity hold cleanup.
+container mounts, including stopped containers, before probing processes. A missing bind path does not block
+removal if its last existing ancestor can be inspected and the path is separate from the protected roots.
+This also applies to host paths used by local bind-backed volumes. Denied inspection, unresolved aliases and
+exact or nested overlaps hold removal. A parent bind requires readable process views under the same mount
+namespace and root. The guard rechecks mounts and native host readers before removing source or runtime.
+These are snapshots, not exclusion locks. Do not stop shared services to clear a hold.
+
+Before teardown, save the exact checkout path, branch and full OID, project and locator identity, and native
+inventory outside disposable source and runtime. After an interruption, wait for the old command to exit,
+then run the same `bin/runtime finish` command above from the canonical checkout with the original path, OID,
+PR and outcome. Do this even if the directory is gone. Use `bin/runtime inspect --worktree PATH` and native
+inventories (including stopped containers) to check what remains; a successful exit is not proof of Git or disk
+retirement. Do not switch to a surviving ref or recreate source. Without a registration or locator, finish can
+only verify absence, not retire unexplained resources or establish the previous ref outcome. Keep the original
+outcome and report any remaining resource or identity hold.
 
 ## Runtime-free qualification fixtures
 
@@ -322,8 +327,10 @@ An owning qualification caller can pass `runtime_free_fixture=True` to
 checkout and expected commit. This is for generated local Git fixtures. The caller must establish ownership.
 The guard requires absent remotes, application declarations, runtime settings and project Docker resources,
 successful native inventories and absent effective removal hooks. The existing source, ancestry, consumer
-and protection checks still apply. Retry only with the original absolute path. Published delivery and
-application or QA environments use the Docker-first path above.
+and protection checks still apply. Retry only with the original absolute path. Application and QA fixtures use
+the same guarded remover without the runtime-free flag: it runs the selected checkout's Docker teardown before
+Worktrunk can remove source or its Git registration. Keep fixture identity and observations outside the fixture.
+Local fixture proof is not publication proof.
 
 ## Local QA and shared HTTPS
 

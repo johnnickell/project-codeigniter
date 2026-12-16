@@ -79,13 +79,12 @@ planning decision; CodeIgniter's primary Mailpit inbox has not been verified.
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| None | — | — | — | — | — | — |
+| 1 | [TASK-00041](00041-TASK.md) | Verify CodeIgniter teardown and safe cleanup beside missing binds | — (standalone chore) | in-progress | — | — |
 
 ## Ready Frontier
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| 1 | [TASK-00041](00041-TASK.md) | Verify CodeIgniter teardown and safe cleanup beside missing binds | — (standalone chore) | ready-for-agent | — | — |
 | 8 | [TASK-00023](00023-TASK.md) | Invite users and recover pending delivery | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | ready-for-agent | — | — |
 | 10 | [TASK-00025](00025-TASK.md) | Inspect and revoke another user's sessions | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | ready-for-agent | — | — |
 | 11 | [TASK-00026](00026-TASK.md) | Browse Roles and Permissions | [TICKET-00013 — Manage custom Roles and browse Permissions](../tickets/00013-TICKET.md) | ready-for-agent | — | — |

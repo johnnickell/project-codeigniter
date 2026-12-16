@@ -7,7 +7,7 @@ import stat
 import subprocess
 import sys
 
-from .resources import query, require, text
+from .resources import Hold, query, require, text
 
 
 def parent_mount_unused(container, mount, path, source, safe):
@@ -101,6 +101,27 @@ def readonly_docker_handles(output, safe):
             qualified.add(pid)
 
 
+def bind_source(reported):
+    """Resolve only a missing suffix; denied inspection and dangling aliases hold."""
+    require(reported.is_absolute() and '..' not in reported.parts, 'Container bind source visibility unavailable')
+    ancestor = reported
+    try:
+        while True:
+            try:
+                resolved = ancestor.resolve(strict=True)
+                return resolved, resolved / reported.relative_to(ancestor)
+            except FileNotFoundError:
+                try:
+                    ancestor.lstat()
+                except FileNotFoundError:
+                    require(ancestor != ancestor.parent, 'Container bind source root unavailable')
+                    ancestor = ancestor.parent
+                else:
+                    raise
+    except (OSError, RuntimeError) as error:
+        raise Hold('Cannot inspect container bind source ' + str(reported) + ': ' + str(error)) from error
+
+
 def check_mounts(paths, safe):
     # Inspect running and stopped mounts before any process probe. An exact or
     # child bind always holds; only a parent bind needs live qualification.
@@ -130,14 +151,19 @@ def check_mounts(paths, safe):
             else:
                 require(kind == 'bind', 'Container mount type is unknown')
                 reported = Path(mount['Source'])
-            require(reported.is_absolute(), 'Container bind source visibility unavailable')
-            source = reported.resolve()
+            ancestor, source = bind_source(reported)
             for path in paths:
-                require(source != path and path not in source.parents,
+                # Filesystem identity also catches aliases on case-insensitive hosts.
+                require(not reported.is_relative_to(path) and not source.is_relative_to(path) and
+                        not any(part.samefile(path) for part in (ancestor, *ancestor.parents)),
                         'Bind dependency remains for ' + str(path) + '; release its exact consumer')
                 if source in path.parents:
                     require(kind == 'bind', 'Parent volume dependency remains for ' + str(path))
                     parents.append((container, mount, path, source))
+                else:
+                    require(reported not in path.parents and
+                            not (ancestor == source and any(source.samefile(parent) for parent in path.parents)),
+                            'Ambiguous or missing parent mount for ' + str(path))
     for container, mount, path, source in parents:
         parent_mount_unused(container, mount, path, source, safe)
 
