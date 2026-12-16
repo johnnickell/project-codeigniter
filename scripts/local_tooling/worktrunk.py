@@ -5,7 +5,7 @@ import re
 import shutil
 import subprocess
 
-from .preparation import locator, pin, resolve, source_absent, state_paths
+from .preparation import directory, existing_state, locator, lookup, pin, resolve, source_absent, state_paths
 from .source import check_filesystem, check_host, check_mounts
 from .resources import native_ids, query, registrations, require, run, text
 
@@ -56,14 +56,13 @@ def remove(root, selector, expected_oid, delivery=None, *, runtime_free_fixture=
             return
         require(not text(['git', 'remote'], safe),
                 'Runtime-free fixture must be a local generated repository without remotes')
-        for directory in dict.fromkeys((safe, checkout)):
+        for candidate in dict.fromkeys((safe, checkout)):
             for name in ('bin/down', 'compose.yaml', 'compose.yml', 'docker-compose.yaml', 'docker-compose.yml'):
-                path = directory / name
-                require(not path.exists() and not path.is_symlink(),
+                path = candidate / name
+                require(directory(path.parent) is None or lookup(path) is None,
                         'Runtime-free fixture has an application lifecycle declaration; use its owning teardown')
-        for path in paths:
-            require(not path.exists() and not path.is_symlink(),
-                    'Runtime-free fixture has generated runtime state; use its owning teardown')
+        require(not existing_state(state_paths(safe, checkout, project)),
+                'Runtime-free fixture has generated runtime state; use its owning teardown')
         for kind in ('containers', 'volumes', 'networks'):
             require(not native_ids(safe, kind, project),
                     'Runtime-free fixture has native project ' + kind + '; use its owning teardown')
@@ -120,7 +119,7 @@ def remove(root, selector, expected_oid, delivery=None, *, runtime_free_fixture=
         teardown()
         postconditions()
         require(state_paths(safe, checkout, project) == paths, 'Runtime path changed before retirement')
-        existing = tuple(path for path in paths if path.exists())
+        existing = existing_state(paths)
         if existing:
             pinned = locator(safe, paths, checkout, project)
             require(pinned is not None and pinned.get('head') == expected_oid and pinned['branch'] == branch,
@@ -133,14 +132,14 @@ def remove(root, selector, expected_oid, delivery=None, *, runtime_free_fixture=
                 postconditions()
                 require(state_paths(safe, checkout, project) == paths and
                         locator(safe, paths, checkout, project) == pinned and
-                        tuple(p for p in paths if p.exists()) == remaining, 'Runtime identity changed before removal')
+                        existing_state(paths) == remaining, 'Runtime identity changed before removal')
                 check_mounts(remaining, safe)
                 for candidate in remaining:
                     check_host(candidate, safe)
                 shutil.rmtree(path)
                 remaining = remaining[:-1]
-            require(not any(path.exists() or path.is_symlink() for path in paths), 'Runtime configuration remains')
-            postconditions()
+        require(not existing_state(state_paths(safe, checkout, project)), 'Runtime configuration remains')
+        postconditions()
         print(json.dumps({'project': project, 'eligible_closeout': True, 'source_absent': True,
                           'registration_absent': True, 'runtime_absent': True, 'config_absent': True,
                           'ref': ref, 'branch_outcome': branch_outcome,
@@ -183,11 +182,10 @@ def remove(root, selector, expected_oid, delivery=None, *, runtime_free_fixture=
             'Installed Worktrunk lacks qualified noninteractive removal support')
     if not runtime_free_fixture and present:
         require(state_paths(safe, checkout, project) == paths, 'Runtime path changed before pinning retirement')
-        require(locator(safe, paths, checkout, project) is not None or not any(path.exists() for path in paths),
-                'Unlocated runtime state')
         pin(safe, paths, checkout, project, entry)
+
     def consumer_paths():
-        return tuple(path for path in paths if path.exists()) + ((checkout,) if present else ())
+        return existing_state(paths) + ((checkout,) if present else ())
 
     pinned = locator(safe, paths, checkout, project)
     checked = consumer_paths()

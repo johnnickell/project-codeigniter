@@ -16,10 +16,28 @@ def workspace(safe):
     return safe.parent / '.worktrees' / safe.name
 
 
+def lookup(path):
+    # Boolean Path predicates can also return false when inspection fails.
+    try:
+        return path.lstat()
+    except FileNotFoundError:
+        return None
+
+
 def directory(path):
-    require(path.is_absolute() and path.resolve() == path and
-            all(not part.is_symlink() and (not part.exists() or part.is_dir())
-                for part in (path, *path.parents)), 'Aliased or non-directory path: ' + str(path))
+    require(path.is_absolute() and '..' not in path.parts, 'Expected a canonical absolute path: ' + str(path))
+    for part in (*reversed(path.parents), path):
+        info = lookup(part)
+        if info is None:
+            require(part.parent.resolve(strict=True) == part.parent, 'Aliased path: ' + str(path))
+            return None
+        require(stat.S_ISDIR(info.st_mode), 'Aliased or non-directory path: ' + str(part))
+    require(path.resolve(strict=True) == path, 'Aliased path: ' + str(path))
+    return info
+
+
+def existing_state(paths):
+    return tuple(path for path in paths if directory(path) is not None)
 
 
 def state_paths(safe, checkout, project):
@@ -27,26 +45,30 @@ def state_paths(safe, checkout, project):
     old = safe / 'var/worktrees' / project
     cache = safe / '.runs/compose' / project
     new = workspace(safe) / 'runtime' / project
-    for path in (old, cache, new):
-        directory(path)
+    existing = existing_state((old, cache, new))
+    legacy = old in existing or cache in existing
     external = checkout.parent == workspace(safe) / 'source'
-    require(not new.exists() or (external and not (old.exists() or cache.exists())),
+    require(new not in existing or (external and not legacy),
             'Competing runtime state or external state without its exact source slot')
-    return (new,) if external and not (old.exists() or cache.exists()) else (old, cache)
+    return (new,) if external and not legacy else (old, cache)
 
 
 def state_identity(path):
-    directory(path)
-    info = path.lstat()
+    info = directory(path)
+    require(info is not None, 'Missing runtime state: ' + str(path))
     return [info.st_dev, info.st_ino]
 
 
 def locator(safe, paths, checkout, project):
-    path = paths[0] / 'locator.json'
-    require(not path.is_symlink() and (not path.exists() or path.is_file()), 'Invalid runtime locator')
-    if not path.exists():
+    state = paths[0]
+    if directory(state) is None:
         return None
-    require(path.lstat().st_nlink == 1, 'Aliased runtime locator')
+    path = state / 'locator.json'
+    info = lookup(path)
+    if info is None:
+        return None
+    require(stat.S_ISREG(info.st_mode), 'Invalid runtime locator: ' + str(path))
+    require(info.st_nlink == 1, 'Aliased runtime locator: ' + str(path))
     entry = json.loads(path.read_text())
     require(isinstance(entry, dict) and entry.get('path') == str(checkout) and entry.get('project') == project
             and isinstance(entry.get('branch'), str)
@@ -62,13 +84,13 @@ def locator(safe, paths, checkout, project):
 def pin(safe, paths, checkout, project, entry, *, reconcile=None, legacy_head=None):
     state = paths[0]
     saved = locator(safe, paths, checkout, project)
-    require(saved is not None or not any(path.exists() for path in paths),
+    require(saved is not None or not existing_state(paths),
             'Unlocated runtime configuration; inspect before writing')
     value = {**entry, 'project': project, 'runtime': str(state)}
     if checkout != safe:
         if reconcile is not None:
             previous = value if legacy_head is None else {**value, 'head': legacy_head}
-            require(saved == previous and all(not path.exists() for path in paths[1:])
+            require(saved == previous and not existing_state(paths[1:])
                     and state_identity(state) == reconcile,
                     'Legacy locator or observed runtime identity changed; retain state')
         elif saved is None:
@@ -93,24 +115,13 @@ def source_slot(safe, checkout):
 
 
 def source_absent(path):
-    # Only a missing component proves absence; do not follow aliases or swallow lookup errors.
-    existing = path
-    for part in (*reversed(path.parents), path):
-        try:
-            mode = part.lstat().st_mode
-        except FileNotFoundError:
-            existing = part.parent
-            break
-        require(stat.S_ISDIR(mode), 'Aliased or non-directory source: ' + str(part))
-    require(existing.resolve(strict=True) == existing, 'Aliased source: ' + str(path))
-    return existing != path
+    return directory(path) is None
 
 
 def resolve(root, selector=None, removed=False, *, docker_only=False):
     entries = registrations(root)
     safe = Path(entries[0]['path'])
-    directory(safe)
-    require(safe.is_dir() and text(['git', 'rev-parse', '--show-toplevel'], safe) == str(safe)
+    require(directory(safe) is not None and text(['git', 'rev-parse', '--show-toplevel'], safe) == str(safe)
             and common(safe) == common(root), 'Canonical main Git ownership mismatch')
     if selector is None:
         return safe, safe, safe.name, entries[0]
@@ -120,8 +131,7 @@ def resolve(root, selector=None, removed=False, *, docker_only=False):
     if found:
         entry = found[0]
         checkout = Path(entry['path'])
-        directory(checkout)
-        require(checkout.is_dir() and text(['git', 'rev-parse', '--show-toplevel'], checkout) == str(checkout)
+        require(directory(checkout) is not None and text(['git', 'rev-parse', '--show-toplevel'], checkout) == str(checkout)
                 and common(checkout) == common(safe), 'Registered worktree identity changed')
         if checkout != safe:
             source_slot(safe, checkout)
@@ -144,5 +154,5 @@ def resolve(root, selector=None, removed=False, *, docker_only=False):
     if denied is not None and (entry is None or 'identity' not in entry):
         raise denied
     if entry is None:
-        require(not any(path.exists() for path in paths), 'Unlocated checkout/runtime; cannot prove retirement')
+        require(not existing_state(paths), 'Unlocated checkout/runtime; cannot prove retirement')
     return safe, checkout, project, entry

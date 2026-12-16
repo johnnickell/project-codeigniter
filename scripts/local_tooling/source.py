@@ -7,6 +7,7 @@ import stat
 import subprocess
 import sys
 
+from .preparation import lookup
 from .resources import Hold, query, require, text
 
 
@@ -211,7 +212,7 @@ def check_filesystem(checkout, safe):
 
     for directory, dirs, files in os.walk(checkout, followlinks=False, onerror=walk_error):
         if Path(directory) != checkout:
-            require(not os.path.lexists(Path(directory) / '.git'), 'Nested Git checkout retained')
+            require(lookup(Path(directory) / '.git') is None, 'Nested Git checkout retained')
         for path in [Path(directory), *(Path(directory) / name for name in [*dirs, *files])]:
             info = path.lstat()
             require(info.st_dev == device, 'Nested filesystem retained')

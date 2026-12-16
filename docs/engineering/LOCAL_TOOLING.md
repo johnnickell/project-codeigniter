@@ -323,12 +323,13 @@ inventory outside disposable source and runtime. After an interruption, wait for
 then run the same `bin/runtime finish` command above from the canonical checkout with the original path, OID,
 PR and outcome. Do this even if the directory is gone. Use `bin/runtime inspect --worktree PATH` and native
 inventories (including stopped containers) to check what remains; a successful exit is not proof of Git or disk
-retirement. If a permission error blocks inspection of the checkout path, finish reports the error and leaves
-remaining source, refs and runtime files in place. Without a registration or locator, finish can only verify
-absence, not retire unexplained resources or establish the previous ref outcome. A matching pinned locator and
-verified Docker ownership can still allow explicit `bin/down --worktree PATH`; this does not prove that source
-is gone or remove the locator. Restore lookup access before repeating finish with the original identity. Do
-not switch to a surviving ref or recreate source. Keep the original outcome and report any remaining hold.
+retirement. A denied or failed lookup of source, a runtime layout path or the locator holds finish; it is not
+proof of absence or permission to switch layouts. Without a registration or locator, finish can only verify
+absence, not retire unexplained resources or establish the previous ref outcome. When only source lookup is
+denied, a readable matching pinned locator and verified Docker ownership can still allow explicit
+`bin/down --worktree PATH`. This does not prove that source is gone or remove the locator. Restore lookup access
+before repeating finish with the original identity. Do not switch to a surviving ref or recreate source. Keep
+the original outcome and report any remaining hold.
 
 ## Runtime-free qualification fixtures
 
