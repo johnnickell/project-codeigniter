@@ -85,7 +85,6 @@ planning decision; CodeIgniter's primary Mailpit inbox has not been verified.
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| 1 | [TASK-00041](00041-TASK.md) | Verify CodeIgniter teardown and safe cleanup beside missing binds | — (standalone chore) | ready-for-agent | — | — |
 | 8 | [TASK-00023](00023-TASK.md) | Invite users and recover pending delivery | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | ready-for-agent | — | — |
 | 10 | [TASK-00025](00025-TASK.md) | Inspect and revoke another user's sessions | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | ready-for-agent | — | — |
 | 11 | [TASK-00026](00026-TASK.md) | Browse Roles and Permissions | [TICKET-00013 — Manage custom Roles and browse Permissions](../tickets/00013-TICKET.md) | ready-for-agent | — | — |
@@ -103,6 +102,7 @@ planning decision; CodeIgniter's primary Mailpit inbox has not been verified.
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
+| 1 | [TASK-00043](00043-TASK.md) | Adopt shared PHP tools and verified Docker retirement in CodeIgniter | — (standalone chore) | needs-info | — | — |
 | — | [TASK-00003](00003-TASK.md) | Prepare Fight Common 2.0 Migration | [TICKET-00003 — Qualify a future Fight Common 2.0 migration](../tickets/00003-TICKET.md) | needs-info | — | — |
 | — | [TASK-00031](00031-TASK.md) | Use the selected checkout's Fight HTTPS origin | — (standalone bug) | needs-info | — | [PR #43](https://github.com/johnnickell/project-codeigniter/pull/43) |
 | — | [TASK-00038](00038-TASK.md) | Retire the CodeIgniter file backlog at hosted activation | — (standalone chore) | needs-info | — | — |
@@ -132,6 +132,7 @@ planning decision; CodeIgniter's primary Mailpit inbox has not been verified.
 | 1 | [TASK-00033](00033-TASK.md) | Separate account HTTP from password commands and let React own browser routes | [TICKET-00011 — Sign in, recover an account, and manage your sessions](../tickets/00011-TICKET.md) | done | — | [PR #49](https://github.com/johnnickell/project-codeigniter/pull/49) |
 | 1 | [TASK-00035](00035-TASK.md) | Prefer imports over inline fully qualified PHP class names | — (standalone chore) | done | — | [PR #52](https://github.com/johnnickell/project-codeigniter/pull/52) |
 | 1 | [TASK-00036](00036-TASK.md) | Keep CodeIgniter task stacks outside the shared app mount | — (standalone chore) | done | — | [PR #56](https://github.com/johnnickell/project-codeigniter/pull/56) |
+| 1 | [TASK-00041](00041-TASK.md) | Verify CodeIgniter teardown and safe cleanup beside missing binds | — (standalone chore) | wontfix | — | — |
 | 2 | [TASK-00010](00010-TASK.md) | Define the CodeIgniter engineering alignment contract | [TICKET-00007 — Specify the CodeIgniter-adapted engineering contract](../tickets/00007-TICKET.md) | done | — | [PR #15](https://github.com/johnnickell/project-codeigniter/pull/15) |
 | 2 | [TASK-00016](00016-TASK.md) | Collect meaningful coverage in one complete test run | [TICKET-00009 — Enforce the CodeIgniter-adapted Agent OS engineering contract](../tickets/00009-TICKET.md) | done | — | [PR #37](https://github.com/johnnickell/project-codeigniter/pull/37) |
 | 2 | [TASK-00039](00039-TASK.md) | Qualify and enable external worktree allocation for CodeIgniter | — (standalone chore) | done | — | [PR #62](https://github.com/johnnickell/project-codeigniter/pull/62) |
