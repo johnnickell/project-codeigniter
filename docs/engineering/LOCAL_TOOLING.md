@@ -308,16 +308,15 @@ container mounts, including stopped containers, before probing processes. For a 
 bind path does not block removal if its last existing ancestor can be inspected and the path is separate from
 all protected roots. The same check applies to the host path of a local bind-backed volume.
 
-For a running container, Docker reports the configured path, not the directory the live mount holds. Neither
-an existing nor a missing configured path proves separation. Without qualified engine or host evidence of the
-actual mount, finish reports `Live bind separation unverified` and retains source and runtime configuration.
-The tooling does not currently obtain that evidence for live host binds, including bind-backed volumes. Safe
-teardown of the selected Docker project still runs first. An uncertain container state also holds removal.
-Denied lookup, unresolved aliases and exact or nested overlaps hold removal independently. A parent bind
-also needs readable process views under the same mount namespace and root; those views alone do not prove
-mount identity. The guard rechecks mounts and native host readers before deleting source or runtime. These
-are snapshots, not exclusion locks. Leave held paths and the locator intact. Do not stop shared services to
-clear a hold.
+Existing bind paths, including the host paths of local bind-backed volumes, use the ordinary path, alias and
+reader checks even when their containers are running. An exact or nested overlap, unresolved alias or denied
+lookup holds removal. A parent bind also needs readable process views under the same mount namespace and root.
+
+If a bind path is missing, Docker's configured path does not tell us what a live mount holds. Unless the
+consumer is verified stopped, finish reports `Live bind separation unverified` and retains source and runtime
+configuration. Safe teardown of the selected Docker project still runs first. The guard rechecks mounts and
+native host readers before removing source or runtime. These checks are snapshots, not exclusion locks. Leave
+held paths and the locator intact. Do not stop shared services to clear a hold.
 
 Before teardown, save the exact checkout path, branch and full OID, project and locator identity, and native
 inventory outside disposable source and runtime. After an interruption, wait for the old command to exit,

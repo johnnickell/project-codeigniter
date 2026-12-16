@@ -124,7 +124,7 @@ def bind_source(reported):
 
 def check_mounts(paths, safe):
     # Inspect running and stopped mounts before any process probe. An exact or
-    # child bind always holds; a configured disjoint path is not live proof.
+    # child bind always holds, even if Docker reports a missing path.
     from .runtime import container_inventory
 
     if not paths:
@@ -167,9 +167,9 @@ def check_mounts(paths, safe):
                     require(reported not in path.parents and
                             not (ancestor == source and any(source.samefile(parent) for parent in path.parents)),
                             'Ambiguous or missing parent mount for ' + str(path))
-            if host_bind:
+            if host_bind and ancestor != source:
                 state = container['State']
-                # Docker inspect gives a configured path, not the mounted object.
+                # For a missing suffix, Docker's configured path cannot qualify a live mount.
                 if not (state.get('Status') in ('created', 'exited') and state.get('Pid') == 0 and
                         all(state.get(key) is False for key in ('Running', 'Restarting', 'Paused', 'Dead'))):
                     unverified = unverified or (container['Id'][:12], kind, mount['Destination'])
