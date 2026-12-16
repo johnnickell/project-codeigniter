@@ -304,12 +304,20 @@ does not affect cleanup. A verified merged PR also qualifies.
 Finish uses Worktrunk's ordinary clean-source and non-force branch rules. An unchanged unmerged local ref may
 be retained; the remote PR head is not deleted. Check source, registration, local ref, Docker resources and
 runtime state separately. Source and generated runtime paths both need host-consumer checks. Inspect all
-container mounts, including stopped containers, before probing processes. A missing bind path does not block
-removal if its last existing ancestor can be inspected and the path is separate from the protected roots.
-This also applies to host paths used by local bind-backed volumes. Denied inspection, unresolved aliases and
-exact or nested overlaps hold removal. A parent bind requires readable process views under the same mount
-namespace and root. The guard rechecks mounts and native host readers before removing source or runtime.
-These are snapshots, not exclusion locks. Do not stop shared services to clear a hold.
+container mounts, including stopped containers, before probing processes. For a stopped container, a missing
+bind path does not block removal if its last existing ancestor can be inspected and the path is separate from
+all protected roots. The same check applies to the host path of a local bind-backed volume.
+
+For a running container, Docker reports the configured path, not the directory the live mount holds. Neither
+an existing nor a missing configured path proves separation. Without qualified engine or host evidence of the
+actual mount, finish reports `Live bind separation unverified` and retains source and runtime configuration.
+The tooling does not currently obtain that evidence for live host binds, including bind-backed volumes. Safe
+teardown of the selected Docker project still runs first. An uncertain container state also holds removal.
+Denied lookup, unresolved aliases and exact or nested overlaps hold removal independently. A parent bind
+also needs readable process views under the same mount namespace and root; those views alone do not prove
+mount identity. The guard rechecks mounts and native host readers before deleting source or runtime. These
+are snapshots, not exclusion locks. Leave held paths and the locator intact. Do not stop shared services to
+clear a hold.
 
 Before teardown, save the exact checkout path, branch and full OID, project and locator identity, and native
 inventory outside disposable source and runtime. After an interruption, wait for the old command to exit,

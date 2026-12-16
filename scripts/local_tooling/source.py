@@ -124,7 +124,7 @@ def bind_source(reported):
 
 def check_mounts(paths, safe):
     # Inspect running and stopped mounts before any process probe. An exact or
-    # child bind always holds; only a parent bind needs live qualification.
+    # child bind always holds; a configured disjoint path is not live proof.
     from .runtime import container_inventory
 
     if not paths:
@@ -135,6 +135,7 @@ def check_mounts(paths, safe):
     volumes = {value['Name']: value for value in query(['docker', 'volume', 'inspect', *names], safe)} if names else {}
     require(set(volumes) == set(names), 'Container volume visibility unavailable')
     parents = []
+    unverified = None
     for container in containers:
         for mount in container['Mounts']:
             kind = mount['Type']
@@ -148,9 +149,11 @@ def check_mounts(paths, safe):
                     require({'bind', 'rbind'} & set(options.get('o', '').split(',')) and options.get('device'),
                             'Container volume backing storage is unknown')
                 reported = Path(options.get('device', mount['Source']))
+                host_bind = bool(options)
             else:
                 require(kind == 'bind', 'Container mount type is unknown')
                 reported = Path(mount['Source'])
+                host_bind = True
             ancestor, source = bind_source(reported)
             for path in paths:
                 # Filesystem identity also catches aliases on case-insensitive hosts.
@@ -164,8 +167,18 @@ def check_mounts(paths, safe):
                     require(reported not in path.parents and
                             not (ancestor == source and any(source.samefile(parent) for parent in path.parents)),
                             'Ambiguous or missing parent mount for ' + str(path))
+            if host_bind:
+                state = container['State']
+                # Docker inspect gives a configured path, not the mounted object.
+                if not (state.get('Status') in ('created', 'exited') and state.get('Pid') == 0 and
+                        all(state.get(key) is False for key in ('Running', 'Restarting', 'Paused', 'Dead'))):
+                    unverified = unverified or (container['Id'][:12], kind, mount['Destination'])
     for container, mount, path, source in parents:
         parent_mount_unused(container, mount, path, source, safe)
+    if unverified:
+        consumer, kind, destination = unverified
+        raise Hold(f'Live bind separation unverified: container {consumer}, {kind} at {destination}; '
+                   'retain source/runtime until its mount is qualified or released by its owner')
 
 
 def check_host(checkout, safe):
