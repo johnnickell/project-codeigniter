@@ -85,7 +85,6 @@ planning decision; CodeIgniter's primary Mailpit inbox has not been verified.
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| 1 | [TASK-00044](00044-TASK.md) | Update the CodeIgniter PHP runtime and policy to 8.5.14 | — (standalone chore) | ready-for-agent | — | — |
 | 8 | [TASK-00023](00023-TASK.md) | Invite users and recover pending delivery | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | ready-for-agent | — | — |
 | 10 | [TASK-00025](00025-TASK.md) | Inspect and revoke another user's sessions | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | ready-for-agent | — | — |
 | 11 | [TASK-00026](00026-TASK.md) | Browse Roles and Permissions | [TICKET-00013 — Manage custom Roles and browse Permissions](../tickets/00013-TICKET.md) | ready-for-agent | — | — |
@@ -134,6 +133,7 @@ planning decision; CodeIgniter's primary Mailpit inbox has not been verified.
 | 1 | [TASK-00035](00035-TASK.md) | Prefer imports over inline fully qualified PHP class names | — (standalone chore) | done | — | [PR #52](https://github.com/johnnickell/project-codeigniter/pull/52) |
 | 1 | [TASK-00036](00036-TASK.md) | Keep CodeIgniter task stacks outside the shared app mount | — (standalone chore) | done | — | [PR #56](https://github.com/johnnickell/project-codeigniter/pull/56) |
 | 1 | [TASK-00041](00041-TASK.md) | Verify CodeIgniter teardown and safe cleanup beside missing binds | — (standalone chore) | wontfix | — | — |
+| 1 | [TASK-00044](00044-TASK.md) | Update the CodeIgniter PHP runtime and policy to 8.5.14 | — (standalone chore) | done | — | — |
 | 2 | [TASK-00010](00010-TASK.md) | Define the CodeIgniter engineering alignment contract | [TICKET-00007 — Specify the CodeIgniter-adapted engineering contract](../tickets/00007-TICKET.md) | done | — | [PR #15](https://github.com/johnnickell/project-codeigniter/pull/15) |
 | 2 | [TASK-00016](00016-TASK.md) | Collect meaningful coverage in one complete test run | [TICKET-00009 — Enforce the CodeIgniter-adapted Agent OS engineering contract](../tickets/00009-TICKET.md) | done | — | [PR #37](https://github.com/johnnickell/project-codeigniter/pull/37) |
 | 2 | [TASK-00039](00039-TASK.md) | Qualify and enable external worktree allocation for CodeIgniter | — (standalone chore) | done | — | [PR #62](https://github.com/johnnickell/project-codeigniter/pull/62) |
