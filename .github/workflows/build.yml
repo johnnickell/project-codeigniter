@@ -26,6 +26,10 @@ jobs:
           ini-values: xdebug.mode=off
         env:
           fail-fast: true
+      - name: Check the native PHP executable
+        run: |
+          php --version
+          php -r 'if (PHP_VERSION_ID < 80514 || PHP_VERSION_ID >= 90000) { fwrite(STDERR, "Native PHP must satisfy ^8.5.14.\n"); exit(1); }'
       - name: Install locked dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
       - name: Canonical gate (native PHP)

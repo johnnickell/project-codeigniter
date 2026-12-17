@@ -140,9 +140,9 @@ common directory is mounted read-only so linked-worktree locators work without a
 
 ## Rebuild a rejected app
 
-If build preflight reports missing Composer or the wrong Xdebug version, replace the app from the checkout
-that ran `./bin/build`. Rebuilding alone can leave the same container running if the image and configuration
-are unchanged. Wait for builds and focused tests to finish, and keep the runtime mode you originally started.
+If the gate reports PHP below the current minimum, missing Composer or the wrong Xdebug version, replace the
+app from the checkout that ran `./bin/build`. Building an image alone does not replace the running app.
+Wait for builds and focused tests to finish, and keep the runtime mode you originally started.
 If unsure, list the selected checkout's containers and show their verification label:
 
 ```sh
@@ -187,10 +187,11 @@ containers, hold the affected teardown instead of being treated as disposable.
 
 ## Prepare PHP for native CI
 
-The [GitHub workflow](../../.github/workflows/build.yml) sets up PHP 8.5 (at least 8.5.12), Xdebug with
-features off by default, Composer 2, and the extensions for the lock and gate, including PCNTL and SQLite3.
-It then installs the committed lock, including dev tools, on the runner. To check an equivalent prepared
-native environment, make that PHP and Composer available on `PATH`, then run:
+The [GitHub workflow](../../.github/workflows/build.yml) requests the latest available PHP 8.5 patch, Xdebug
+with features off by default, Composer 2, and the extensions for the lock and gate, including PCNTL and SQLite3.
+Before installing the committed lock and dev tools, it prints the actual PHP executable's version and rejects
+anything outside `^8.5.14`. To check an equivalent native environment, put that PHP and Composer on `PATH`,
+then run:
 
 ```sh
 composer install --no-interaction --prefer-dist --no-progress

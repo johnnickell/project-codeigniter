@@ -59,14 +59,15 @@ need a separately accepted migration design, not a destructive reset or compatib
 
 ## Runtime security baseline and refresh
 
-The owned images select PHP `8.5.12-fpm-bookworm` and NGINX `1.30.6-alpine`. Composer requires PHP
-`^8.5.12` and resolves against `8.5.12`; this does not upgrade locked packages. These selections address the
-[October PHP critical fixes](https://www.php.net/archive/2026.php#2026-10-21-5) and the
-[NGINX advisory ranges](https://nginx.org/en/security_advisories.html), checked on 2026-10-24.
+The owned images select PHP `8.5.14-fpm-bookworm` and NGINX `1.30.6-alpine`. Composer requires PHP
+`^8.5.14` and resolves against `8.5.14`; this does not upgrade locked packages or change the installed PHP.
+PHP 8.5.14 is the [December 17 security release](https://www.php.net/archive/2026.php#2026-12-17-1).
+The NGINX baseline remains unchanged; see the [NGINX advisory ranges](https://nginx.org/en/security_advisories.html).
 Explicit patch tags need ongoing security review; numerically newer tags are not automatically qualified.
 
-PHP's [October 23 follow-up](https://www.php.net/archive/2026.php#2026-10-23-1) (CVE-2026-115560) is not fixed
-by 8.5.12. The image disables `session.upload_progress.enabled` in startup INI, before request parsing.
+The image still disables `session.upload_progress.enabled` in startup INI, before request parsing. This
+safeguard was added following [PHP's October 23 advisory](https://www.php.net/archive/2026.php#2026-10-23-1)
+(CVE-2026-115560).
 No serializer switch was found in the owned application or the locked CodeIgniter Session implementation.
 The locked Symfony `NativeSessionStorage` can change the serializer through caller-supplied options, but the
 starter does not instantiate it. The observed FPM serializer is `php`; the advisory requires a non-default
@@ -82,12 +83,14 @@ For the selected registered isolated checkout:
 
 
 ```sh
-# Fetch current base images even when local build layers are cached.
-./bin/up --worktree "$PWD" --build-only
-# Recreate every FPM/NGINX worker; restarting old containers does not adopt new images.
+# Pull the pinned base images, rebuild, and replace services whose image changed.
 ./bin/up --worktree "$PWD"
+# On an existing stack, reload NGINX so it resolves the replacement app's address.
+./bin/runtime docker compose exec -T web nginx -s reload
 ./bin/composer install --no-interaction --prefer-dist --no-progress
 ./bin/exec php -v
+./bin/runtime docker inspect "$(./bin/runtime docker compose ps -q app)" --format '{{.Image}}'
+./bin/runtime docker compose exec -T app /proc/1/exe --version
 ./bin/exec php-fpm -tt
 ./bin/exec sh -c 'php-fpm -i | grep -E "PHP Version|Loaded Configuration|Scan this dir|session.upload_progress.enabled|session.serialize_handler"'
 ./bin/runtime docker compose exec -T web nginx -v
@@ -97,7 +100,7 @@ curl --fail "http://${address}/"
 ./bin/build
 ```
 
-Require PHP 8.5.12+ within the declared support range, NGINX 1.30.6 on the selected stable line, and effective
+Require PHP 8.5.14 or later within the declared support range, NGINX 1.30.6 on the selected stable line, and effective
 FPM `session.upload_progress.enabled` Off. Inspect `./bin/runtime docker compose exec -T web nginx -T` and the FPM startup
 configuration for overrides. CLI version/INI output or cached image metadata alone does not prove the settings
 of a running FPM request worker; verify the recreated process/image identity and, when needed, query the owned
