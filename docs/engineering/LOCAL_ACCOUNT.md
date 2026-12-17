@@ -3,6 +3,16 @@
 Use the enrolled **HTTPS** origin and a disposable database. The loopback HTTP listener is only for the
 starter smoke check. Never send a password, invitation or access credential there.
 
+## Planned AccessControl baseline
+
+[AccessControl TASK-00263](https://github.com/johnnickell/fight-access-control/blob/develop/planning/tasks/00263-TASK.md)
+plans `bin/spark access:bootstrap:admin` backed by atomic `BootstrapSuperAdmin`. Replace the local first-admin
+service only after verifying local CLI admission, atomic writes and post-commit delivery on PostgreSQL. Keep native
+routes, thin Controllers, Filters and `Config\Services`; delegate shared account behavior to AccessControl.
+Its unpublished `planning/starter-api-and-adapters.md` and `planning/permission-matrix.md` drafts describe the
+shared API and fixed Permission IDs, including narrower User directory and lifecycle grants. Do not silently
+replace installed grants or references. The commands and MySQL verification below still describe the current slice.
+
 ## Prepare the selected checkout
 
 1. Follow [local QA and shared HTTPS](LOCAL_TOOLING.md#local-qa-and-shared-https). Start or reuse the full

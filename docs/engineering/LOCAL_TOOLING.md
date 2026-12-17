@@ -6,6 +6,15 @@ necessary for the full web/ingress lifecycle, linked-checkout verification setup
 source retirement, not the gate or main verification setup. The full web lifecycle also requires native Compose `!override` support. Worktrunk is needed only
 for guarded source removal and must support `remove --foreground --format=json --yes`.
 
+## Planned AccessControl rollout
+
+After Symfony qualification, the [planned AccessControl baseline](LOCAL_ACCOUNT.md#planned-accesscontrol-baseline)
+aligns Docker, `bin/*` and `scripts/*` around a thin Spark wrapper. It adds host-wide OpenAPI and named-form
+validation exports and separate development and production PHP profiles (production for staging). Verify that web,
+CLI and workers suppress sensitive exception arguments before retiring the local password trace safeguard. Keep
+native scheduling while qualifying scalable async Command and Event workers and authorized post-commit Mercure
+notifications. Use the current tooling below until the replacement is verified.
+
 ## Select the checkout
 
 `bin/up` and `bin/down` without a selector always operate on the canonical main checkout. From an isolated
