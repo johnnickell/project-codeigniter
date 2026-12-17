@@ -49,4 +49,5 @@ Legacy TASK-00005 is reserved; see [MIGRATION.md](../MIGRATION.md). [Archived TA
 | [TASK-00041](00041-TASK.md) | Verify CodeIgniter teardown and safe cleanup beside missing binds | wontfix | — |
 | [TASK-00042](00042-TASK.md) | Assign CodeIgniter backlog testing and evidence collection to the QA agent | done | — |
 | [TASK-00043](00043-TASK.md) | Adopt shared PHP tools and verified Docker retirement in CodeIgniter | needs-info | — |
+| [TASK-00044](00044-TASK.md) | Update the CodeIgniter PHP runtime and policy to 8.5.14 | ready-for-agent | — |
 <!-- /planning:records -->
