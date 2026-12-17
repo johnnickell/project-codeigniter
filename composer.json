@@ -10,7 +10,7 @@
         "slack": "https://codeigniterchat.slack.com"
     },
     "require": {
-        "php": "^8.5.12",
+        "php": "^8.5.14",
         "codeigniter4/framework": "^4.7.7",
         "codeigniter4/queue": "^1.0",
         "doctrine/dbal": "^4.4",
@@ -61,7 +61,7 @@
             "dealerdirect/phpcodesniffer-composer-installer": false
         },
         "platform": {
-            "php": "8.5.12"
+            "php": "8.5.14"
         },
         "optimize-autoloader": true,
         "preferred-install": "dist",

@@ -11,21 +11,21 @@ $manifest = json_decode($manifestJson, true, flags: JSON_THROW_ON_ERROR);
 $lock = json_decode($lockJson, true, flags: JSON_THROW_ON_ERROR);
 
 if (
-    ($manifest['require']['php'] ?? null) !== '^8.5.12'
-    || ($lock['platform']['php'] ?? null) !== '^8.5.12'
+    ($manifest['require']['php'] ?? null) !== '^8.5.14'
+    || ($lock['platform']['php'] ?? null) !== '^8.5.14'
 ) {
-    throw new RuntimeException('The declared and locked PHP support floor must be ^8.5.12.');
+    throw new RuntimeException('The declared and locked PHP support floor must be ^8.5.14.');
 }
 
 if (
-    ($manifest['config']['platform']['php'] ?? null) !== '8.5.12'
-    || ($lock['platform-overrides']['php'] ?? null) !== '8.5.12'
+    ($manifest['config']['platform']['php'] ?? null) !== '8.5.14'
+    || ($lock['platform-overrides']['php'] ?? null) !== '8.5.14'
 ) {
-    throw new RuntimeException('The declared and locked Composer platform PHP policy must be 8.5.12.');
+    throw new RuntimeException('The declared and locked Composer platform PHP policy must be 8.5.14.');
 }
 
-if (PHP_VERSION_ID < 80512 || PHP_VERSION_ID >= 90000) {
-    throw new RuntimeException('The actual PHP runtime must satisfy ^8.5.12.');
+if (PHP_VERSION_ID < 80514 || PHP_VERSION_ID >= 90000) {
+    throw new RuntimeException('The actual PHP runtime must satisfy ^8.5.14.');
 }
 
 $requirements = [];
@@ -44,7 +44,7 @@ if (
     throw new RuntimeException('The locked Fight packages must both require PHP >=8.5.');
 }
 
-foreach (['8.4', '8.5.11'] as $unsupportedVersion) {
+foreach (['8.4', '8.5.13'] as $unsupportedVersion) {
     $process = proc_open(
         ['composer', 'prohibits', 'php', $unsupportedVersion, '--locked', '--no-interaction'],
         [
@@ -63,9 +63,9 @@ foreach (['8.4', '8.5.11'] as $unsupportedVersion) {
     fclose($pipes[1]);
     fclose($pipes[2]);
 
-    if (proc_close($process) !== 1 || ! str_contains($output, 'requires php (^8.5.12)')) {
+    if (proc_close($process) !== 1 || ! str_contains($output, 'requires php (^8.5.14)')) {
         throw new RuntimeException(
-            "Composer prohibits must reject PHP {$unsupportedVersion} through the declared ^8.5.12 floor."
+            "Composer prohibits must reject PHP {$unsupportedVersion} through the declared ^8.5.14 floor."
         );
     }
 }
