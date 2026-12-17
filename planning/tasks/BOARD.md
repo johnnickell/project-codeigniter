@@ -133,7 +133,7 @@ planning decision; CodeIgniter's primary Mailpit inbox has not been verified.
 | 1 | [TASK-00035](00035-TASK.md) | Prefer imports over inline fully qualified PHP class names | — (standalone chore) | done | — | [PR #52](https://github.com/johnnickell/project-codeigniter/pull/52) |
 | 1 | [TASK-00036](00036-TASK.md) | Keep CodeIgniter task stacks outside the shared app mount | — (standalone chore) | done | — | [PR #56](https://github.com/johnnickell/project-codeigniter/pull/56) |
 | 1 | [TASK-00041](00041-TASK.md) | Verify CodeIgniter teardown and safe cleanup beside missing binds | — (standalone chore) | wontfix | — | — |
-| 1 | [TASK-00044](00044-TASK.md) | Update the CodeIgniter PHP runtime and policy to 8.5.14 | — (standalone chore) | done | — | — |
+| 1 | [TASK-00044](00044-TASK.md) | Update the CodeIgniter PHP runtime and policy to 8.5.14 | — (standalone chore) | done | — | [PR #70](https://github.com/johnnickell/project-codeigniter/pull/70) |
 | 2 | [TASK-00010](00010-TASK.md) | Define the CodeIgniter engineering alignment contract | [TICKET-00007 — Specify the CodeIgniter-adapted engineering contract](../tickets/00007-TICKET.md) | done | — | [PR #15](https://github.com/johnnickell/project-codeigniter/pull/15) |
 | 2 | [TASK-00016](00016-TASK.md) | Collect meaningful coverage in one complete test run | [TICKET-00009 — Enforce the CodeIgniter-adapted Agent OS engineering contract](../tickets/00009-TICKET.md) | done | — | [PR #37](https://github.com/johnnickell/project-codeigniter/pull/37) |
 | 2 | [TASK-00039](00039-TASK.md) | Qualify and enable external worktree allocation for CodeIgniter | — (standalone chore) | done | — | [PR #62](https://github.com/johnnickell/project-codeigniter/pull/62) |
