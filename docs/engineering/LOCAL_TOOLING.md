@@ -417,8 +417,22 @@ or routing prerequisites fail clearly. No fallback origin, silent CA enrollment,
 shared service restart or database import occurs.
 
 `bin/ingress` can use the same discovery pointer when `--supplier` is omitted.
-The supplier's local-domain preview/remove operation retires bindings explicitly
-before source retirement; `bin/down` stops runtime but retains names for restart.
+`bin/down` stops only the selected runtime and gateway; it retains the binding for restart.
+Do not use shared ingress shutdown to stop a checkout. Before enrolled source retirement,
+save the original supplier's proof outside the disposable checkout, then apply only the exact
+reviewed binding-removal plan while the checkout is still registered. A missing binding is
+not proof of retirement. Hold source or saved-state removal when proof or its guard is unavailable;
+independently safe scoped Docker teardown can still proceed.
+
+[TASK-00045](../../planning/tasks/00045-TASK.md) tracks the missing launcher integration. Until it is
+verified, don't assume `bin/up` or standalone preview pins the binding, or that plain `finish` checks
+supplier proof. For changes to this handoff, use supplier commands for registry operations. Pass the
+supplier's ID and host unchanged to enrolled preview, use exact-checkout lookup for standalone preview,
+and keep the existing unenrolled startup and registry-free `--verification` behavior. Discover required
+commands via supplier help, not the PHP toolchain API or registry schema version. If a required command
+or binding check fails, stop the affected operation without falling back to another origin or reading
+the registry directly.
+
 Project leaves cover the base and one-level wildcard; use explicit certificate
 `renew`/`restore` and refresh affected gateways, preserving the shared CA.
 
