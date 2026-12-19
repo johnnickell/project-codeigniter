@@ -104,11 +104,11 @@ planning decision; CodeIgniter's primary Mailpit inbox has not been verified.
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
 | 1 | [TASK-00043](00043-TASK.md) | Adopt shared PHP tools and verified Docker retirement in CodeIgniter | — (standalone chore) | needs-info | — | — |
+| 10 | [TASK-00046](00046-TASK.md) | Adopt atomic Super Admin bootstrap through Spark | — (standalone chore) | needs-info | — | [PR #74](https://github.com/johnnickell/project-codeigniter/pull/74) |
 | — | [TASK-00003](00003-TASK.md) | Prepare Fight Common 2.0 Migration | [TICKET-00003 — Qualify a future Fight Common 2.0 migration](../tickets/00003-TICKET.md) | needs-info | — | — |
 | — | [TASK-00031](00031-TASK.md) | Use the selected checkout's Fight HTTPS origin | — (standalone bug) | needs-info | — | [PR #43](https://github.com/johnnickell/project-codeigniter/pull/43) |
 | — | [TASK-00038](00038-TASK.md) | Retire the CodeIgniter file backlog at hosted activation | — (standalone chore) | needs-info | — | — |
 | — | [TASK-00045](00045-TASK.md) | Use v3 ingress for CodeIgniter previews and enrolled finish | — (standalone chore) | needs-info | [TASK-00043](00043-TASK.md) | — |
-| — | [TASK-00046](00046-TASK.md) | Adopt atomic Super Admin bootstrap through Spark | — (standalone chore) | needs-info | — | [PR #74](https://github.com/johnnickell/project-codeigniter/pull/74) |
 
 ## Human Action
 
