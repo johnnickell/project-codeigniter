@@ -90,7 +90,7 @@ planning decision; CodeIgniter's primary Mailpit inbox has not been verified.
 | 11 | [TASK-00026](00026-TASK.md) | Browse Roles and Permissions | [TICKET-00013 — Manage custom Roles and browse Permissions](../tickets/00013-TICKET.md) | ready-for-agent | — | — |
 | — | [TASK-00028](00028-TASK.md) | Qualify PostgreSQL for the starter's database integration tests | — (standalone chore) | ready-for-agent | — | — |
 | — | [TASK-00040](00040-TASK.md) | Reconcile historical CodeIgniter run evidence | — (standalone chore) | ready-for-agent | — | — |
-| — | [TASK-00047](00047-TASK.md) | Move fresh CodeIgniter account installs to PostgreSQL | — (standalone chore) | ready-for-agent | — | — |
+| — | [TASK-00047](00047-TASK.md) | Move fresh CodeIgniter account installs to PostgreSQL | — (standalone chore) | ready-for-agent | — | [PR #75](https://github.com/johnnickell/project-codeigniter/pull/75) |
 
 ## Waiting
 
