@@ -2,7 +2,7 @@
 id: TICKET-00013
 epic: EPIC-00003
 title: Manage custom Roles and browse Permissions
-status: ready-for-agent
+status: needs-info
 ---
 
 # Manage custom Roles and browse Permissions
@@ -60,8 +60,8 @@ state on reload, deep links and Back/Forward without losing unrelated host URL o
 <!-- planning:children -->
 | ID | Title | Status |
 |---|---|---|
-| [TASK-00026](../tasks/00026-TASK.md) | Browse Roles and Permissions | ready-for-agent |
-| [TASK-00027](../tasks/00027-TASK.md) | Maintain custom Roles and their grants | ready-for-agent |
+| [TASK-00026](../tasks/00026-TASK.md) | Browse Roles and Permissions | needs-info |
+| [TASK-00027](../tasks/00027-TASK.md) | Maintain custom Roles and their grants | needs-info |
 <!-- /planning:children -->
 
 ## Decisions and progress
@@ -69,4 +69,9 @@ state on reload, deep links and Back/Forward without losing unrelated host URL o
 The maintainer approved both TASKs above under [EPIC-00003](../epics/00003-EPIC.md). The read-only catalogs
 come first and supply the Role catalog dependency for [Users role assignment](../tasks/00024-TASK.md). Custom
 Role and grant writes follow independently of Users administration. The broader Wayfinder remains open and does
-not gate this slice. Implementation has not started.
+not gate this slice. Implementation has not started. Hold both TASKs until after the
+[bootstrap cutover](../tasks/00046-TASK.md) and until the corresponding read and write TASKs under
+[Access Control TICKET-00072](https://github.com/johnnickell/fight-access-control/blob/90f24c46d18f04176dd13f97849aae1c30d90461/planning/tickets/00072-TICKET.md)
+provide the qualified public package revision and matching use-case evidence. Keep CodeIgniter's native
+admission, page composition and parity checks. Reconcile older MySQL references with the
+[fresh PostgreSQL target](../tasks/00047-TASK.md) when resuming.

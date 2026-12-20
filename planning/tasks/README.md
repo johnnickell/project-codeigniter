@@ -28,11 +28,11 @@ Legacy TASK-00005 is reserved; see [MIGRATION.md](../MIGRATION.md). [Archived TA
 | [TASK-00020](00020-TASK.md) | Recover an account and change a password | done | [TICKET-00011](../tickets/00011-TICKET.md) |
 | [TASK-00021](00021-TASK.md) | Inspect and revoke your own sessions | done | [TICKET-00011](../tickets/00011-TICKET.md) |
 | [TASK-00022](00022-TASK.md) | Browse Users and manage account status | done | [TICKET-00012](../tickets/00012-TICKET.md) |
-| [TASK-00023](00023-TASK.md) | Invite users and recover pending delivery | ready-for-agent | [TICKET-00012](../tickets/00012-TICKET.md) |
-| [TASK-00024](00024-TASK.md) | Manage a user's Role membership | ready-for-agent | [TICKET-00012](../tickets/00012-TICKET.md) |
-| [TASK-00025](00025-TASK.md) | Inspect and revoke another user's sessions | ready-for-agent | [TICKET-00012](../tickets/00012-TICKET.md) |
-| [TASK-00026](00026-TASK.md) | Browse Roles and Permissions | ready-for-agent | [TICKET-00013](../tickets/00013-TICKET.md) |
-| [TASK-00027](00027-TASK.md) | Maintain custom Roles and their grants | ready-for-agent | [TICKET-00013](../tickets/00013-TICKET.md) |
+| [TASK-00023](00023-TASK.md) | Invite users and recover pending delivery | needs-info | [TICKET-00012](../tickets/00012-TICKET.md) |
+| [TASK-00024](00024-TASK.md) | Manage a user's Role membership | needs-info | [TICKET-00012](../tickets/00012-TICKET.md) |
+| [TASK-00025](00025-TASK.md) | Inspect and revoke another user's sessions | needs-info | [TICKET-00012](../tickets/00012-TICKET.md) |
+| [TASK-00026](00026-TASK.md) | Browse Roles and Permissions | needs-info | [TICKET-00013](../tickets/00013-TICKET.md) |
+| [TASK-00027](00027-TASK.md) | Maintain custom Roles and their grants | needs-info | [TICKET-00013](../tickets/00013-TICKET.md) |
 | [TASK-00028](00028-TASK.md) | Qualify PostgreSQL for the starter's database integration tests | ready-for-agent | — |
 | [TASK-00029](00029-TASK.md) | Run the PHP build natively in GitHub Actions | done | — |
 | [TASK-00030](00030-TASK.md) | Validate the public Fight Agent OS ingress command | done | — |
