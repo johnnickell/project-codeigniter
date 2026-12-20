@@ -53,4 +53,8 @@ Legacy TASK-00005 is reserved; see [MIGRATION.md](../MIGRATION.md). [Archived TA
 | [TASK-00045](00045-TASK.md) | Use v3 ingress for CodeIgniter previews and enrolled finish | needs-info | — |
 | [TASK-00046](00046-TASK.md) | Adopt atomic Super Admin bootstrap through Spark | needs-info | — |
 | [TASK-00047](00047-TASK.md) | Move fresh CodeIgniter account installs to PostgreSQL | ready-for-agent | — |
+| [TASK-00048](00048-TASK.md) | Shorten the agent entry path and correct the shared workflow binding | ready-for-agent | — |
+| [TASK-00049](00049-TASK.md) | Separate current starter behavior from history and planned rollout | ready-for-agent | — |
+| [TASK-00050](00050-TASK.md) | Make verification and runtime guidance task-specific | ready-for-agent | — |
+| [TASK-00051](00051-TASK.md) | Simplify planning templates, Wayfinder guidance and the TASK Board | ready-for-agent | — |
 <!-- /planning:records -->
