@@ -8,7 +8,7 @@ these records. Use `_TICKET_TEMPLATE.md`; [archived TICKETs](archive/README.md) 
 |---|---|---|---|
 | [TICKET-00001](00001-TICKET.md) | CodeIgniter Starter Product and Walking-Slice Acceptance | done | [EPIC-00001](../epics/00001-EPIC.md) |
 | [TICKET-00002](00002-TICKET.md) | Fight Common Version Adoption and Support Evidence | done | [EPIC-00001](../epics/00001-EPIC.md) |
-| [TICKET-00003](00003-TICKET.md) | Qualify a future Fight Common 2.0 migration | needs-info | [EPIC-00001](../epics/00001-EPIC.md) |
+| [TICKET-00003](00003-TICKET.md) | Qualify the Fight Common 2.0 migration | ready-for-agent | [EPIC-00001](../epics/00001-EPIC.md) |
 | [TICKET-00004](00004-TICKET.md) | Retire recurring framework-support certification | done | [EPIC-00002](../epics/00002-EPIC.md) |
 | [TICKET-00005](00005-TICKET.md) | Adopt the EPIC TICKET TASK planning structure | done | [EPIC-00002](../epics/00002-EPIC.md) |
 | [TICKET-00006](00006-TICKET.md) | Qualify the latest stable Fight package upgrade | done | [EPIC-00002](../epics/00002-EPIC.md) |
