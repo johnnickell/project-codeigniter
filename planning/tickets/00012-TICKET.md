@@ -2,7 +2,7 @@
 id: TICKET-00012
 epic: EPIC-00003
 title: Manage Users, invitations, and other users' sessions
-status: ready-for-agent
+status: needs-info
 ---
 
 # Manage Users, invitations, and other users' sessions
@@ -65,9 +65,9 @@ host URL options. No Access Control search or filters in the UI or API.
 | ID | Title | Status |
 |---|---|---|
 | [TASK-00022](../tasks/00022-TASK.md) | Browse Users and manage account status | done |
-| [TASK-00023](../tasks/00023-TASK.md) | Invite users and recover pending delivery | ready-for-agent |
-| [TASK-00024](../tasks/00024-TASK.md) | Manage a user's Role membership | ready-for-agent |
-| [TASK-00025](../tasks/00025-TASK.md) | Inspect and revoke another user's sessions | ready-for-agent |
+| [TASK-00023](../tasks/00023-TASK.md) | Invite users and recover pending delivery | needs-info |
+| [TASK-00024](../tasks/00024-TASK.md) | Manage a user's Role membership | needs-info |
+| [TASK-00025](../tasks/00025-TASK.md) | Inspect and revoke another user's sessions | needs-info |
 <!-- /planning:children -->
 
 ## Decisions and progress
@@ -77,4 +77,11 @@ invitation recovery build independently on the account baseline. Membership also
 [Role catalog TASK](../tasks/00026-TASK.md), not Role or grant writes. Other-user session management reuses the
 Users detail and own-session TASKs. The broader Wayfinder stays open and does not gate this slice.
 [TASK-00022](../tasks/00022-TASK.md) completes the directory and status slice with independent Review
-acceptance and HTTPS QA. Invitation recovery, Role membership and other-user session management remain open.
+acceptance and HTTPS QA. Keep that accepted directory and status behavior in place. The three unfinished TASKs
+are held until after the [bootstrap cutover](../tasks/00046-TASK.md) and their matching supplier evidence:
+[Access Control TICKET-00067](https://github.com/johnnickell/fight-access-control/blob/90f24c46d18f04176dd13f97849aae1c30d90461/planning/tickets/00067-TICKET.md)
+for invitations, [TICKET-00072](https://github.com/johnnickell/fight-access-control/blob/90f24c46d18f04176dd13f97849aae1c30d90461/planning/tickets/00072-TICKET.md)
+for Role membership, and [TICKET-00070](https://github.com/johnnickell/fight-access-control/blob/90f24c46d18f04176dd13f97849aae1c30d90461/planning/tickets/00070-TICKET.md)
+for other-user sessions. Each TASK owns its remaining CodeIgniter wiring and parity checks. Reconcile new
+persistence work with the [fresh PostgreSQL target](../tasks/00047-TASK.md) when resuming; retain completed
+MySQL evidence.

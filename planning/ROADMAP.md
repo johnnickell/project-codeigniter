@@ -34,6 +34,22 @@ The maintainer-approved [upstream reconciliation](UPSTREAM-RECONCILIATION.md) pr
 lock and carries its legacy lean-gate proposal into TICKET-00007/TASK-00010. Its unfinished coverage/tooling
 requirements are tracked, not marked complete or silently enforced.
 
+## Access Control cutover sequence
+
+1. Finish independent tooling under its existing gates. Keep general tooling and independent PHP work on
+   their existing paths; neither waits on Access Control. [TASK-00047](tasks/00047-TASK.md) prepares native
+   PostgreSQL setup and migrations for fresh account installs independently of bootstrap qualification.
+2. [TASK-00046](tasks/00046-TASK.md) is the first Access Control product cutover. After tooling and qualified
+   evidence from [Symfony TASK-00043](https://github.com/johnnickell/project-symfony/blob/cda61666b2433c079f9e30a358a97b7dd896daeb/planning/tasks/00043-TASK.md)
+   with the exact package pin, qualify the native Spark path on disposable PostgreSQL. Keep the existing
+   implementation and procedure until TASK-00047 is verified and the native app and Spark prove parity
+   against the same PostgreSQL account store. No in-place MySQL migration is planned.
+3. After bootstrap cutover, pair the paused use cases in [TICKET-00012](tickets/00012-TICKET.md#decisions-and-progress)
+   and [TICKET-00013](tickets/00013-TICKET.md#decisions-and-progress) with their corresponding Access Control
+   TASKs. Resume each only with matching supplier evidence and a reconciled PostgreSQL plan. Keep native
+   CodeIgniter wiring and verification, accepted first-admin and Users behavior, and existing dependency edges.
+   Do not retire a working implementation until its replacement has native host parity.
+
 ## Current decomposition handoffs
 
 - [TICKET-00008](tickets/00008-TICKET.md#decisions-and-progress): actual package upgrade. The maintainer accepted
