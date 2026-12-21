@@ -3,7 +3,6 @@
 **Labels:** `wayfinder:research`
 **Mode:** AFK
 **Status:** Open
-**Gate:** Latest stable Fight Common and Fight AccessControl install together (AccessControl 0.12.0 excludes Common 2.0.0)
 **Map:** [CodeIgniter AccessControl Starter Application](../codeigniter-access-control-application-map.md)
 **Depends on:** —
 
@@ -37,8 +36,8 @@ future release contents.
 Open. The maintainer chose the latest stable releases of both packages, superseding the original
 Common v1.2.0 / AccessControl v0.2.0 pins and the [earlier v1.4.0 / v0.8.0 proposal](../research/2026-10-24-latest-stable-fight-baseline.md).
 
-The [release compatibility check](../research/wf-001-latest-stable-pair.md) found Common 2.0.0 published, but
-AccessControl 0.12.0 requires Common `^1.5.1`. The latest stable pair cannot install together. Wait for a compatible
-stable AccessControl release, then recheck the latest stable pair and verify an isolated Composer install before
-starting the audit. Do not fall back to Common 1.x without a new scope decision. This does not authorize a project
-upgrade or change the downstream dependencies.
+The [earlier compatibility check](../research/wf-001-latest-stable-pair.md) found that AccessControl 0.12.0
+excluded Common 2.0.0. [TASK-00003](../../tasks/00003-TASK.md#engineering-result-before-independent-review)
+then installed the published AccessControl 0.13.0 and Common 2.0.0 together in isolation. The compatibility
+hold no longer applies to this exact pair. The full exported-contract inventory and boundary classification
+remain open. This does not authorize upgrading the project or change the installed starter dependencies.

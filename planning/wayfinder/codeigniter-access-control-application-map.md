@@ -75,7 +75,7 @@ resolved or excluded, and the map links to its resulting EPIC, requirement TICKE
 <!-- planning:decisions -->
 | Decision ID | Title | Type | Mode | Status | Depends on | Gate |
 |---|---|---|---|---|---|---|
-| [WF-001](tickets/WF-001-released-package-contract-audit.md) | WF-001 — Released Package Contract Audit | wayfinder:research | AFK | Open | — | Latest stable Fight Common and Fight AccessControl install together (AccessControl 0.12.0 excludes Common 2.0.0) |
+| [WF-001](tickets/WF-001-released-package-contract-audit.md) | WF-001 — Released Package Contract Audit | wayfinder:research | AFK | Open | — | — |
 | [WF-002](tickets/WF-002-codeigniter-local-development-runtime-contract.md) | WF-002 — CodeIgniter Local Development Runtime Contract | wayfinder:grilling | HITL | Closed | — | — |
 | [WF-003](tickets/WF-003-adr-http-openapi-contract.md) | WF-003 — ADR HTTP and OpenAPI Contract | wayfinder:prototype | HITL | Open | [WF-001](tickets/WF-001-released-package-contract-audit.md) | Symfony canonical wire contract |
 | [WF-004](tickets/WF-004-mysql-persistence-bootstrap-contract.md) | WF-004 — MySQL Persistence and Bootstrap Contract | wayfinder:prototype | HITL | Open | [WF-001](tickets/WF-001-released-package-contract-audit.md), [WF-002](tickets/WF-002-codeigniter-local-development-runtime-contract.md) | — |
@@ -101,16 +101,16 @@ WF-002 through WF-009 ───────────────────�
 WF-010 ──→ EPIC, requirement TICKETs, and executable vertical-slice TASKs
 ```
 
-WF-002 remains independent of the package audit. WF-001 remains gated until both requested release tags
-are installable, and WF-009 additionally waits
-for the completed Symfony AccessControl client rather than designing against an unfinished reference.
+WF-002 remains independent of the package audit. The release-pair gate for WF-001 is met; its full audit
+remains open. WF-009 additionally waits for the completed Symfony AccessControl client rather than designing
+against an unfinished reference.
 
 ## Frontier
 
-[WF-001 — Released Package Contract Audit](tickets/WF-001-released-package-contract-audit.md) is the next
-frontier, but the [latest stable pair conflicts](research/wf-001-latest-stable-pair.md): AccessControl 0.12.0
-requires Common `^1.5.1`, excluding published Common 2.0.0. Resume WF-001 after a compatible stable release
-is available; verify the latest pair installs together before starting the audit.
+[WF-001 — Released Package Contract Audit](tickets/WF-001-released-package-contract-audit.md) remains the
+next frontier. [TASK-00003](../tasks/00003-TASK.md) installed AccessControl 0.13.0 with Common 2.0.0, lifting
+[the earlier compatibility hold](research/wf-001-latest-stable-pair.md). Inventory and classify the released
+consumer contract before advancing the dependent decisions.
 
 ## Not yet specified (fog)
 

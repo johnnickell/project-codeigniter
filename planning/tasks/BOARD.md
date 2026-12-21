@@ -70,22 +70,21 @@ Planning migration is locally complete in [TASK-00008](00008-TASK.md); independe
 Neither the completed retirement nor planning migration means packages or all standards are adopted.
 
 The application map's [planning frontier](../wayfinder/codeigniter-access-control-application-map.md#frontier) is
-[WF-001](../wayfinder/tickets/WF-001-released-package-contract-audit.md), blocked because latest stable AccessControl
-excludes Common 2.0.0. [WF-002](../wayfinder/tickets/WF-002-codeigniter-local-development-runtime-contract.md) is closed as a
-planning decision; CodeIgniter's primary Mailpit inbox has not been verified.
+[WF-001](../wayfinder/tickets/WF-001-released-package-contract-audit.md). The released pair installs together;
+the full contract audit remains open. [WF-002](../wayfinder/tickets/WF-002-codeigniter-local-development-runtime-contract.md)
+is closed as a planning decision; CodeIgniter's primary Mailpit inbox has not been verified.
 
 <!-- planning:board -->
 ## Active Work
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| None | — | — | — | — | — | — |
+| 6 | [TASK-00003](00003-TASK.md) | Qualify Common 2 and AccessControl together in CodeIgniter | [TICKET-00003 — Qualify the Fight Common 2.0 migration](../tickets/00003-TICKET.md) | in-progress | — | — |
 
 ## Ready Frontier
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| 6 | [TASK-00003](00003-TASK.md) | Qualify Common 2 and AccessControl together in CodeIgniter | [TICKET-00003 — Qualify the Fight Common 2.0 migration](../tickets/00003-TICKET.md) | ready-for-agent | — | — |
 | 7 | [TASK-00047](00047-TASK.md) | Move fresh CodeIgniter account installs to PostgreSQL | — (standalone chore) | ready-for-agent | — | [PR #75](https://github.com/johnnickell/project-codeigniter/pull/75) |
 | — | [TASK-00028](00028-TASK.md) | Qualify PostgreSQL for the starter's database integration tests | — (standalone chore) | ready-for-agent | — | — |
 | — | [TASK-00040](00040-TASK.md) | Reconcile historical CodeIgniter run evidence | — (standalone chore) | ready-for-agent | — | — |
