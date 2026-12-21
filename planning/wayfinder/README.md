@@ -16,9 +16,10 @@ is Closed: Fight Agent OS supports the primary Mailpit HTTPS route. CodeIgniter 
 verification remain separate.
 
 The active map's [frontier](codeigniter-access-control-application-map.md#frontier) is now
-[WF-001 — Released Package Contract Audit](tickets/WF-001-released-package-contract-audit.md). The maintainer
-chose the latest stable releases, but [AccessControl 0.12.0 excludes Common 2.0.0](research/wf-001-latest-stable-pair.md).
-The audit waits for a compatible stable release. See the [TASK Board](../tasks/BOARD.md) and [Roadmap](../ROADMAP.md) for other work.
+[WF-001 — Released Package Contract Audit](tickets/WF-001-released-package-contract-audit.md).
+[TASK-00003](../tasks/00003-TASK.md) installed AccessControl 0.13.0 with Common 2.0.0 in isolation. The
+compatibility hold is lifted; the full contract audit remains open. See the [TASK Board](../tasks/BOARD.md)
+and [Roadmap](../ROADMAP.md) for other work.
 
 Use `_MAP_TEMPLATE.md` and `tickets/_WAYFINDER_TICKET_TEMPLATE.md`; `research/` contains evidence, not parallel
 decisions. Archive only by explicit request through `./bin/archive-planning`, after the map/decisions are Closed,

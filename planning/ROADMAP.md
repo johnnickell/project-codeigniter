@@ -24,9 +24,10 @@ remain pending. Use the new hierarchy to keep remaining adoption explicit:
    undecided policy. Its local verification, independent review acceptance and applicable QA PASS are recorded in
    the TASK; PR publication and human review/merge remain separate delivery facts.
 2. Continue the [AccessControl application Wayfinder](wayfinder/codeigniter-access-control-application-map.md#frontier)
-   after the latest stable Fight package releases can install together for WF-001. WF-002 is closed as a runtime planning decision;
+   with the WF-001 audit of the installable released pair. WF-002 is closed as a runtime planning decision;
    it does not qualify CodeIgniter's Mailpit inbox.
-3. [TASK-00003](tasks/00003-TASK.md) can rehearse the Common 2 pair before TASK-00046. Keep the released-package decision in WF-001.
+3. Use [TASK-00003](tasks/00003-TASK.md#handoff-to-task-00046) for the Common 2 pair and native caller changes
+   when TASK-00046 is eligible. The rehearsal does not complete the WF-001 audit or qualify bootstrap.
 
 The maintainer-approved [upstream reconciliation](UPSTREAM-RECONCILIATION.md) preserves `develop`'s dependency
 lock and carries its legacy lean-gate proposal into TICKET-00007/TASK-00010. Its unfinished coverage/tooling
@@ -85,7 +86,7 @@ No full adoption decomposition or completion is claimed; the unrelated applicati
 <!-- planning:epics -->
 | EPIC ID | Title | Target | Status |
 |---|---|---|---|
-| [EPIC-00001](epics/00001-EPIC.md) | Maintain the governed CodeIgniter starter and package integration | starter-foundation | in-progress |
+| [EPIC-00001](epics/00001-EPIC.md) | Maintain the governed CodeIgniter starter and package integration | starter-foundation | done |
 | [EPIC-00002](epics/00002-EPIC.md) | Adopt current Fight packages and Agent OS engineering conventions | qualified-codeigniter-adoption | done |
 | [EPIC-00003](epics/00003-EPIC.md) | Adopt the shared React frontend for human accounts and administration | production-ready-human-accounts | ready-for-agent |
 <!-- /planning:epics -->

@@ -1,5 +1,9 @@
 # WF-001 latest stable release compatibility
 
+**Historical check.** AccessControl 0.12.0 excluded Common 2.0.0 at the time of this check. The subsequent
+[TASK-00003 trial](../../tasks/00003-TASK.md) installed AccessControl 0.13.0 with Common 2.0.0. See
+[WF-001](../tickets/WF-001-released-package-contract-audit.md) for the remaining audit.
+
 ## Question
 
 Can the latest stable Fight Common and Fight AccessControl releases be installed together for the public-contract audit?

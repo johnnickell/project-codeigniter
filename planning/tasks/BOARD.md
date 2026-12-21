@@ -70,9 +70,9 @@ Planning migration is locally complete in [TASK-00008](00008-TASK.md); independe
 Neither the completed retirement nor planning migration means packages or all standards are adopted.
 
 The application map's [planning frontier](../wayfinder/codeigniter-access-control-application-map.md#frontier) is
-[WF-001](../wayfinder/tickets/WF-001-released-package-contract-audit.md), blocked because latest stable AccessControl
-excludes Common 2.0.0. [WF-002](../wayfinder/tickets/WF-002-codeigniter-local-development-runtime-contract.md) is closed as a
-planning decision; CodeIgniter's primary Mailpit inbox has not been verified.
+[WF-001](../wayfinder/tickets/WF-001-released-package-contract-audit.md). The released pair installs together;
+the full contract audit remains open. [WF-002](../wayfinder/tickets/WF-002-codeigniter-local-development-runtime-contract.md)
+is closed as a planning decision; CodeIgniter's primary Mailpit inbox has not been verified.
 
 <!-- planning:board -->
 ## Active Work
@@ -85,7 +85,6 @@ planning decision; CodeIgniter's primary Mailpit inbox has not been verified.
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| 6 | [TASK-00003](00003-TASK.md) | Qualify Common 2 and AccessControl together in CodeIgniter | [TICKET-00003 — Qualify the Fight Common 2.0 migration](../tickets/00003-TICKET.md) | ready-for-agent | — | — |
 | 7 | [TASK-00047](00047-TASK.md) | Move fresh CodeIgniter account installs to PostgreSQL | — (standalone chore) | ready-for-agent | — | [PR #75](https://github.com/johnnickell/project-codeigniter/pull/75) |
 | — | [TASK-00028](00028-TASK.md) | Qualify PostgreSQL for the starter's database integration tests | — (standalone chore) | ready-for-agent | — | — |
 | — | [TASK-00040](00040-TASK.md) | Reconcile historical CodeIgniter run evidence | — (standalone chore) | ready-for-agent | — | — |
@@ -106,7 +105,7 @@ planning decision; CodeIgniter's primary Mailpit inbox has not been verified.
 |---|---|---|---|---|---|---|
 | 1 | [TASK-00043](00043-TASK.md) | Adopt shared PHP tools and verified Docker retirement in CodeIgniter | — (standalone chore) | needs-info | — | — |
 | 2 | [TASK-00045](00045-TASK.md) | Use v3 ingress for CodeIgniter previews and enrolled finish | — (standalone chore) | needs-info | [TASK-00043](00043-TASK.md) | — |
-| 10 | [TASK-00046](00046-TASK.md) | Adopt atomic Super Admin bootstrap through Spark | — (standalone chore) | needs-info | [TASK-00003](00003-TASK.md) | [PR #74](https://github.com/johnnickell/project-codeigniter/pull/74) |
+| 10 | [TASK-00046](00046-TASK.md) | Adopt atomic Super Admin bootstrap through Spark | — (standalone chore) | needs-info | — | [PR #74](https://github.com/johnnickell/project-codeigniter/pull/74) |
 | 11 | [TASK-00023](00023-TASK.md) | Invite users and recover pending delivery | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | needs-info | — | — |
 | 12 | [TASK-00024](00024-TASK.md) | Manage a user's Role membership | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | needs-info | [TASK-00026](00026-TASK.md) | — |
 | 13 | [TASK-00025](00025-TASK.md) | Inspect and revoke another user's sessions | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | needs-info | — | — |
@@ -151,6 +150,7 @@ planning decision; CodeIgniter's primary Mailpit inbox has not been verified.
 | 4 | [TASK-00019](00019-TASK.md) | Activate the first administrator and sign in | [TICKET-00011 — Sign in, recover an account, and manage your sessions](../tickets/00011-TICKET.md) | done | — | [PR #45](https://github.com/johnnickell/project-codeigniter/pull/45) |
 | 4 | [TASK-00037](00037-TASK.md) | Keep CodeIgniter run evidence in its owning workspace | — (standalone chore) | done | — | [PR #57](https://github.com/johnnickell/project-codeigniter/pull/57) |
 | 5 | [TASK-00020](00020-TASK.md) | Recover an account and change a password | [TICKET-00011 — Sign in, recover an account, and manage your sessions](../tickets/00011-TICKET.md) | done | — | [PR #47](https://github.com/johnnickell/project-codeigniter/pull/47) |
+| 6 | [TASK-00003](00003-TASK.md) | Qualify Common 2 and AccessControl together in CodeIgniter | [TICKET-00003 — Qualify the Fight Common 2.0 migration](../tickets/00003-TICKET.md) | done | — | [PR #80](https://github.com/johnnickell/project-codeigniter/pull/80) |
 | 6 | [TASK-00021](00021-TASK.md) | Inspect and revoke your own sessions | [TICKET-00011 — Sign in, recover an account, and manage your sessions](../tickets/00011-TICKET.md) | done | — | [PR #58](https://github.com/johnnickell/project-codeigniter/pull/58) |
 | 7 | [TASK-00022](00022-TASK.md) | Browse Users and manage account status | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | done | — | [PR #60](https://github.com/johnnickell/project-codeigniter/pull/60) |
 | — | [TASK-00001](00001-TASK.md) | Establish the Governed CodeIgniter Starter Foundation | [TICKET-00001 — CodeIgniter Starter Product and Walking-Slice Acceptance](../tickets/00001-TICKET.md) | done | — | — |
