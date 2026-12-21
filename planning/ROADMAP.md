@@ -86,7 +86,7 @@ No full adoption decomposition or completion is claimed; the unrelated applicati
 <!-- planning:epics -->
 | EPIC ID | Title | Target | Status |
 |---|---|---|---|
-| [EPIC-00001](epics/00001-EPIC.md) | Maintain the governed CodeIgniter starter and package integration | starter-foundation | in-progress |
+| [EPIC-00001](epics/00001-EPIC.md) | Maintain the governed CodeIgniter starter and package integration | starter-foundation | done |
 | [EPIC-00002](epics/00002-EPIC.md) | Adopt current Fight packages and Agent OS engineering conventions | qualified-codeigniter-adoption | done |
 | [EPIC-00003](epics/00003-EPIC.md) | Adopt the shared React frontend for human accounts and administration | production-ready-human-accounts | ready-for-agent |
 <!-- /planning:epics -->

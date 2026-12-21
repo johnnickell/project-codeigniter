@@ -2,7 +2,7 @@
 id: TICKET-00003
 epic: EPIC-00001
 title: Qualify the Fight Common 2.0 migration
-status: ready-for-agent
+status: done
 ---
 
 # Qualify the Fight Common 2.0 migration
@@ -15,7 +15,7 @@ rehearse the paired upgrade separately from [stable qualification](00006-TICKET.
 
 ## Acceptance and evidence
 
-- [ ] Record the exact Composer result, affected CodeIgniter integration points and smallest migration.
+- [x] Record the exact Composer result, affected CodeIgniter integration points and smallest migration.
   Preserve historical candidate evidence. Keep WF-001 open for the separate full released-contract audit.
 
 ## TASKs
@@ -23,11 +23,12 @@ rehearse the paired upgrade separately from [stable qualification](00006-TICKET.
 <!-- planning:children -->
 | ID | Title | Status |
 |---|---|---|
-| [TASK-00003](../tasks/00003-TASK.md) | Qualify Common 2 and AccessControl together in CodeIgniter | in-progress |
+| [TASK-00003](../tasks/00003-TASK.md) | Qualify Common 2 and AccessControl together in CodeIgniter | done |
 <!-- /planning:children -->
 
 ## Decisions and progress
 
-[TASK-00003](../tasks/00003-TASK.md) installed the released pair and identified the native password-admission
-change for TASK-00046. Independent assessment remains pending. This requirement was
-separated from legacy PRD-00002 to keep that completed candidate-integration record truthful.
+[TASK-00003](../tasks/00003-TASK.md#independent-acceptance-and-closeout) installed the released pair and passed
+independent Review and QA for qualification. TASK-00046 owns the native permission getters and exact Composer
+warning handling at cutover. WF-001 remains open. This requirement was separated from legacy PRD-00002 to
+keep that completed candidate-integration record truthful.

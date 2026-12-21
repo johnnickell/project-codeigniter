@@ -9,7 +9,7 @@ Legacy TASK-00005 is reserved; see [MIGRATION.md](../MIGRATION.md). [Archived TA
 |---|---|---|---|
 | [TASK-00001](00001-TASK.md) | Establish the Governed CodeIgniter Starter Foundation | done | [TICKET-00001](../tickets/00001-TICKET.md) |
 | [TASK-00002](00002-TASK.md) | Adopt the historical Fight Common 1.2 candidate | done | [TICKET-00002](../tickets/00002-TICKET.md) |
-| [TASK-00003](00003-TASK.md) | Qualify Common 2 and AccessControl together in CodeIgniter | in-progress | [TICKET-00003](../tickets/00003-TICKET.md) |
+| [TASK-00003](00003-TASK.md) | Qualify Common 2 and AccessControl together in CodeIgniter | done | [TICKET-00003](../tickets/00003-TICKET.md) |
 | [TASK-00004](00004-TASK.md) | Establish the Complete CodeIgniter Platform Profile | done | [TICKET-00002](../tickets/00002-TICKET.md) |
 | [TASK-00006](00006-TASK.md) | Re-certify Rewritten Fight Common Candidate | done | [TICKET-00002](../tickets/00002-TICKET.md) |
 | [TASK-00007](00007-TASK.md) | Retire Framework Support Certification | done | [TICKET-00004](../tickets/00004-TICKET.md) |
