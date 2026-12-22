@@ -1,5 +1,6 @@
 {
   "project": "project-codeigniter",
+  "project_lifecycle": "fight-project",
   "outputs": [
     "var/reports",
     "writable/cache",
