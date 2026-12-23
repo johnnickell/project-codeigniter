@@ -85,6 +85,7 @@ is closed as a planning decision; CodeIgniter's primary Mailpit inbox has not be
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
+| 1 | [TASK-00043](00043-TASK.md) | Adopt shared PHP tools and verified Docker retirement in CodeIgniter | — (standalone chore) | ready-for-agent | — | — |
 | 7 | [TASK-00047](00047-TASK.md) | Move fresh CodeIgniter account installs to PostgreSQL | — (standalone chore) | ready-for-agent | — | [PR #75](https://github.com/johnnickell/project-codeigniter/pull/75) |
 | — | [TASK-00028](00028-TASK.md) | Qualify PostgreSQL for the starter's database integration tests | — (standalone chore) | ready-for-agent | — | — |
 | — | [TASK-00040](00040-TASK.md) | Reconcile historical CodeIgniter run evidence | — (standalone chore) | ready-for-agent | — | — |
@@ -103,7 +104,6 @@ is closed as a planning decision; CodeIgniter's primary Mailpit inbox has not be
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| 1 | [TASK-00043](00043-TASK.md) | Adopt shared PHP tools and verified Docker retirement in CodeIgniter | — (standalone chore) | needs-info | — | — |
 | 2 | [TASK-00045](00045-TASK.md) | Use v3 ingress for CodeIgniter previews and enrolled finish | — (standalone chore) | needs-info | [TASK-00043](00043-TASK.md) | — |
 | 10 | [TASK-00046](00046-TASK.md) | Adopt atomic Super Admin bootstrap through Spark | — (standalone chore) | needs-info | — | [PR #74](https://github.com/johnnickell/project-codeigniter/pull/74) |
 | 11 | [TASK-00023](00023-TASK.md) | Invite users and recover pending delivery | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | needs-info | — | — |

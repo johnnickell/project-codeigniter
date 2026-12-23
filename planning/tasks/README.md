@@ -48,7 +48,7 @@ Legacy TASK-00005 is reserved; see [MIGRATION.md](../MIGRATION.md). [Archived TA
 | [TASK-00040](00040-TASK.md) | Reconcile historical CodeIgniter run evidence | ready-for-agent | — |
 | [TASK-00041](00041-TASK.md) | Verify CodeIgniter teardown and safe cleanup beside missing binds | wontfix | — |
 | [TASK-00042](00042-TASK.md) | Assign CodeIgniter backlog testing and evidence collection to the QA agent | done | — |
-| [TASK-00043](00043-TASK.md) | Adopt shared PHP tools and verified Docker retirement in CodeIgniter | needs-info | — |
+| [TASK-00043](00043-TASK.md) | Adopt shared PHP tools and verified Docker retirement in CodeIgniter | ready-for-agent | — |
 | [TASK-00044](00044-TASK.md) | Update the CodeIgniter PHP runtime and policy to 8.5.14 | done | — |
 | [TASK-00045](00045-TASK.md) | Use v3 ingress for CodeIgniter previews and enrolled finish | needs-info | — |
 | [TASK-00046](00046-TASK.md) | Adopt atomic Super Admin bootstrap through Spark | needs-info | — |
