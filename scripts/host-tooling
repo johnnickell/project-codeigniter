@@ -1,0 +1,35 @@
+#!/bin/sh
+set -eu
+
+capabilities=$1
+entry=$2
+shift 2
+launcher=${FIGHT_TOOLING_LAUNCHER:-"$HOME/.fight-php-tooling/fight-tooling"}
+case "$launcher" in
+    /*) ;;
+    *) printf '%s\n' "$entry: set FIGHT_TOOLING_LAUNCHER to an absolute managed launcher path." >&2; exit 1 ;;
+esac
+if [ ! -x "$launcher" ]; then
+    printf '%s\n' "$entry: install the verified Agent OS managed PHP tooling; see docs/engineering/LOCAL_TOOLING.md." >&2
+    exit 1
+fi
+pair=${FIGHT_TOOLING_PAIR:-}
+if [ -z "$pair" ]; then
+    if ! selection=$("$launcher" discover active 1 "$capabilities") ||
+        ! pair_field=$(printf '%s\n' "$selection" | grep -Eo '"pair"[[:space:]]*:[[:space:]]*"[0-9a-f]{64}"'); then
+        printf '%s\n' "$entry: select a verified managed PHP pair with API 1 and $capabilities." >&2
+        exit 1
+    fi
+    case "$pair_field" in *'
+'*) printf '%s\n' "$entry: expected one managed PHP pair." >&2; exit 1 ;; esac
+    pair=${pair_field%\"}
+    pair=${pair##*\"}
+fi
+if [ "${#pair}" -ne 64 ]; then
+    printf '%s\n' "$entry: restore the exact verified managed PHP pair." >&2
+    exit 1
+fi
+case "$pair" in
+    *[!0-9a-f]*) printf '%s\n' "$entry: invalid managed PHP pair ID." >&2; exit 1 ;;
+esac
+exec "$launcher" run "$pair" 1 "$capabilities" "$entry" "$@"

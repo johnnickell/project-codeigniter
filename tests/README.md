@@ -1,18 +1,10 @@
 # Application and Integration Tests
 
-Prepare the local Docker app and locked dependencies before testing:
-
-```sh
-./bin/up --verification
-./bin/composer install --no-interaction --prefer-dist --no-progress
-./bin/build
-```
-
-For a registered worktree, use `./bin/up --verification --worktree "$PWD"`. An already prepared full web
-stack can supply the same `app` service. Image preparation installs Xdebug 3.5.0 for PHP 8.5.14, with Xdebug
-features off by default. If the gate reports a missing or wrong driver, follow the
-[rejected app recovery steps](../docs/engineering/LOCAL_TOOLING.md#rebuild-a-rejected-app) for your runtime mode
-and checkout. Neither `./bin/up --verification` nor `./bin/build` installs or updates dependencies.
+Start the [selected stack](../docs/engineering/LOCAL_TOOLING.md#prepare-the-verification-app), then run
+`./bin/composer install --no-interaction --prefer-dist --no-progress` if needed and `./bin/build`.
+The app image provides PHP 8.5.14 and Xdebug 3.5.0 with coverage off by default. If the gate rejects the
+runtime, follow the [app recovery steps](../docs/engineering/LOCAL_TOOLING.md#rebuild-a-rejected-app).
+The gate never installs or updates dependencies.
 [GitHub Actions prepares native PHP](../docs/engineering/LOCAL_TOOLING.md#prepare-php-for-native-ci) and
 runs the same suite and attribution step through `./bin/build --native`.
 
@@ -100,9 +92,8 @@ Use the successful build result, not file presence alone, to establish a current
 ignored private staging and replaces the report only after the application phases pass. A failed or interrupted
 run may leave a previous report; see the current [build log and result](../docs/engineering/LOCAL_TOOLING.md#the-once-only-build).
 It generates the required HTML report directly from the raw same-run coverage; rendering errors or a missing or
-empty HTML index fail the gate. Only after all checks pass does the gate publish the complete report. Build reuse
-validates the original evidence and report bytes; changed or missing outputs prevent reuse. An interrupted or
-failed check is not a successful measurement. Production-profile checks run separately with coverage off, so
+empty HTML index fail the gate. Only after all checks pass does the gate publish the complete report. Each
+selected application run measures coverage fresh. An interrupted or failed check is not a successful measurement. Production-profile checks run separately with coverage off, so
 their evidence does not count toward PHPUnit line totals.
 
 The gate no longer generates or validates framework-support receipts, resolves lowest/latest dependencies, or

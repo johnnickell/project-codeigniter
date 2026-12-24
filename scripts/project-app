@@ -1,0 +1,35 @@
+#!/bin/sh
+set -eu
+
+action=$1
+shift
+checkout=$(git rev-parse --show-toplevel)
+branch=$(git symbolic-ref --quiet --short HEAD || true)
+common=$(git rev-parse --path-format=absolute --git-common-dir)
+gitdir=$(git rev-parse --path-format=absolute --git-dir)
+selector=--main
+if [ "$gitdir" != "$common" ]; then
+    selector=$(printf '%s\n' "$branch" | grep -Eo '^feature/task-[0-9]{5}(-|$)|^qa/task-[0-9]{5}/' | grep -Eo 'task-[0-9]{5}' | tr '[:lower:]' '[:upper:]')
+    if [ -z "$selector" ]; then
+        printf '%s\n' "$action: no TASK branch for this checkout; use fight-project with the registered TASK." >&2
+        exit 1
+    fi
+fi
+if [ "${FIGHT_PROJECT_CHECKOUT-$checkout}" != "$checkout" ] ||
+   [ "${FIGHT_PROJECT_BRANCH-$branch}" != "$branch" ]; then
+    printf '%s\n' "$action: this checkout does not match the assigned project branch." >&2
+    exit 1
+fi
+if ! command -v fight-project >/dev/null; then
+    printf '%s\n' "$action: install and register fight-project; see docs/engineering/LOCAL_TOOLING.md." >&2
+    exit 1
+fi
+export FIGHT_PROJECT_CHECKOUT="$checkout"
+if [ -n "$branch" ]; then
+    export FIGHT_PROJECT_BRANCH="$branch"
+fi
+case "$action" in
+    exec) exec fight-project project-codeigniter exec "$selector" app "$@" ;;
+    output) exec fight-project project-codeigniter output "$selector" ;;
+esac
+exit 2

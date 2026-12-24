@@ -2,4 +2,4 @@
 set -eu
 
 cd "$(dirname "$0")/.."
-exec php scripts/planning-check.php "$@"
+exec sh scripts/host-tooling planning scripts/planning-check.php "$@"

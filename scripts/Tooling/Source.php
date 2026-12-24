@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tooling;
 
-use FilesystemIterator;
 use RuntimeException;
 
 /**
@@ -12,8 +11,6 @@ use RuntimeException;
  */
 final class Source
 {
-    private const LINK = 'link:';
-
     /**
      * Reads HEAD, index bytes, Git status, and every tracked or unignored path
      *
@@ -55,49 +52,6 @@ final class Source
         }
 
         return ['head' => $head, 'index' => $index, 'status' => hash('sha256', $status), 'files' => $files];
-    }
-
-    /**
-     * Identifies cache inputs distinct from administrative planning metadata and Git state
-     *
-     * @param array<string, string> $files
-     * @param array{id: string, start: string, image: string} $runtime
-     */
-    public static function application(array $files, array $runtime): string
-    {
-        $environment = self::entry('.env');
-        // A host symlink destination need not be the file that the container reads.
-        foreach (['.env' => $environment] + $files as $path => $entry) {
-            if ($entry === 'shadowed' || str_starts_with($entry, self::LINK)) {
-                throw new RuntimeException('Evidence reuse does not follow redirected application inputs: '.$path);
-            }
-        }
-        $governing = '~/(agents|adr)/|/(CONVENTIONS|AGENTS|CLAUDE|SKILL)\.md$|_TEMPLATE\.md$~';
-        $files = array_filter($files, static fn (string $path): bool => !str_starts_with($path, 'planning/')
-            || !str_ends_with($path, '.md') || preg_match($governing, $path) === 1, ARRAY_FILTER_USE_KEY);
-        $dependencies = self::tree('vendor');
-        if ($dependencies === 'absent') {
-            throw new RuntimeException('Vendor became unavailable.');
-        }
-
-        return self::digest([$files, $dependencies, $environment, $runtime]);
-    }
-
-    /**
-     * Reads generated artifacts that must still match before evidence can be reused
-     */
-    public static function outputs(): string
-    {
-        $config = Storage::json(Storage::read('etc/local-tooling.json'));
-        $hashes = [];
-        foreach ($config['outputs'] as $path) {
-            $hashes[] = self::tree($path);
-        }
-        foreach (['coverage.php', 'junit.xml', 'summary.json', 'html/index.html'] as $artifact) {
-            self::fileHash('var/reports/coverage/'.$artifact);
-        }
-
-        return self::digest($hashes);
     }
 
     /**
@@ -148,9 +102,7 @@ final class Source
             throw new RuntimeException('Cannot read link '.$path);
         }
 
-        $type = ($mode & 0170000) === 0120000 ? self::LINK : '';
-
-        return $type.decoct($mode).':'.$value;
+        return decoct($mode).':'.$value;
     }
 
     /**
@@ -169,26 +121,5 @@ final class Source
         }
 
         return $parent !== '.' && self::parentMissing($parent);
-    }
-
-    /**
-     * Reads a generated or installed tree without accepting redirected contents
-     */
-    private static function tree(string $path): string
-    {
-        $entry = self::entry($path);
-        if (str_starts_with($entry, self::LINK)) {
-            throw new RuntimeException('Evidence reuse does not follow redirected dependencies or artifacts: '.$path);
-        }
-        if (!is_dir($path)) {
-            return $entry;
-        }
-        $children = [];
-        foreach (new FilesystemIterator($path) as $name => $child) {
-            $children[basename((string) $name)] = self::tree((string) $name);
-        }
-        ksort($children, SORT_STRING);
-
-        return self::digest([$entry, $children]);
     }
 }

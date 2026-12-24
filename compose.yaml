@@ -3,18 +3,50 @@ services:
     build:
       context: .
       dockerfile: etc/docker/fpm/Dockerfile
+    pull_policy: build
+    user: ${FIGHT_AGENT_OS_DEFAULT_USER:?Use fight-project to select the host user}
     working_dir: /app
+    environment:
+      HOME: /tmp
     volumes:
-      - ./:/app
+      - type: bind
+        source: .
+        target: /app
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${PROJECT_CODEIGNITER_GIT_COMMON:?Use fight-project to select Git metadata}
+        target: ${PROJECT_CODEIGNITER_GIT_COMMON:?Use fight-project to select Git metadata}
+        read_only: true
+        bind:
+          create_host_path: false
     command: php-fpm
+    healthcheck:
+      test: [CMD, php, -r, 'exit(@fsockopen("127.0.0.1", 9000) ? 0 : 1);']
+      interval: 2s
+      timeout: 2s
+      retries: 15
 
   web:
     build:
       context: .
       dockerfile: etc/docker/nginx/Dockerfile
+    pull_policy: build
     depends_on:
-      - app
+      app:
+        condition: service_healthy
+        restart: true
     ports:
-      - "18085:80"
+      - "127.0.0.1::80"
     volumes:
-      - ./:/app:ro
+      - type: bind
+        source: .
+        target: /app
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1/favicon.ico']
+      interval: 2s
+      timeout: 2s
+      retries: 15

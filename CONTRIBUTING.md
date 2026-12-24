@@ -10,12 +10,11 @@ resolution, native selection, retained RPC resume and independent delivery bound
 explicit `/skill:build` coordinates delivery, while `./bin/build` only verifies a checkout. Runtime observations are
 not canonical Review/QA evidence. Do not install resources, enroll or run paid probes as implicit setup.
 
-For a fresh verification checkout, use host PHP 8.4+ with PCNTL, Git and Docker Compose. Run
-`./bin/up --verification` (add `--worktree "$PWD"` in a linked checkout), then
-`./bin/composer install --no-interaction --prefer-dist --no-progress`. The application tools run in `app`;
-planning and orchestration use host PHP. Keep `app` running for `./bin/build`, which never installs dependencies
-or starts services. GitHub Actions instead prepares [native PHP and Composer](docs/engineering/LOCAL_TOOLING.md#prepare-php-for-native-ci)
-and runs `./bin/build --native` with the same checks and no Docker. See the
+Use [Agent OS managed host PHP](docs/engineering/LOCAL_TOOLING.md#managed-host-php) for planning and the build.
+Planning-only changes need no application setup. For application checks, start the [selected stack](docs/engineering/LOCAL_TOOLING.md#prepare-the-verification-app)
+and run `./bin/composer install --no-interaction --prefer-dist --no-progress` if dependencies are not prepared.
+Keep `app` running for `./bin/build`, which never installs dependencies or starts services. For the same
+application checks without Docker, see [native PHP and Composer](docs/engineering/LOCAL_TOOLING.md#prepare-php-for-native-ci). See the
 [gate guide](docs/engineering/LOCAL_TOOLING.md#the-once-only-build) for logs, locking and failure recovery.
 Do not publish tags, packages, templates, or distributions as part of a code change.
 

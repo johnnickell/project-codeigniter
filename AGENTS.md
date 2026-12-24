@@ -14,17 +14,17 @@ This routing path does not require reading README, architecture, full project co
 
 Keep verification proportional to the changed behavior. Each added check must cover a concrete risk that
 existing checks do not already cover. Do not duplicate dependency installation, validation, test suites or
-release lanes for unchanged inputs. Reuse qualifying build evidence; run dependency preparation only on a
-cache miss. Validate tooling with its owning commands, without adding tests of wrappers, checks or release
-machinery. Investigate flaky failures; do not hide them with retries or accept a warm rerun as proof that a
-clean build works. Expand release certification only for an explicitly approved compatibility requirement.
+release lanes for unchanged inputs. Keep dependency caches; do not reuse application check results. Validate
+tooling with its owning commands without adding tests of wrappers, checks or release machinery. Investigate flaky
+failures; do not hide them with retries or accept a warm rerun as proof that a clean build works. Expand release
+certification only for an explicitly approved compatibility requirement.
 
 For execution or substantive planning changes, load the applicable guidance below. The read-only routing
 path above takes precedence over broad orientation reads; it does not waive engineering or delivery rules.
 
-For Docker preparation/teardown, isolated worktrees, guarded source removal and build-cache evidence, follow
-[local tooling](docs/engineering/LOCAL_TOOLING.md). Use normal `./bin/build` for fresh planning and qualified
-application reuse; use `--force` for deliberate fresh application execution.
+For Docker preparation/teardown, isolated worktrees, guarded source removal and gate evidence, follow
+[local tooling](docs/engineering/LOCAL_TOOLING.md). `./bin/build` checks planning-only changes offline and runs
+application checks fresh for other changes.
 
 Repository-local instructions are canonical. Read `ARCHITECTURE.md`, `planning/README.md`,
 `planning/CONVENTIONS.md`, and applicable focused instructions in `planning/agents/` before changing behavior.
@@ -58,8 +58,8 @@ CodeIgniter owns native configuration/discovery, HTTP, Spark, views, and future 
 Fight Common and Fight AccessControl remain public Composer dependencies. Do not copy their source or implement
 login, persistence, browser journeys, distribution, or publication transitions without an approved local TASK.
 
-Use repository-owned `./bin/composer`, `./bin/phpunit`, `./bin/up`, `./bin/down`, `./bin/exec`, and `./bin/build`.
-Prepare runtime/dependencies explicitly; `./bin/build` is the complete noninteractive local/hosted gate.
+Use `fight-project` for the selected runtime and repository-owned `./bin/composer`, `./bin/phpunit`,
+`./bin/exec` and `./bin/build`. Prepare application dependencies explicitly; planning-only checks need no runtime.
 Test owned behavior and important integration contracts, not planning/build tools or deliberately invalid tool
 fixtures. Validate infrastructure and documentation directly with their owning tools.
 

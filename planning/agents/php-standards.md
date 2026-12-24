@@ -1,9 +1,8 @@
 # Maintained PHP standards
 
 Apply this guidance when changing PHP, native composition, tests or analysis configuration. Run the prepared
-`./bin/build` before committing. Prepare explicitly with `./bin/up --verification` (add `--worktree "$PWD"` for
-linked checkouts) and `./bin/composer install --no-interaction --prefer-dist --no-progress`; verification never
-installs, updates, formats or applies Rector changes.
+`./bin/build` before committing. Use the [managed stack and locked dependencies](../../docs/engineering/LOCAL_TOOLING.md#prepare-the-verification-app).
+Verification never installs, updates, formats or applies Rector changes.
 
 ## Checks and source boundaries
 
@@ -78,7 +77,7 @@ use case introduces behavior in that scope. Keep configuration and this inventor
 | PHPStan four files: `app/Views/errors/html/{error_exception,error_400,error_404,production}.php` | Native renderer-injected variables, protected `static::` rendering context, translated scalar/array values and mixed assets are not standalone file scope. Syntax/style still scan them. Direct native render probes exercised 400/404/500 and production rendering; no new public error route. New owned behavior in these files requires revisiting this exception. |
 | PHPStan CLI `error_exception.php`: `offsetAccess.notFound` ×2; `isset.offset` ×1; `arrayValues.list` ×1 | Native engine trace rows pair file/line and class/type; retain native defensive field/list handling despite broader PHPStan trace declarations. Direct native exception/backtrace rendering passed. Strict-types adaptation explicitly string-casts the displayed numeric frame index. |
 | PHPStan `if.alwaysFalse` ×1 each, `public/index.php` and `spark`; three version-comparison identifiers ×1 each in `verify-composer-runtime-policy.php` | Retain executable runtime compatibility guards even though analysis already knows the locked PHP version. Exact identifiers/counts live in `phpstan.neon`; unmatched entries fail. |
-| PHPStan host version guards in `scripts/{build,checkout-runtime,planning-check}.php`; `argument.type` for the descriptor redirect in `scripts/Tooling/Command.php` | The analysed container PHP floor is not the host floor. PHP's `proc_open` requires an integer redirect descriptor; the analysed stub incorrectly expects only string elements. Both host and container paths run their real commands. |
+| PHPStan `class.notFound` for shared host calls in `scripts/planning-check.php` and `scripts/Tooling/VerificationScope.php`; `argument.type` for the redirect in `scripts/Tooling/Command.php` | The managed launcher supplies the host-only provider, not app Composer. PHP's `proc_open` requires an integer redirect descriptor; the analysed stub expects only string elements. |
 | PHPStan `property.onlyWritten`, the private by-reference arrays in `RecordingReceiptEventSubscriber`, the transaction subscriber and production-profile Twilio double | External assertions read the referenced arrays. Local identifier annotations preserve private visibility instead of changing behavior to satisfy inference. |
 
 PHPStan's two `Quality\\` extensions resolve **literal** native `service()`/`config()` names and shared-factory

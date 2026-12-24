@@ -15,8 +15,34 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
+      - name: Set up managed PHP tooling
+        id: tooling
+        uses: johnnickell/fight-agent-os/.github/actions/setup-fight-tooling@bbdded6ab15ce83e05d46fd991ff2db0378a72cc
+        with:
+          subject: ${{ github.sha }}
+          api: '1'
+          kit: ${{ vars.FIGHT_TOOLING_KIT }}
+          capabilities: planning,verification-selection
+      - name: Select checks and verify comparison whitespace
+        id: select
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          SUBJECT: ${{ github.sha }}
+          KIT_SELECTION: ${{ steps.tooling.outputs.selection }}
+          TOOLING_IDENTITY: ${{ steps.tooling.outputs.identity }}
+        run: |
+          printf 'Tooling selection: %s\nTooling identity: %s\n' "$KIT_SELECTION" "$TOOLING_IDENTITY"
+          selection=$(./bin/build --select "$BASE" "$SUBJECT")
+          printf 'Verification selection: %s\n' "$selection"
+          application=$(jq -er '.passes.application.selected | tostring' <<< "$selection")
+          printf 'application=%s\n' "$application" >> "$GITHUB_OUTPUT"
+      - name: Validate planning offline
+        if: steps.select.outputs.application == 'false'
+        run: ./bin/planning-check
       - name: Set up native PHP and coverage
+        if: steps.select.outputs.application == 'true'
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.5'
@@ -27,10 +53,13 @@ jobs:
         env:
           fail-fast: true
       - name: Check the native PHP executable
+        if: steps.select.outputs.application == 'true'
         run: |
           php --version
           php -r 'if (PHP_VERSION_ID < 80514 || PHP_VERSION_ID >= 90000) { fwrite(STDERR, "Native PHP must satisfy ^8.5.14.\n"); exit(1); }'
       - name: Install locked dependencies
+        if: steps.select.outputs.application == 'true'
         run: composer install --no-interaction --prefer-dist --no-progress
       - name: Canonical gate (native PHP)
+        if: steps.select.outputs.application == 'true'
         run: ./bin/build --native

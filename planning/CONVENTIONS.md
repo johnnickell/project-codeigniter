@@ -70,9 +70,9 @@ Keep live results in durable ignored receipts and the actual PR, not tracked del
 pending-merge queue or recurring post-merge planning chore. Preserve historical acceptance/publication and
 canonical independent reports. A TASK `pr` is publication history, not live merge proof. Planning checks and
 `--write` stay offline; routing does not query historical PRs or dispatch delivery. Land also owns eligible local
-Git/Docker/storage retirement with durable creation/mount provenance, fresh exact identity/all-consumer checks
-and verified absence/preservation. Unknown/shared/durable/excluded or denied inspection holds without force/prune,
-shared shutdown or suppressed cleanup errors. Resume only missing authorized effects with finite recovery.
+Git/Docker/storage retirement through the installed `fight-project` on the original assignment. Verify selected
+absence and preserve protected data and source. Resume only missing effects; do not add engine-wide inventories
+or reader checks.
 
 ## Hierarchy and paths
 

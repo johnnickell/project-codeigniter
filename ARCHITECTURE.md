@@ -119,14 +119,14 @@ Shared Active Sessions page -> CodeIgniter routes -> native permission filter (l
                                -> RevokeSession handler -> native conditional commit -> revocation event
                                -> success response -> page refetches its list
 
-Exact Git registration + private Compose ownership -> CodeIgniter runtime tooling -> pinned locator
-  -> Agent OS HTTPS supplier checks the main path, runtime path and directory identity independently
+Exact Git registration -> fight-project -> one Compose stack and optional verified HTTPS route
+  CodeIgniter owns Compose services, mounts and readiness; Agent OS owns selection and retirement
 ```
 
 The [routes](app/Config/Routes.php), [session service](app/Services/AccountOwnedSessions.php), and
 [native service registry](app/Config/Services.php) own the HTTP and package wiring. The
-[local tooling runbook](docs/engineering/LOCAL_TOOLING.md#worktree-layout-support) owns the locator and its
-legacy transition; it does not authorize HTTPS enrollment.
+[local tooling runbook](docs/engineering/LOCAL_TOOLING.md#worktree-layout-support) describes the managed
+selection. It does not authorize HTTPS enrollment.
 
 The diagrams omit public schemas, most failure branches, the shared ingress implementation and out-of-scope journeys.
 Transaction boundaries and header compatibility are separate from independent acceptance and production deployment.

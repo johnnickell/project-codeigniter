@@ -15,9 +15,8 @@ replace installed grants or references. The commands and MySQL verification belo
 
 ## Prepare the selected checkout
 
-1. Follow [local QA and shared HTTPS](LOCAL_TOOLING.md#local-qa-and-shared-https). Start or reuse the full
-   stack for this exact checkout, not the app-only verification stack. Use the existing enrolled origin and
-   normal certificate trust. Do not disable certificate verification.
+1. Follow [local QA and shared HTTPS](LOCAL_TOOLING.md#local-qa-and-shared-https). Start or reuse the stack
+   for this exact checkout. Use its verified enrolled origin and normal certificate trust.
 2. Run the locked installs and frontend build:
 
    ```sh

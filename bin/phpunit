@@ -3,4 +3,4 @@ set -eu
 
 cd "$(dirname "$0")/.."
 
-exec php scripts/checkout-runtime.php phpunit "$@"
+exec ./bin/exec env XDEBUG_MODE=off php scripts/build-phases.php --focused "$@"

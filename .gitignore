@@ -131,11 +131,12 @@ _modules/*
 /phpunit.xml
 /.runs/
 
-# Local gate cache and native worktree configuration
+# Historical gate artifacts; keep existing generated files out of source.
 /var/build.json
 /var/build.lock
-/var/worktrees/
 
+# Native worktree configuration and generated output
+/var/worktrees/
 /var/cache/
 /var/reports/
 
