@@ -65,16 +65,13 @@ host URL options. No Access Control search or filters in the UI or API.
 | ID | Title | Status |
 |---|---|---|
 | [TASK-00022](../tasks/00022-TASK.md) | Browse Users and manage account status | done |
-| [TASK-00023](../tasks/00023-TASK.md) | Invite users and recover pending delivery | wontfix |
-| [TASK-00024](../tasks/00024-TASK.md) | Manage a user's Role membership | wontfix |
-| [TASK-00025](../tasks/00025-TASK.md) | Inspect and revoke another user's sessions | wontfix |
 <!-- /planning:children -->
 
 ## Decisions and progress
 
 The maintainer approved the four TASKs above under [EPIC-00003](../epics/00003-EPIC.md). User status and
 invitation recovery build independently on the account baseline. Membership also depends on the
-[Role catalog TASK](../tasks/00026-TASK.md), not Role or grant writes. Other-user session management reuses the
+[Role catalog TASK](https://github.com/johnnickell/project-codeigniter/blob/c19d708db60b02d9c85912d07f9db341f65d3a04/planning/tasks/00026-TASK.md), not Role or grant writes. Other-user session management reuses the
 Users detail and own-session TASKs. The broader Wayfinder stays open and does not gate this slice.
 [TASK-00022](../tasks/00022-TASK.md) completes the directory and status slice with independent Review
 acceptance and HTTPS QA. Keep that accepted directory and status behavior in place. The three unfinished TASKs

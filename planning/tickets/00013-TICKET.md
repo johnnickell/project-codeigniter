@@ -60,14 +60,13 @@ state on reload, deep links and Back/Forward without losing unrelated host URL o
 <!-- planning:children -->
 | ID | Title | Status |
 |---|---|---|
-| [TASK-00026](../tasks/00026-TASK.md) | Browse Roles and Permissions | wontfix |
-| [TASK-00027](../tasks/00027-TASK.md) | Maintain custom Roles and their grants | wontfix |
+| None | — | — |
 <!-- /planning:children -->
 
 ## Decisions and progress
 
 The maintainer approved both TASKs above under [EPIC-00003](../epics/00003-EPIC.md). The read-only catalogs
-come first and supply the Role catalog dependency for [Users role assignment](../tasks/00024-TASK.md). Custom
+come first and supply the Role catalog dependency for [Users role assignment](https://github.com/johnnickell/project-codeigniter/blob/c19d708db60b02d9c85912d07f9db341f65d3a04/planning/tasks/00024-TASK.md). Custom
 Role and grant writes follow independently of Users administration. The broader Wayfinder remains open and does
 not gate this slice. Implementation has not started. Hold both TASKs until after the
 [bootstrap cutover](../tasks/00046-TASK.md) and until the corresponding read and write TASKs under

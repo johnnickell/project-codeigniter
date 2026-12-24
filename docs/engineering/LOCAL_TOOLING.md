@@ -424,7 +424,7 @@ reviewed binding-removal plan while the checkout is still registered. A missing 
 not proof of retirement. Hold source or saved-state removal when proof or its guard is unavailable;
 independently safe scoped Docker teardown can still proceed.
 
-[TASK-00045](../../planning/tasks/00045-TASK.md) tracks the missing launcher integration. Until it is
+[TASK-00045](https://github.com/johnnickell/project-codeigniter/blob/c19d708db60b02d9c85912d07f9db341f65d3a04/planning/tasks/00045-TASK.md) tracks the missing launcher integration. Until it is
 verified, don't assume `bin/up` or standalone preview pins the binding, or that plain `finish` checks
 supplier proof. For changes to this handoff, use supplier commands for registry operations. Pass the
 supplier's ID and host unchanged to enrolled preview, use exact-checkout lookup for standalone preview,

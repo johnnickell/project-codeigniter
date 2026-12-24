@@ -235,3 +235,5 @@ Before final commit/PR:
 6. Run `git diff --check` and the full canonical `./bin/build` before committing or creating a PR.
 
 Publication, release certification, deployment, runtime enrollment, and archive operations remain separate.
+
+Retired TASK numbers stay reserved. Allocate above TASK-00051 and any higher number already issued.
