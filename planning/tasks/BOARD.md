@@ -13,66 +13,8 @@ See the [Roadmap Planning Frontier](../ROADMAP.md#planning-frontier) for undecid
 
 ## Current human decision
 
-Current delivery reconciliation (2026-10-26): PRs [#12](https://github.com/johnnickell/project-codeigniter/pull/12),
-[#16](https://github.com/johnnickell/project-codeigniter/pull/16), [#17](https://github.com/johnnickell/project-codeigniter/pull/17)
-and [#19](https://github.com/johnnickell/project-codeigniter/pull/19) are verified MERGED into `develop` and
-integrated in this checkout's base `1416893f053e5e60a1e36055164f0f09ddef2eaa`. No merge action remains for them.
-Their original publication statements below are historical checkpoints, not current instructions or recurring
-live-query subjects. Acceptance/security/runtime qualification remains separate; the existing planning frontier
-is unchanged. Exact head/merge/time/ancestry observations belong to central TASK-00519's implementation evidence.
-
-### Preserved planning and publication checkpoints
-
-[TASK-00011](00011-TASK.md)'s adoption-by-default planning amendment has independent review acceptance and QA
-PASS; [PR #12](https://github.com/johnnickell/project-codeigniter/pull/12) is published for human review/merge.
-Final delivery verification is recorded in the TASK's landing evidence. The maintainer subsequently authorized
-[TASK-00009](00009-TASK.md) execution through Build in the main checkout. Its locally verified
-[qualification report](../wayfinder/research/2026-10-24-latest-stable-fight-baseline.md) recommends Common v1.4.0 /
-AccessControl v0.8.0 and a narrow inherited-advisory refresh to HttpFoundation 8.1.9. Independent review accepted
-and applicable QA passed; [PR #14](https://github.com/johnnickell/project-codeigniter/pull/14) is merged in the
-selected TASK-00010 base. The maintainer subsequently accepted the exact release/migration/security scope and
-single-TASK decomposition under [TICKET-00008](../tickets/00008-TICKET.md).
-[TASK-00014 — Adopt the qualified stable Fight package baseline](00014-TASK.md) now implements Common 1.4.0 /
-AccessControl 0.8.0 and the narrow HttpFoundation 8.1.9 refresh in the authorized current checkout, including
-consumer verification and documentation. The local gate passes (26 tests / 127 assertions); candidate A has
-independent Review acceptance and applicable non-visual QA PASS. [PR #17](https://github.com/johnnickell/project-codeigniter/pull/17) is open against `develop` for human review/merge after Land's final remote-head verification; hosted checks are optional and unrun. Native factories remain compatible. Automatic parent completion closes TICKET-00008, not the adoption EPIC.
-
-Separately authorized [TASK-00010](00010-TASK.md) delivers the
-[CodeIgniter engineering proposal](../engineering-alignment-proposal.md) using TASK-00009's findings; its
-completed dependency edge is preserved. Local verification, independent review acceptance and applicable QA PASS
-are recorded in the TASK; PR publication and human review/merge remain separate delivery facts. Hosted checks are
-optional for this TASK and have not been run.
-[TICKET-00009](../tickets/00009-TICKET.md#maintainer-decision--recorded-2026-10-24) now records the maintainer's
-accepted engineering direction: one complete suite execution collecting coverage, aiming for 100% meaningful
-owned-behavior coverage primarily from units with integration contribution; native CodeIgniter; Fight Common
-PHPCS, Deptrac, PHPStan, Rector and applicable existing/planned Agent OS checks. The maintainer approved the
-[three-TASK decomposition](../tickets/00009-TICKET.md#approved-task-decomposition):
-[TASK-00015](00015-TASK.md) delivers coding/architecture checks, [TASK-00016](00016-TASK.md) delivers single-run
-coverage, and [TASK-00017](00017-TASK.md) strengthens the complete read-only gate after both. Implementation
-includes TASK-00015 candidate A's independent Review acceptance and applicable non-visual QA PASS. At this
-administrative-closeout checkpoint, publication and final remote-head verification remain pending in the TASK's
-durable Land receipt. Use the generated frontier below for current execution order. TASK-00014's completed
-prerequisite edge is preserved.
-The separately authorized [TASK-00013](00013-TASK.md#current-delivery-status) delivered the
-[Pi/shared-skill compatibility requirement](../tickets/00010-TICKET.md#current-delivery-handoff) in the selected
-main checkout; automatic parent completion closes TICKET-00010. Independent Review accepted and applicable QA
-passed the acceptance candidate. [PR #16](https://github.com/johnnickell/project-codeigniter/pull/16) is open
-against `develop` and awaits human review/merge; hosted checks are optional and unrun. None is implied by `done`;
-native selection/resume and Herdr child/log qualification remain unperformed. Its original seven planning paths
-were included in TASK-00009's commit by explicit instruction before the later Build implementation authority.
-Package-upgrade decomposition is complete through TASK-00014. Enforcement decomposition is now complete through
-TASK-00015/00016/00017, with the [provider-check inventory](../tickets/00009-TICKET.md#existing-and-planned-provider-check-inventory)
-assigning applicable check outcomes, justified N/A and deferred upstream advisors. Planning approval is not
-execution authority; unavailable planned advisors are not claimed as delivered.
-See the [adoption EPIC](../epics/00002-EPIC.md) for the limits of the completed scopes.
-
-Planning migration is locally complete in [TASK-00008](00008-TASK.md); independent review remains pending.
-Neither the completed retirement nor planning migration means packages or all standards are adopted.
-
-The application map's [planning frontier](../wayfinder/codeigniter-access-control-application-map.md#frontier) is
-[WF-001](../wayfinder/tickets/WF-001-released-package-contract-audit.md). The released pair installs together;
-the full contract audit remains open. [WF-002](../wayfinder/tickets/WF-002-codeigniter-local-development-runtime-contract.md)
-is closed as a planning decision; CodeIgniter's primary Mailpit inbox has not been verified.
+Finish [TASK-00043](../tasks/00043-TASK.md). Set up fresh PostgreSQL installs in [TASK-00047](../tasks/00047-TASK.md), then implement [TASK-00046](../tasks/00046-TASK.md) in Spark.
+See the [release plan](../ROADMAP.md#current-release-priority) and [earlier decisions](https://github.com/johnnickell/project-codeigniter/blob/c19d708db60b02d9c85912d07f9db341f65d3a04/planning/tasks/BOARD.md).
 
 <!-- planning:board -->
 ## Active Work
@@ -87,32 +29,18 @@ is closed as a planning decision; CodeIgniter's primary Mailpit inbox has not be
 |---|---|---|---|---|---|---|
 | 1 | [TASK-00043](00043-TASK.md) | Adopt shared PHP tools and verified Docker retirement in CodeIgniter | — (standalone chore) | ready-for-agent | — | — |
 | 7 | [TASK-00047](00047-TASK.md) | Move fresh CodeIgniter account installs to PostgreSQL | — (standalone chore) | ready-for-agent | — | [PR #75](https://github.com/johnnickell/project-codeigniter/pull/75) |
-| — | [TASK-00028](00028-TASK.md) | Qualify PostgreSQL for the starter's database integration tests | — (standalone chore) | ready-for-agent | — | — |
-| — | [TASK-00040](00040-TASK.md) | Reconcile historical CodeIgniter run evidence | — (standalone chore) | ready-for-agent | — | — |
-| — | [TASK-00048](00048-TASK.md) | Shorten the agent entry path and correct the shared workflow binding | — (standalone chore) | ready-for-agent | — | — |
-| — | [TASK-00049](00049-TASK.md) | Separate current starter behavior from history and planned rollout | — (standalone chore) | ready-for-agent | — | — |
-| — | [TASK-00050](00050-TASK.md) | Make verification and runtime guidance task-specific | — (standalone chore) | ready-for-agent | — | — |
-| — | [TASK-00051](00051-TASK.md) | Simplify planning templates, Wayfinder guidance and the TASK Board | — (standalone chore) | ready-for-agent | — | — |
 
 ## Waiting
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| None | — | — | — | — | — | — |
+| 10 | [TASK-00046](00046-TASK.md) | Adopt atomic Super Admin bootstrap through Spark | — (standalone chore) | ready-for-agent | [TASK-00047](00047-TASK.md) | [PR #74](https://github.com/johnnickell/project-codeigniter/pull/74) |
 
 ## Needs Info
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| 2 | [TASK-00045](00045-TASK.md) | Use v3 ingress for CodeIgniter previews and enrolled finish | — (standalone chore) | needs-info | [TASK-00043](00043-TASK.md) | — |
-| 10 | [TASK-00046](00046-TASK.md) | Adopt atomic Super Admin bootstrap through Spark | — (standalone chore) | needs-info | — | [PR #74](https://github.com/johnnickell/project-codeigniter/pull/74) |
-| 11 | [TASK-00023](00023-TASK.md) | Invite users and recover pending delivery | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | needs-info | — | — |
-| 12 | [TASK-00024](00024-TASK.md) | Manage a user's Role membership | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | needs-info | [TASK-00026](00026-TASK.md) | — |
-| 13 | [TASK-00025](00025-TASK.md) | Inspect and revoke another user's sessions | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | needs-info | — | — |
-| 14 | [TASK-00026](00026-TASK.md) | Browse Roles and Permissions | [TICKET-00013 — Manage custom Roles and browse Permissions](../tickets/00013-TICKET.md) | needs-info | — | — |
-| 15 | [TASK-00027](00027-TASK.md) | Maintain custom Roles and their grants | [TICKET-00013 — Manage custom Roles and browse Permissions](../tickets/00013-TICKET.md) | needs-info | [TASK-00026](00026-TASK.md) | — |
-| — | [TASK-00031](00031-TASK.md) | Use the selected checkout's Fight HTTPS origin | — (standalone bug) | needs-info | — | [PR #43](https://github.com/johnnickell/project-codeigniter/pull/43) |
-| — | [TASK-00038](00038-TASK.md) | Retire the CodeIgniter file backlog at hosted activation | — (standalone chore) | needs-info | — | — |
+| None | — | — | — | — | — | — |
 
 ## Human Action
 
@@ -124,7 +52,7 @@ is closed as a planning decision; CodeIgniter's primary Mailpit inbox has not be
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| — | [TASK-00018](00018-TASK.md) | Separate CodeIgniter local tooling from deployable service configuration | — (standalone chore) | needs-triage | — | — |
+| None | — | — | — | — | — | — |
 
 ## Recently Closed
 
