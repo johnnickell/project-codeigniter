@@ -111,4 +111,5 @@ preview prerequisites leave that scenario incomplete under the
 
 Agent OS owns binding selection and routes; CodeIgniter declares only the private `web` backend. Do not run
 separate consumer registry or gateway commands. An unenrolled checkout needs no binding to start or verify.
-The separate [v3 ingress task](../../planning/tasks/00045-TASK.md) owns any remaining v3 qualification.
+See the [retired v3 ingress plan](https://github.com/johnnickell/project-codeigniter/blob/c19d708db60b02d9c85912d07f9db341f65d3a04/planning/tasks/00045-TASK.md)
+for historical context, not current startup or recovery instructions.
