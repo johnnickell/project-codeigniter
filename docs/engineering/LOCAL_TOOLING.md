@@ -11,6 +11,9 @@ will change Spark and application profiles. Use the current workflow below until
 ## Managed host PHP
 
 The build and planner use the verified Agent OS API 1 toolchain, separately from application PHP `^8.5.14`.
+If the launcher or exact pair is missing, follow the [Agent OS install and recovery procedure](https://github.com/johnnickell/fight-agent-os/blob/develop/docs/engineering/LOCAL_TOOLING.md#install-and-select-an-exact-provider)
+using an exact Agent OS qualification handoff or release record for your platform. Require `planning` for
+`./bin/planning-check` and both `planning` and `verification-selection` for local `./bin/build`.
 The default launcher is `$HOME/.fight-php-tooling/fight-tooling`. Use `FIGHT_TOOLING_LAUNCHER` and
 `FIGHT_TOOLING_PAIR` for an explicitly selected installation and pair; do not fall back to system PHP.
 GitHub Actions installs the pair with the pinned setup action and the configured `FIGHT_TOOLING_KIT` repository
@@ -21,7 +24,12 @@ outgoing Markdown links. Preview before applying an explicitly authorized archiv
 
 ## Worktree layout support
 
-Use `fight-project project-codeigniter worktree TASK-NNNNN` for fresh work. Select main only with `--main`.
+For a fresh standalone checkout, `fight-project` defaults to the canonical checkout's `HEAD` as the base.
+Run `fight-project project-codeigniter worktree TASK-NNNNN` only after verifying the canonical checkout is clean
+on `develop`, its `HEAD` matches the fetched `origin/develop` revision for the TASK, and `FIGHT_PROJECT_BASE_OID`
+is unset.
+If those conditions are not met, use bound Pi selection with the verified `develop` revision; do not let `up`
+allocate from an unverified base. Select main only with `--main`.
 The [sibling layout declaration](../../.config/fight-worktree-layout) places source under
 `<main-parent>/.worktrees/project-codeigniter/source/` and runtime under the adjacent `runtime/` directory.
 Keep an existing registered checkout and its saved installation on resume, including older in-repository
@@ -48,9 +56,15 @@ Composer, PHP and tests write to the selected checkout, including `vendor/`, `va
 
 `./bin/exec` targets the same `app` service via `fight-project exec`; Composer and focused PHPUnit use it too.
 A linked checkout must be on its registered TASK or QA branch. The wrappers never start a stack. Use direct
-`fight-project … exec … web …` for Nginx commands, or to name a service explicitly. Stop with `fight-project
-project-codeigniter stop TASK-NNNNN`; repeat `up` on the same selection to restart. Do not stop while checks
-or other writers are active.
+`fight-project … exec … web …` for Nginx commands, or to name a service explicitly.
+
+## Stop or restart a preview
+
+When the owning workflow no longer needs the preview and no checks or writers are active, stop the selected
+stack with `fight-project project-codeigniter stop TASK-NNNNN` (use `--main` only for a main preview). A bound Pi
+worker uses `fight_project` on its assigned checkout. Stop withdraws live routes but keeps the checkout and
+volumes. Repeat `up` on the same selection to restart. Only the authorized owner can
+[retire Docker and source](#retire-docker-before-source).
 
 ## Rebuild a rejected app
 
