@@ -2,7 +2,7 @@
 id: TICKET-00013
 epic: EPIC-00003
 title: Manage custom Roles and browse Permissions
-status: needs-info
+status: wontfix
 ---
 
 # Manage custom Roles and browse Permissions
@@ -60,8 +60,8 @@ state on reload, deep links and Back/Forward without losing unrelated host URL o
 <!-- planning:children -->
 | ID | Title | Status |
 |---|---|---|
-| [TASK-00026](../tasks/00026-TASK.md) | Browse Roles and Permissions | needs-info |
-| [TASK-00027](../tasks/00027-TASK.md) | Maintain custom Roles and their grants | needs-info |
+| [TASK-00026](../tasks/00026-TASK.md) | Browse Roles and Permissions | wontfix |
+| [TASK-00027](../tasks/00027-TASK.md) | Maintain custom Roles and their grants | wontfix |
 <!-- /planning:children -->
 
 ## Decisions and progress

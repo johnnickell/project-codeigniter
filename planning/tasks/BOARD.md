@@ -87,32 +87,18 @@ is closed as a planning decision; CodeIgniter's primary Mailpit inbox has not be
 |---|---|---|---|---|---|---|
 | 1 | [TASK-00043](00043-TASK.md) | Adopt shared PHP tools and verified Docker retirement in CodeIgniter | — (standalone chore) | ready-for-agent | — | — |
 | 7 | [TASK-00047](00047-TASK.md) | Move fresh CodeIgniter account installs to PostgreSQL | — (standalone chore) | ready-for-agent | — | [PR #75](https://github.com/johnnickell/project-codeigniter/pull/75) |
-| — | [TASK-00028](00028-TASK.md) | Qualify PostgreSQL for the starter's database integration tests | — (standalone chore) | ready-for-agent | — | — |
-| — | [TASK-00040](00040-TASK.md) | Reconcile historical CodeIgniter run evidence | — (standalone chore) | ready-for-agent | — | — |
-| — | [TASK-00048](00048-TASK.md) | Shorten the agent entry path and correct the shared workflow binding | — (standalone chore) | ready-for-agent | — | — |
-| — | [TASK-00049](00049-TASK.md) | Separate current starter behavior from history and planned rollout | — (standalone chore) | ready-for-agent | — | — |
-| — | [TASK-00050](00050-TASK.md) | Make verification and runtime guidance task-specific | — (standalone chore) | ready-for-agent | — | — |
-| — | [TASK-00051](00051-TASK.md) | Simplify planning templates, Wayfinder guidance and the TASK Board | — (standalone chore) | ready-for-agent | — | — |
 
 ## Waiting
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| None | — | — | — | — | — | — |
+| 10 | [TASK-00046](00046-TASK.md) | Adopt atomic Super Admin bootstrap through Spark | — (standalone chore) | ready-for-agent | [TASK-00047](00047-TASK.md) | [PR #74](https://github.com/johnnickell/project-codeigniter/pull/74) |
 
 ## Needs Info
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| 2 | [TASK-00045](00045-TASK.md) | Use v3 ingress for CodeIgniter previews and enrolled finish | — (standalone chore) | needs-info | [TASK-00043](00043-TASK.md) | — |
-| 10 | [TASK-00046](00046-TASK.md) | Adopt atomic Super Admin bootstrap through Spark | — (standalone chore) | needs-info | — | [PR #74](https://github.com/johnnickell/project-codeigniter/pull/74) |
-| 11 | [TASK-00023](00023-TASK.md) | Invite users and recover pending delivery | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | needs-info | — | — |
-| 12 | [TASK-00024](00024-TASK.md) | Manage a user's Role membership | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | needs-info | [TASK-00026](00026-TASK.md) | — |
-| 13 | [TASK-00025](00025-TASK.md) | Inspect and revoke another user's sessions | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | needs-info | — | — |
-| 14 | [TASK-00026](00026-TASK.md) | Browse Roles and Permissions | [TICKET-00013 — Manage custom Roles and browse Permissions](../tickets/00013-TICKET.md) | needs-info | — | — |
-| 15 | [TASK-00027](00027-TASK.md) | Maintain custom Roles and their grants | [TICKET-00013 — Manage custom Roles and browse Permissions](../tickets/00013-TICKET.md) | needs-info | [TASK-00026](00026-TASK.md) | — |
-| — | [TASK-00031](00031-TASK.md) | Use the selected checkout's Fight HTTPS origin | — (standalone bug) | needs-info | — | [PR #43](https://github.com/johnnickell/project-codeigniter/pull/43) |
-| — | [TASK-00038](00038-TASK.md) | Retire the CodeIgniter file backlog at hosted activation | — (standalone chore) | needs-info | — | — |
+| None | — | — | — | — | — | — |
 
 ## Human Action
 
@@ -124,7 +110,7 @@ is closed as a planning decision; CodeIgniter's primary Mailpit inbox has not be
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| — | [TASK-00018](00018-TASK.md) | Separate CodeIgniter local tooling from deployable service configuration | — (standalone chore) | needs-triage | — | — |
+| None | — | — | — | — | — | — |
 
 ## Recently Closed
 
@@ -145,6 +131,7 @@ is closed as a planning decision; CodeIgniter's primary Mailpit inbox has not be
 | 2 | [TASK-00016](00016-TASK.md) | Collect meaningful coverage in one complete test run | [TICKET-00009 — Enforce the CodeIgniter-adapted Agent OS engineering contract](../tickets/00009-TICKET.md) | done | — | [PR #37](https://github.com/johnnickell/project-codeigniter/pull/37) |
 | 2 | [TASK-00039](00039-TASK.md) | Qualify and enable external worktree allocation for CodeIgniter | — (standalone chore) | done | — | [PR #62](https://github.com/johnnickell/project-codeigniter/pull/62) |
 | 2 | [TASK-00042](00042-TASK.md) | Assign CodeIgniter backlog testing and evidence collection to the QA agent | — (standalone chore) | done | — | [PR #64](https://github.com/johnnickell/project-codeigniter/pull/64) |
+| 2 | [TASK-00045](00045-TASK.md) | Use v3 ingress for CodeIgniter previews and enrolled finish | — (standalone chore) | wontfix | [TASK-00043](00043-TASK.md) | — |
 | 3 | [TASK-00013](00013-TASK.md) | Integrate CodeIgniter's shared Pi workflow binding | [TICKET-00010 — Integrate the shared Pi skills and next-work conventions](../tickets/00010-TICKET.md) | done | — | [PR #16](https://github.com/johnnickell/project-codeigniter/pull/16) |
 | 3 | [TASK-00017](00017-TASK.md) | Enforce a complete once-only read-only build locally and in CI | [TICKET-00009 — Enforce the CodeIgniter-adapted Agent OS engineering contract](../tickets/00009-TICKET.md) | done | — | [PR #39](https://github.com/johnnickell/project-codeigniter/pull/39) |
 | 4 | [TASK-00019](00019-TASK.md) | Activate the first administrator and sign in | [TICKET-00011 — Sign in, recover an account, and manage your sessions](../tickets/00011-TICKET.md) | done | — | [PR #45](https://github.com/johnnickell/project-codeigniter/pull/45) |
@@ -153,13 +140,27 @@ is closed as a planning decision; CodeIgniter's primary Mailpit inbox has not be
 | 6 | [TASK-00003](00003-TASK.md) | Qualify Common 2 and AccessControl together in CodeIgniter | [TICKET-00003 — Qualify the Fight Common 2.0 migration](../tickets/00003-TICKET.md) | done | — | [PR #80](https://github.com/johnnickell/project-codeigniter/pull/80) |
 | 6 | [TASK-00021](00021-TASK.md) | Inspect and revoke your own sessions | [TICKET-00011 — Sign in, recover an account, and manage your sessions](../tickets/00011-TICKET.md) | done | — | [PR #58](https://github.com/johnnickell/project-codeigniter/pull/58) |
 | 7 | [TASK-00022](00022-TASK.md) | Browse Users and manage account status | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | done | — | [PR #60](https://github.com/johnnickell/project-codeigniter/pull/60) |
+| 11 | [TASK-00023](00023-TASK.md) | Invite users and recover pending delivery | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | wontfix | — | — |
+| 12 | [TASK-00024](00024-TASK.md) | Manage a user's Role membership | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | wontfix | — | — |
+| 13 | [TASK-00025](00025-TASK.md) | Inspect and revoke another user's sessions | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | wontfix | — | — |
+| 14 | [TASK-00026](00026-TASK.md) | Browse Roles and Permissions | [TICKET-00013 — Manage custom Roles and browse Permissions](../tickets/00013-TICKET.md) | wontfix | — | — |
+| 15 | [TASK-00027](00027-TASK.md) | Maintain custom Roles and their grants | [TICKET-00013 — Manage custom Roles and browse Permissions](../tickets/00013-TICKET.md) | wontfix | — | — |
 | — | [TASK-00001](00001-TASK.md) | Establish the Governed CodeIgniter Starter Foundation | [TICKET-00001 — CodeIgniter Starter Product and Walking-Slice Acceptance](../tickets/00001-TICKET.md) | done | — | — |
 | — | [TASK-00002](00002-TASK.md) | Adopt the historical Fight Common 1.2 candidate | [TICKET-00002 — Fight Common Version Adoption and Support Evidence](../tickets/00002-TICKET.md) | done | — | — |
 | — | [TASK-00004](00004-TASK.md) | Establish the Complete CodeIgniter Platform Profile | [TICKET-00002 — Fight Common Version Adoption and Support Evidence](../tickets/00002-TICKET.md) | done | — | — |
 | — | [TASK-00006](00006-TASK.md) | Re-certify Rewritten Fight Common Candidate | [TICKET-00002 — Fight Common Version Adoption and Support Evidence](../tickets/00002-TICKET.md) | done | — | — |
 | — | [TASK-00007](00007-TASK.md) | Retire Framework Support Certification | [TICKET-00004 — Retire recurring framework-support certification](../tickets/00004-TICKET.md) | done | — | [PR #9](https://github.com/johnnickell/project-codeigniter/pull/9) |
 | — | [TASK-00011](00011-TASK.md) | Amend the CodeIgniter adoption plan | — (standalone chore) | done | — | [PR #12](https://github.com/johnnickell/project-codeigniter/pull/12) |
+| — | [TASK-00018](00018-TASK.md) | Separate CodeIgniter local tooling from deployable service configuration | — (standalone chore) | wontfix | — | — |
+| — | [TASK-00028](00028-TASK.md) | Qualify PostgreSQL for the starter's database integration tests | — (standalone chore) | wontfix | — | — |
 | — | [TASK-00029](00029-TASK.md) | Run the PHP build natively in GitHub Actions | — (standalone chore) | done | — | [PR #40](https://github.com/johnnickell/project-codeigniter/pull/40) |
 | — | [TASK-00030](00030-TASK.md) | Validate the public Fight Agent OS ingress command | — (standalone bug) | done | — | [PR #42](https://github.com/johnnickell/project-codeigniter/pull/42) |
+| — | [TASK-00031](00031-TASK.md) | Use the selected checkout's Fight HTTPS origin | — (standalone bug) | wontfix | — | [PR #43](https://github.com/johnnickell/project-codeigniter/pull/43) |
 | — | [TASK-00034](00034-TASK.md) | Split password endpoints into thin CodeIgniter actions | [TICKET-00011 — Sign in, recover an account, and manage your sessions](../tickets/00011-TICKET.md) | done | — | [PR #51](https://github.com/johnnickell/project-codeigniter/pull/51) |
+| — | [TASK-00038](00038-TASK.md) | Retire the CodeIgniter file backlog at hosted activation | — (standalone chore) | wontfix | — | — |
+| — | [TASK-00040](00040-TASK.md) | Reconcile historical CodeIgniter run evidence | — (standalone chore) | wontfix | — | — |
+| — | [TASK-00048](00048-TASK.md) | Shorten the agent entry path and correct the shared workflow binding | — (standalone chore) | wontfix | — | — |
+| — | [TASK-00049](00049-TASK.md) | Separate current starter behavior from history and planned rollout | — (standalone chore) | wontfix | — | — |
+| — | [TASK-00050](00050-TASK.md) | Make verification and runtime guidance task-specific | — (standalone chore) | wontfix | — | — |
+| — | [TASK-00051](00051-TASK.md) | Simplify planning templates, Wayfinder guidance and the TASK Board | — (standalone chore) | wontfix | — | — |
 <!-- /planning:board -->

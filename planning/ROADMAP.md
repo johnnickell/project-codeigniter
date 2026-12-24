@@ -1,5 +1,17 @@
 # Roadmap
 
+## Current release priority
+
+Finish [TASK-00043](tasks/00043-TASK.md). Set up fresh PostgreSQL installs in [TASK-00047](tasks/00047-TASK.md), then implement [TASK-00046](tasks/00046-TASK.md) in Spark.
+
+Use Common v2.0.0 and AccessControl v0.13.0 together in the [BootstrapSuperAdmin implementation](tasks/00046-TASK.md).
+Symfony goes first. Each host tests its native command as it ships. A separate qualification TASK or a
+cross-host evidence report is no longer required. Existing database and authorization boundaries still apply.
+
+Follow the [AccessControl feature sequence](https://github.com/johnnickell/fight-access-control/blob/develop/planning/epics/00022-EPIC.md)
+one operation at a time through v1.0.0. Next come invitations and activation. Create work only for a real gap.
+The Board reflects this reset. Earlier queues and release sequencing below are historical.
+
 ## Current priorities
 
 [Land closeout](CONVENTIONS.md#publication-closeout) owns exact live subject validation and eligible local retirement.
@@ -88,7 +100,7 @@ No full adoption decomposition or completion is claimed; the unrelated applicati
 |---|---|---|---|
 | [EPIC-00001](epics/00001-EPIC.md) | Maintain the governed CodeIgniter starter and package integration | starter-foundation | done |
 | [EPIC-00002](epics/00002-EPIC.md) | Adopt current Fight packages and Agent OS engineering conventions | qualified-codeigniter-adoption | done |
-| [EPIC-00003](epics/00003-EPIC.md) | Adopt the shared React frontend for human accounts and administration | production-ready-human-accounts | ready-for-agent |
+| [EPIC-00003](epics/00003-EPIC.md) | Adopt the shared React frontend for human accounts and administration | production-ready-human-accounts | done |
 <!-- /planning:epics -->
 
 ## Planning Frontier

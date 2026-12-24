@@ -2,7 +2,7 @@
 id: TICKET-00012
 epic: EPIC-00003
 title: Manage Users, invitations, and other users' sessions
-status: needs-info
+status: done
 ---
 
 # Manage Users, invitations, and other users' sessions
@@ -65,9 +65,9 @@ host URL options. No Access Control search or filters in the UI or API.
 | ID | Title | Status |
 |---|---|---|
 | [TASK-00022](../tasks/00022-TASK.md) | Browse Users and manage account status | done |
-| [TASK-00023](../tasks/00023-TASK.md) | Invite users and recover pending delivery | needs-info |
-| [TASK-00024](../tasks/00024-TASK.md) | Manage a user's Role membership | needs-info |
-| [TASK-00025](../tasks/00025-TASK.md) | Inspect and revoke another user's sessions | needs-info |
+| [TASK-00023](../tasks/00023-TASK.md) | Invite users and recover pending delivery | wontfix |
+| [TASK-00024](../tasks/00024-TASK.md) | Manage a user's Role membership | wontfix |
+| [TASK-00025](../tasks/00025-TASK.md) | Inspect and revoke another user's sessions | wontfix |
 <!-- /planning:children -->
 
 ## Decisions and progress
