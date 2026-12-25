@@ -16,9 +16,10 @@ final class Command
      *
      * @param string[] $argv
      */
-    public static function capture(array $argv): string
+    public static function capture(array $argv, bool $diagnostics = false): string
     {
-        $process = proc_open(array_values($argv), [STDIN, ['pipe', 'w'], ['file', '/dev/null', 'w']], $pipes);
+        $stderr = $diagnostics ? STDERR : ['file', '/dev/null', 'w'];
+        $process = proc_open(array_values($argv), [STDIN, ['pipe', 'w'], $stderr], $pipes);
         if (!is_resource($process)) {
             throw new RuntimeException('Could not start '.$argv[0]);
         }

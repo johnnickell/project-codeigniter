@@ -38,7 +38,7 @@ Legacy TASK-00005 is reserved; see [MIGRATION.md](../MIGRATION.md). [Archived TA
 | [TASK-00039](00039-TASK.md) | Qualify and enable external worktree allocation for CodeIgniter | done | — |
 | [TASK-00041](00041-TASK.md) | Verify CodeIgniter teardown and safe cleanup beside missing binds | wontfix | — |
 | [TASK-00042](00042-TASK.md) | Assign CodeIgniter backlog testing and evidence collection to the QA agent | done | — |
-| [TASK-00043](00043-TASK.md) | Adopt shared PHP tools and verified Docker retirement in CodeIgniter | ready-for-agent | — |
+| [TASK-00043](00043-TASK.md) | Adopt shared PHP tools and verified Docker retirement in CodeIgniter | done | — |
 | [TASK-00044](00044-TASK.md) | Update the CodeIgniter PHP runtime and policy to 8.5.14 | done | — |
 | [TASK-00046](00046-TASK.md) | Adopt atomic Super Admin bootstrap through Spark | ready-for-agent | — |
 | [TASK-00047](00047-TASK.md) | Move fresh CodeIgniter account installs to PostgreSQL | ready-for-agent | — |

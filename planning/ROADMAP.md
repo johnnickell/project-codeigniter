@@ -2,7 +2,7 @@
 
 ## Current release priority
 
-Finish [TASK-00043](tasks/00043-TASK.md). Set up fresh PostgreSQL installs in [TASK-00047](tasks/00047-TASK.md), then implement [TASK-00046](tasks/00046-TASK.md) in Spark.
+Set up fresh PostgreSQL installs in [TASK-00047](tasks/00047-TASK.md), then implement [TASK-00046](tasks/00046-TASK.md) in Spark.
 
 Use Common v2.0.0 and AccessControl v0.13.0 together in the [BootstrapSuperAdmin implementation](tasks/00046-TASK.md).
 Symfony goes first. Each host tests its native command as it ships. A separate qualification TASK or a

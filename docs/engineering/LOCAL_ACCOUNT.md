@@ -15,9 +15,8 @@ replace installed grants or references. The commands and MySQL verification belo
 
 ## Prepare the selected checkout
 
-1. Follow [local QA and shared HTTPS](LOCAL_TOOLING.md#local-qa-and-shared-https). Start or reuse the full
-   stack for this exact checkout, not the app-only verification stack. Use the existing enrolled origin and
-   normal certificate trust. Do not disable certificate verification.
+1. Follow [local QA and shared HTTPS](LOCAL_TOOLING.md#local-qa-and-shared-https). Start or reuse the stack
+   for this exact checkout. Use its verified enrolled origin and normal certificate trust.
 2. Run the locked installs and frontend build:
 
    ```sh
@@ -187,6 +186,7 @@ Production refuses the local setup and capture commands, and has no public captu
 local delivery because no production delivery provider is configured. Production mail, deployment, public
 registration, invitations, role changes and other-user session administration are not part of this slice.
 
-Remove only this run's private capture, test settings and isolated database after verification. Follow the
-[worktree teardown](LOCAL_TOOLING.md#local-qa-and-shared-https) when the owning workflow no longer needs the
-preview. Do not retire shared ingress, database services or other checkouts.
+Remove only this run's private capture, test settings and isolated database after verification.
+[Stop the selected preview](LOCAL_TOOLING.md#stop-or-restart-a-preview) when the owning workflow no longer
+needs it. [Retirement](LOCAL_TOOLING.md#retire-docker-before-source) is a separate step for the authorized
+owner. Do not retire shared ingress, database services or other checkouts.

@@ -1,15 +1,8 @@
 {
   "project": "project-codeigniter",
   "project_lifecycle": "fight-project",
-  "outputs": [
-    "var/reports",
-    "writable/cache",
-    "writable/logs",
-    "writable/fight-common-storage"
-  ],
-  "images": [
-    "app",
-    "web"
-  ],
+  "environment": {
+    "PROJECT_CODEIGNITER_GIT_COMMON": "{git_common}"
+  },
   "https_preview": {"service": "web", "network": "default", "port": 80}
 }

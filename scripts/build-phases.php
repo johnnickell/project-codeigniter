@@ -20,7 +20,7 @@ try {
         throw new RuntimeException('Verification phases require the native checkout or the prepared /app service.');
     }
     $lock = Storage::lock(Storage::directory('var/cache/build').'/container.lock');
-    if ($operation === '--preflight') {
+    if ($operation === '--run') {
         $proof = $argv[2] ?? '';
         if (
             !preg_match('~^var/cache/build/[a-f0-9]{24}/mount$~D', $proof)
@@ -31,7 +31,7 @@ try {
         if (phpversion('xdebug') !== '3.5.0' || !is_executable('/usr/bin/composer')) {
             $guide = 'docs/engineering/LOCAL_TOOLING.md#rebuild-a-rejected-app';
             throw new RuntimeException(
-                'Expected Composer and Xdebug 3.5.0. See '.$guide.' to rebuild this checkout in its current mode.'
+                'Expected Composer and Xdebug 3.5.0. See '.$guide.' to update the selected app image.'
             );
         }
     } elseif ($native) {
@@ -50,7 +50,7 @@ try {
             throw new RuntimeException('Native PHP needs Composer 2 on PATH; see '.$guide.'.');
         }
     }
-    if ($operation === '--preflight' || $native) {
+    if ($operation === '--run' || $native) {
         foreach (['autoload.php', 'bin/phpcs', 'bin/phpstan', 'bin/deptrac', 'bin/rector', 'bin/phpunit'] as $tool) {
             if (!is_readable('vendor/'.$tool)) {
                 $composer = $native ? 'composer' : './bin/composer';
@@ -69,8 +69,6 @@ try {
     }
     if ($operation === '--focused') {
         $status = Command::run([PHP_BINARY, 'vendor/bin/phpunit', '--no-coverage', ...array_slice($argv ?? [], 2)]);
-    } elseif ($operation === '--preflight') {
-        $status = 0;
     } elseif ($operation === '--run' || $native) {
         Storage::directory('var/reports');
         $cache = Storage::directory('var/cache');

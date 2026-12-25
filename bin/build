@@ -1,4 +1,9 @@
 #!/usr/bin/env sh
 set -eu
 cd "$(dirname "$0")/.."
-exec php scripts/build.php "$@"
+case "${1:-}" in
+    --select) capabilities=verification-selection ;;
+    --native) capabilities=planning ;;
+    *) capabilities=planning,verification-selection ;;
+esac
+exec sh scripts/host-tooling "$capabilities" scripts/build.php "$@"

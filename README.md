@@ -6,21 +6,19 @@ tracked pending-merge queue or recurring post-merge planning chore. Historical e
 
 Public CodeIgniter 4 application composition for Fight Common and Fight AccessControl. It consumes those libraries only through their public Composer packages; CodeIgniter owns service discovery, configuration, HTTP, console, and presentation composition.
 
-Prepare the verification app and locked dependencies explicitly. Use host PHP 8.4+ with PCNTL, Git and Docker
-Compose. In a linked checkout, add `--worktree "$PWD"` to the lifecycle commands.
+Set up [managed host PHP and fight-project](docs/engineering/LOCAL_TOOLING.md). For application work in main:
 
 ```sh
-./bin/up --verification
+fight-project project-codeigniter up --main
 ./bin/composer install --no-interaction --prefer-dist --no-progress
 ./bin/build
 ```
 
-This starts no HTTP listener. For the hello-world site, use the regular `./bin/up` web stack and open
-<http://localhost:18085/> in main; an already prepared web stack's `app` can run the same gate. Stop the
-verification-only app with `./bin/down --verification` before switching stacks. The gate does not prepare or
-repair the checkout. GitHub Actions uses native PHP, Xdebug and locked runner dependencies, not Docker, for
-pushes and pull requests targeting `develop`, `main`, and `release/**`. It runs the same checks through
-`./bin/build --native`. Local results do not prove hosted execution.
+For a registered TASK checkout, use `TASK-NNNNN` instead of `--main` and run the wrappers in the selected
+checkout. The same stack serves the starter and runs application checks. No ingress enrollment is required.
+See [local smoke and HTTPS checks](docs/engineering/LOCAL_TOOLING.md#local-qa-and-shared-https).
+A planning-only build runs without the stack or the application dependencies. GitHub Actions uses native application PHP only when those
+checks are selected. Local results do not prove hosted execution.
 
 ## Set up and recover an account
 
@@ -76,33 +74,10 @@ observed in the hello-world starter. We disable unused upload-progress tracking 
 future configuration changes. Do not replace startup mitigation with application `ini_set()` or `.user.ini`;
 reassess it only against an upstream fix.
 
-Follow [local tooling](docs/engineering/LOCAL_TOOLING.md) for explicit main/worktree selection, native
-ownership guards, dynamic loopback ports and source removal. Ambient Compose project/file overrides do not
-select a worktree. Main retains port 18085; isolated ports come from `./bin/runtime docker compose ps`.
-For the selected registered isolated checkout:
-
-
-```sh
-# Pull the pinned base images, rebuild, and replace services whose image changed.
-./bin/up --worktree "$PWD"
-# On an existing stack, reload NGINX so it resolves the replacement app's address.
-./bin/runtime docker compose exec -T web nginx -s reload
-./bin/composer install --no-interaction --prefer-dist --no-progress
-./bin/exec php -v
-./bin/runtime docker inspect "$(./bin/runtime docker compose ps -q app)" --format '{{.Image}}'
-./bin/runtime docker compose exec -T app /proc/1/exe --version
-./bin/exec php-fpm -tt
-./bin/exec sh -c 'php-fpm -i | grep -E "PHP Version|Loaded Configuration|Scan this dir|session.upload_progress.enabled|session.serialize_handler"'
-./bin/runtime docker compose exec -T web nginx -v
-./bin/runtime docker compose exec -T web nginx -t
-address="$(./bin/runtime docker compose port web 80)"
-curl --fail "http://${address}/"
-./bin/build
-```
-
-Require PHP 8.5.14 or later within the declared support range, NGINX 1.30.6 on the selected stable line, and effective
-FPM `session.upload_progress.enabled` Off. Inspect `./bin/runtime docker compose exec -T web nginx -T` and the FPM startup
-configuration for overrides. CLI version/INI output or cached image metadata alone does not prove the settings
+Use [local tooling](docs/engineering/LOCAL_TOOLING.md) to select the exact stack. Check the running service
+versions and configuration with `./bin/exec php-fpm -tt` and `fight-project project-codeigniter exec TASK-NNNNN
+web nginx -T`. Use `--main` instead of the TASK only for main. Require PHP 8.5.14 or later within the declared
+support range, NGINX 1.30.6 on the selected stable line, and effective FPM `session.upload_progress.enabled` Off. CLI version/INI output or cached image metadata alone does not prove the settings
 of a running FPM request worker; verify the recreated process/image identity and, when needed, query the owned
 FPM worker with a temporary non-public diagnostic outside `public/`, removing it afterward. Never publish
 `phpinfo()` or use exploit payloads. Revalidate local overrides and all actual deployment workers separately.
@@ -113,12 +88,12 @@ These local checks are not deployment, external exposure, incident-response, or 
 - `./bin/composer install` installs dependencies in the CodeIgniter runtime.
 - `./bin/phpunit` supports focused PHPUnit runs without coverage in the prepared runtime.
 - `./bin/exec php spark list` runs the CodeIgniter-native Spark console.
-- `./bin/build` verifies the prepared local Docker app; `./bin/build --native` verifies the prepared CI runner.
-  Both are noninteractive and check planning, Composer metadata/platform/runtime policy, governance,
+- `./bin/build` verifies planning and selected application checks; `./bin/build --native` runs the full native gate.
+  The full gate is noninteractive and checks planning, Composer metadata/platform/runtime policy, governance,
   PHP syntax/strict-types/namespaces, installed Fight Common PHPCS, PHPStan level 7, Deptrac (including
   unassigned tokens), narrow Rector dry-run, one complete
   PHPUnit execution with line coverage, the safe production profile, and public dependency boundaries.
-- `./bin/down` stops the complete Compose runtime.
+- `fight-project project-codeigniter stop TASK-NNNNN` stops the selected runtime without retiring it.
 
 PHP contributors: read [maintained PHP standards](planning/agents/php-standards.md) for qualified versions,
 scan paths, focused commands, plugin/discovery policy and exact native exceptions. Install the committed dev lock
@@ -156,4 +131,4 @@ certification removal alone were not package adoption.
 
 This repository is MIT-licensed source, not a release or package-distribution claim. Do not add copied shared source, credentials, production data, login, persistence, browser journeys, tags, Packagist publication, template enablement, or create-project distribution without a separately approved local TASK.
 
-See [local Docker, worktree and build-cache operations](docs/engineering/LOCAL_TOOLING.md) for explicit main/worktree selection, guarded teardown and fresh versus reused gate evidence.
+See [local Docker, worktree and verification tooling](docs/engineering/LOCAL_TOOLING.md) for main/worktree selection, guarded teardown, offline planning and fresh application checks.
