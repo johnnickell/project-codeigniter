@@ -42,5 +42,5 @@ Legacy TASK-00005 is reserved; see [MIGRATION.md](../MIGRATION.md). [Archived TA
 | [TASK-00044](00044-TASK.md) | Update the CodeIgniter PHP runtime and policy to 8.5.14 | done | — |
 | [TASK-00046](00046-TASK.md) | Adopt atomic Super Admin bootstrap through Spark | ready-for-agent | — |
 | [TASK-00047](00047-TASK.md) | Move fresh CodeIgniter account installs to PostgreSQL | ready-for-agent | — |
-| [TASK-00052](00052-TASK.md) | Use Fight Common to export CodeIgniter account form validation | ready-for-agent | — |
+| [TASK-00052](00052-TASK.md) | Use Fight Common for CodeIgniter account input and form validation | ready-for-agent | — |
 <!-- /planning:records -->
