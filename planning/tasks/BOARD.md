@@ -34,6 +34,7 @@ See the [release plan](../ROADMAP.md#current-release-priority) and [earlier deci
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
 | 10 | [TASK-00046](00046-TASK.md) | Adopt atomic Super Admin bootstrap through Spark | — (standalone chore) | ready-for-agent | [TASK-00047](00047-TASK.md) | [PR #74](https://github.com/johnnickell/project-codeigniter/pull/74) |
+| 11 | [TASK-00052](00052-TASK.md) | Use Fight Common to export CodeIgniter account form validation | — (standalone chore) | ready-for-agent | [TASK-00046](00046-TASK.md) | — |
 
 ## Needs Info
 
