@@ -22,7 +22,7 @@ checks are selected. Local results do not prove hosted execution.
 
 ## Set up and recover an account
 
-Use the [local account runbook](docs/engineering/LOCAL_ACCOUNT.md) for locked dependencies, a private MySQL
+Use the [local account runbook](docs/engineering/LOCAL_ACCOUNT.md) for locked dependencies, a private PostgreSQL
 schema, migrations and a first-admin invitation on the enrolled HTTPS preview. The operator runs Spark
 explicitly; there is no setup, capture or public registration endpoint.
 

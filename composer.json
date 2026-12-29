@@ -11,6 +11,7 @@
     },
     "require": {
         "php": "^8.5.14",
+        "ext-pgsql": "*",
         "codeigniter4/framework": "^4.7.7",
         "codeigniter4/queue": "^1.0",
         "doctrine/dbal": "^4.4",

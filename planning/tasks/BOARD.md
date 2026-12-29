@@ -21,13 +21,13 @@ See the [release plan](../ROADMAP.md#current-release-priority) and [earlier deci
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| None | — | — | — | — | — | — |
+| 7 | [TASK-00047](00047-TASK.md) | Move fresh CodeIgniter account installs to PostgreSQL | — (standalone chore) | in-progress | — | [PR #75](https://github.com/johnnickell/project-codeigniter/pull/75) |
 
 ## Ready Frontier
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| 7 | [TASK-00047](00047-TASK.md) | Move fresh CodeIgniter account installs to PostgreSQL | — (standalone chore) | ready-for-agent | — | [PR #75](https://github.com/johnnickell/project-codeigniter/pull/75) |
+| None | — | — | — | — | — | — |
 
 ## Waiting
 

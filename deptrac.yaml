@@ -48,7 +48,7 @@ deptrac:
     - name: AccountConsole
       collectors:
         - type: directory
-          value: app/Commands/(InviteFirstAdministrator|CapturePasswordResets)\.php$
+          value: app/Commands/(InviteFirstAdministrator|CapturePasswordResets|MigrateFreshAccounts)\.php$
     - name: AccountFilter
       collectors:
         - type: directory
@@ -129,7 +129,7 @@ deptrac:
     AccountOrigin: []
     AccountSetup: [AccountSetupPorts, AccountPersistence, AccountOrigin, AccountDeliveryAdapters, AccessControlDomain, CommonApplication, CommonDomain]
     AccountSetupPorts: []
-    AccountConsole: [Composition, Framework, AccessControlDomain, CommonDomain]
+    AccountConsole: [Composition, Framework, AccessControlDomain, CommonDomain, CommonApplication]
     AccountPersistence: [Framework, AccessControlDomain, AccountUseCases, AccountDeliveryPorts, CommonApplication, CommonDomain]
     AccountDeliveryAdapters: [AccountOrigin, AccessControlDomain, AccountDeliveryPorts, CommonDomain]
     Composition: [PresentationSupport, PasswordHttp, AccountFilter, ContainerContract, AccountHttp, AccountSetup, AccountSetupPorts, AccountPersistence, AccountSecurity, AccountUseCases, AccountNativePermission, AccessControlDomain, AccountDeliveryAdapters, Framework, LoggingContract, Providers, CommonDomain, CommonApplication, CommonAdapters]

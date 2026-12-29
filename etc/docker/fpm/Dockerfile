@@ -26,8 +26,8 @@ COPY --from=composer /usr/bin/composer /usr/bin/composer
 COPY etc/docker/fpm/99-runtime-security.ini /usr/local/etc/php/conf.d/99-runtime-security.ini
 
 RUN apt-get update \
-    && apt-get install --no-install-recommends --yes ca-certificates curl libexpat1 libpcre2-8-0 openssh-client perl zlib1g libicu-dev unzip \
-    && docker-php-ext-install intl mysqli \
+    && apt-get install --no-install-recommends --yes ca-certificates curl libexpat1 libpcre2-8-0 openssh-client perl zlib1g libicu-dev libpq-dev unzip \
+    && docker-php-ext-install intl mysqli pgsql \
     && rm -rf /var/lib/apt/lists/*
 
 # Install during explicit image preparation; the test phase alone enables coverage.
