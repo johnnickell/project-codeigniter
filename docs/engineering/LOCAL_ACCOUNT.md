@@ -50,10 +50,12 @@ current bootstrap procedure.
 ## Provision a private PostgreSQL database
 
 Use PostgreSQL 17 with its default `READ COMMITTED` isolation. Create a new database from `template0` and
-use its empty `public` schema with a dedicated, non-superuser database owner. Give the database a unique
-name for this checkout, for example `ci4_accounts_abc123`. Verify the server, database name, owner and
-schema against the new allocation before setting the connection details. Existing PostgreSQL stores and
-MySQL installations are outside this fresh setup. There is no supported in-place upgrade or data import.
+use its empty `public` schema with a dedicated, non-superuser database owner. Use 32 random bytes encoded
+as 64 lowercase hexadecimal characters for the owner password. Generate it privately with
+`openssl rand -hex 32`. Give the database a unique name for this checkout, for example
+`ci4_accounts_abc123`. Verify the server, database name, owner and schema against the new allocation before
+setting the connection details. Existing PostgreSQL stores and MySQL installations are outside this fresh setup.
+There is no supported in-place upgrade or data import.
 
 For a local Docker preview, set `account_network` to the exact private network of the Compose project
 returned by `fight-project`, and `account_db_container` to a unique container name for this preview.
@@ -69,7 +71,7 @@ docker exec -it "$account_db_container" psql -U postgres
 ```
 
 After PostgreSQL accepts connections, create the owner and database inside `psql`. Substitute the name
-chosen for this checkout and provide a private password at the `\password` prompt.
+chosen for this checkout and enter the generated owner password privately at the `\password` prompt.
 
 ```sql
 CREATE ROLE ci4_accounts LOGIN;
@@ -83,20 +85,28 @@ owns only its new database.
 
 ## Migrate and invite once
 
-From the selected checkout:
+Run the guarded migration first from the selected checkout. Pass the exact database name from
+provisioning. Spark uses the application's default connection, checks the expected PostgreSQL database,
+its owner, isolation and empty `public` schema, then commits the native migrations and their history together.
 
 ```sh
 ./bin/exec php spark account:migrate-fresh ci4_accounts_abc123
+```
+
+If the command exits nonzero, stop. Use only read-only inspection to verify the server, database name,
+owner, schema and committed history. Keep any initialized database with its data. The Spark status command can
+create a migration history table when it is missing, so run it only after the guarded migration exits successfully.
+
+```sh
 ./bin/exec php spark migrate:status
+```
+
+Verify that every account migration shows a batch before inviting.
+
+```sh
 mkdir -m 0700 writable/account-capture
 ./bin/exec env CI_ENVIRONMENT=development php spark account:invite-first-admin first-admin@example.test
 ```
-
-Pass the exact database name from provisioning. Spark uses the application's default connection, checks
-the expected PostgreSQL database, its owner, isolation and empty `public` schema, then commits the native
-migrations and their history together. Check that the account migrations show a batch before inviting.
-If setup refuses the target, verify the connection and committed migration history before taking further
-action. Keep the original database with its data if it has already been initialized.
 
 Use a synthetic address for the preview. If the capture directory already exists, verify it is a real
 mode-0700 directory owned by the CLI user before using it; do not repurpose another run's capture. The
