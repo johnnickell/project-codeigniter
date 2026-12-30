@@ -31,12 +31,13 @@
 #--------------------------------------------------------------------
 
 # database.default.hostname = localhost
-# database.default.database = ci4
-# database.default.username = root
-# database.default.password = root
-# database.default.DBDriver = MySQLi
+# database.default.database = ci4_accounts
+# database.default.username = ci4_accounts
+# database.default.password =
+# database.default.DBDriver = Postgre
+# database.default.schema = public
 # database.default.DBPrefix =
-# database.default.port = 3306
+# database.default.port = 5432
 
 # If you use MySQLi as tests, first update the values of Config\Database::$tests.
 # database.tests.hostname = localhost

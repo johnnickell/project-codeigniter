@@ -46,7 +46,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.5'
-          extensions: dom, fileinfo, iconv, intl, libxml, mbstring, pcntl, simplexml, sodium, sqlite3, tokenizer, xml, xmlwriter
+          extensions: dom, fileinfo, iconv, intl, libxml, mbstring, pcntl, pgsql, simplexml, sodium, sqlite3, tokenizer, xml, xmlwriter
           coverage: xdebug
           tools: composer:v2
           ini-values: xdebug.mode=off

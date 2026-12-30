@@ -79,8 +79,8 @@ old locator files into the managed runtime or delete them to force adoption.
 
 The [Build workflow](../../.github/workflows/build.yml) compares committed event SHAs with the shared selector.
 Planning-only runs check comparison whitespace and validate planning without application PHP, Composer, Docker
-or ingress. Other runs prepare native PHP `^8.5.14`, Composer 2, Xdebug and locked dev dependencies before
-calling `./bin/build --native`. For a matching local native run, prepare those same app inputs on `PATH` and
+or ingress. Other runs prepare native PHP `^8.5.14`, Composer 2, Xdebug, the PostgreSQL PHP extension and
+locked dev dependencies before calling `./bin/build --native`. For a matching local native run, prepare those same app inputs on `PATH` and
 install the managed host pair first. Native runs never start Docker. Local results are not hosted evidence.
 
 ## The once-only build

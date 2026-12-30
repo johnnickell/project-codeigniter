@@ -11,7 +11,8 @@ service only after verifying local CLI admission, atomic writes and post-commit 
 routes, thin Controllers, Filters and `Config\Services`; delegate shared account behavior to AccessControl.
 Its unpublished `planning/starter-api-and-adapters.md` and `planning/permission-matrix.md` drafts describe the
 shared API and fixed Permission IDs, including narrower User directory and lifecycle grants. Do not silently
-replace installed grants or references. The commands and MySQL verification below still describe the current slice.
+replace installed grants or references. The first-admin command below uses fresh PostgreSQL storage with the
+current bootstrap procedure.
 
 ## Prepare the selected checkout
 
@@ -27,15 +28,12 @@ replace installed grants or references. The commands and MySQL verification belo
 
    Use Node 22 or newer. `npm ci` installs the exact public React Foundation and React Router versions in the lock.
    The frontend build includes TypeScript checking; assets go in ignored
-   `public/assets/account/`. The PHP image provides MySQLi, Sodium and Argon2id.
-3. Prepare a fresh, private MySQL 8.4 database with InnoDB and `READ COMMITTED` isolation. For a Docker
-   preview database, attach it only to this checkout's private Compose network, publish no ports, and use a
-   separate named schema and least-privileged schema user. Provide the database password via private
-   settings, not command arguments. Check the exact service/network and record its removal locator. Do not
-   point account migrations at existing shared data. MySQL 8.4.11 was exercised for this slice.
+   `public/assets/account/`. The PHP image provides the native PostgreSQL extension (`pgsql`), Sodium and Argon2id.
+3. [Provision a private PostgreSQL database](#provision-a-private-postgresql-database) for this checkout.
 4. In the selected checkout's ignored, mode-0600 `.env` (or equivalent secret injection), set the native
    `database.default.hostname`, `database.default.database`, `database.default.username` and
-   `database.default.password`. Set `database.default.DBDebug` to `false`. Set these account values:
+   `database.default.password`. For the Docker example, use `account-db` as the hostname. The connection
+   defaults are the `Postgre` driver, port 5432, schema `public` and `DBDebug=false`. Set these account values:
 
    | Setting | Value |
    |---|---|
@@ -49,12 +47,63 @@ replace installed grants or references. The commands and MySQL verification belo
    fail closed. Use `CI_ENVIRONMENT = production` in the synthetic browser runtime to exercise the
    production profile without debug capture.
 
-## Migrate and invite once
+## Provision a private PostgreSQL database
 
-From the selected checkout:
+Use PostgreSQL 17 with its default `READ COMMITTED` isolation. Create a new database from `template0` and
+use its empty `public` schema with a dedicated, non-superuser database owner. Use 32 random bytes encoded
+as 64 lowercase hexadecimal characters for the owner password. Generate it privately with
+`openssl rand -hex 32`. Give the database a unique name for this checkout, for example
+`ci4_accounts_abc123`. Verify the server, database name, owner and schema against the new allocation before
+setting the connection details. Existing PostgreSQL stores and MySQL installations are outside this fresh setup.
+There is no supported in-place upgrade or data import.
+
+For a local Docker preview, set `account_network` to the exact private network of the Compose project
+returned by `fight-project`, and `account_db_container` to a unique container name for this preview.
+Use `docker network inspect "$account_network"` to confirm the Compose project label and attached
+checkout services. Start a disposable database on that one network with no published ports:
 
 ```sh
-./bin/exec php spark migrate --all
+POSTGRES_PASSWORD="$(openssl rand -hex 32)" docker run --detach --rm \
+  --name "$account_db_container" --network "$account_network" --network-alias account-db \
+  --env POSTGRES_PASSWORD postgres:17-bookworm
+docker exec "$account_db_container" pg_isready -h 127.0.0.1
+docker exec -it "$account_db_container" psql -U postgres
+```
+
+After PostgreSQL accepts connections, create the owner and database inside `psql`. Substitute the name
+chosen for this checkout and enter the generated owner password privately at the `\password` prompt.
+
+```sql
+CREATE ROLE ci4_accounts LOGIN;
+\password ci4_accounts
+CREATE DATABASE ci4_accounts_abc123 OWNER ci4_accounts TEMPLATE template0;
+REVOKE CONNECT ON DATABASE ci4_accounts_abc123 FROM PUBLIC;
+```
+
+Record the disposable container name for teardown. The application connects as `ci4_accounts`, which
+owns only its new database.
+
+## Migrate and invite once
+
+Run the guarded migration first from the selected checkout. Pass the exact database name from
+provisioning. Spark uses the application's default connection, checks the expected PostgreSQL database,
+its owner, isolation and empty `public` schema, then commits the native migrations and their history together.
+
+```sh
+./bin/exec php spark account:migrate-fresh ci4_accounts_abc123
+```
+
+If the command exits nonzero, stop. Use only read-only inspection to verify the server, database name,
+owner, schema and committed history. Keep any initialized database with its data. The Spark status command can
+create a migration history table when it is missing, so run it only after the guarded migration exits successfully.
+
+```sh
+./bin/exec php spark migrate:status
+```
+
+Verify that every account migration shows a batch before inviting.
+
+```sh
 mkdir -m 0700 writable/account-capture
 ./bin/exec env CI_ENVIRONMENT=development php spark account:invite-first-admin first-admin@example.test
 ```
@@ -140,9 +189,9 @@ clears the old password and stages a fresh sealed grant without sending mail. Ne
 a delivery or deletion route. The policy bars self-administration and protects the sole managed Super Admin
 assignment in the current schema. Read and write permissions are independent at the server.
 
-For the production profile, apply the migrations to the application's MySQL database, use InnoDB with
-`READ COMMITTED`, configure the exact HTTPS origin and independent keys above, and build and serve the
-locked browser assets. Configure the activation staging key to enable restore operations; production still
+For the production profile on a fresh installation, provision the private PostgreSQL database and use the
+same guarded migration and history check. Configure the exact HTTPS origin and independent keys above,
+then build and serve the locked browser assets. Configure the activation staging key to enable restore operations; production still
 refuses local capture commands. Existing grant generations are retained. A rollback to the old singleton-grant
 schema is refused once any user has more than one generation.
 
@@ -186,7 +235,9 @@ Production refuses the local setup and capture commands, and has no public captu
 local delivery because no production delivery provider is configured. Production mail, deployment, public
 registration, invitations, role changes and other-user session administration are not part of this slice.
 
-Remove only this run's private capture, test settings and isolated database after verification.
+Remove only this run's private capture, test settings and isolated database after verification. For the
+Docker example, stop the recorded database container with `docker stop "$account_db_container"` before
+retiring its network. The disposable container and its anonymous data volume are removed on exit.
 [Stop the selected preview](LOCAL_TOOLING.md#stop-or-restart-a-preview) when the owning workflow no longer
 needs it. [Retirement](LOCAL_TOOLING.md#retire-docker-before-source) is a separate step for the authorized
 owner. Do not retire shared ingress, database services or other checkouts.

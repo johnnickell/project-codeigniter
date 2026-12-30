@@ -340,9 +340,25 @@ final readonly class AccountUserStore implements UserRepository
             throw new DuplicateEmailException('The account email is already claimed.');
         }
 
+        $users = $this->db->table('account_users');
+        $row = $this->row($user);
+        if ($this->db->getPlatform() === 'Postgre') {
+            // PostgreSQL cannot re-read the competing email after a uniqueness error aborts the transaction.
+            if ($users->ignore(true)->insert($row)) {
+                if ($this->db->affectedRows() === 1) {
+                    return;
+                }
+                if ($this->getByEmail($user->getEmail()) !== null) {
+                    throw new DuplicateEmailException('The account email is already claimed.');
+                }
+            }
+
+            throw new RuntimeException('Could not insert the account identity.');
+        }
+
         $exception = null;
         try {
-            if ($this->db->table('account_users')->insert($this->row($user))) {
+            if ($users->insert($row)) {
                 return;
             }
         } catch (DatabaseException $failure) {

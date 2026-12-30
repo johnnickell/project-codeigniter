@@ -58,7 +58,7 @@ This sequence describes the implemented slice. Arrows are runtime calls, not sta
   refresh session on activation. Login couples the new session and authority revision. The
   [`AccountSessionStore`](app/Persistence/AccountSessionStore.php) uses indexed credential digests, never raw
   refresh credentials, and compares the complete predecessor and revision for rotation or revocation.
-  Configure MySQL `READ COMMITTED` so a losing request can observe a concurrent winner.
+  Fresh installations use PostgreSQL `READ COMMITTED` so a losing request can observe a concurrent winner.
 - [`AccountPermission`](app/Filters/AccountPermission.php) delegates the matched route to the released native
   `PermissionFilter`. Its fresh bearer-derived request provider resolves actual current session, User, Role and
   Permission. The controller can only project the admitted request context. Role labels and browser history do

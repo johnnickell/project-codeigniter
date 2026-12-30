@@ -13,7 +13,7 @@ See the [Roadmap Planning Frontier](../ROADMAP.md#planning-frontier) for undecid
 
 ## Current human decision
 
-Set up fresh PostgreSQL installs in [TASK-00047](../tasks/00047-TASK.md), then implement [TASK-00046](../tasks/00046-TASK.md) in Spark.
+Implement [TASK-00046](../tasks/00046-TASK.md) in Spark using the fresh PostgreSQL setup verified in [TASK-00047](../tasks/00047-TASK.md).
 See the [release plan](../ROADMAP.md#current-release-priority) and [earlier decisions](https://github.com/johnnickell/project-codeigniter/blob/c19d708db60b02d9c85912d07f9db341f65d3a04/planning/tasks/BOARD.md).
 
 <!-- planning:board -->
@@ -27,13 +27,12 @@ See the [release plan](../ROADMAP.md#current-release-priority) and [earlier deci
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| 7 | [TASK-00047](00047-TASK.md) | Move fresh CodeIgniter account installs to PostgreSQL | — (standalone chore) | ready-for-agent | — | [PR #75](https://github.com/johnnickell/project-codeigniter/pull/75) |
+| 10 | [TASK-00046](00046-TASK.md) | Adopt atomic Super Admin bootstrap through Spark | — (standalone chore) | ready-for-agent | — | [PR #74](https://github.com/johnnickell/project-codeigniter/pull/74) |
 
 ## Waiting
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| 10 | [TASK-00046](00046-TASK.md) | Adopt atomic Super Admin bootstrap through Spark | — (standalone chore) | ready-for-agent | [TASK-00047](00047-TASK.md) | [PR #74](https://github.com/johnnickell/project-codeigniter/pull/74) |
 | 11 | [TASK-00052](00052-TASK.md) | Use Fight Common for CodeIgniter account input and form validation | — (standalone chore) | ready-for-agent | [TASK-00046](00046-TASK.md) | — |
 
 ## Needs Info
@@ -82,6 +81,7 @@ See the [release plan](../ROADMAP.md#current-release-priority) and [earlier deci
 | 6 | [TASK-00003](00003-TASK.md) | Qualify Common 2 and AccessControl together in CodeIgniter | [TICKET-00003 — Qualify the Fight Common 2.0 migration](../tickets/00003-TICKET.md) | done | — | [PR #80](https://github.com/johnnickell/project-codeigniter/pull/80) |
 | 6 | [TASK-00021](00021-TASK.md) | Inspect and revoke your own sessions | [TICKET-00011 — Sign in, recover an account, and manage your sessions](../tickets/00011-TICKET.md) | done | — | [PR #58](https://github.com/johnnickell/project-codeigniter/pull/58) |
 | 7 | [TASK-00022](00022-TASK.md) | Browse Users and manage account status | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | done | — | [PR #60](https://github.com/johnnickell/project-codeigniter/pull/60) |
+| 7 | [TASK-00047](00047-TASK.md) | Move fresh CodeIgniter account installs to PostgreSQL | — (standalone chore) | done | — | [PR #92](https://github.com/johnnickell/project-codeigniter/pull/92) |
 | — | [TASK-00001](00001-TASK.md) | Establish the Governed CodeIgniter Starter Foundation | [TICKET-00001 — CodeIgniter Starter Product and Walking-Slice Acceptance](../tickets/00001-TICKET.md) | done | — | — |
 | — | [TASK-00002](00002-TASK.md) | Adopt the historical Fight Common 1.2 candidate | [TICKET-00002 — Fight Common Version Adoption and Support Evidence](../tickets/00002-TICKET.md) | done | — | — |
 | — | [TASK-00004](00004-TASK.md) | Establish the Complete CodeIgniter Platform Profile | [TICKET-00002 — Fight Common Version Adoption and Support Evidence](../tickets/00002-TICKET.md) | done | — | — |
