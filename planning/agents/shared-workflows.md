@@ -1,24 +1,14 @@
-# Shared Pi workflow binding
+# Shared workflow binding
 
 Apply this binding when a shared skill operates on this repository. The skill's installation is the **provider**;
 this checkout is the **target**. Local [AGENTS.md](../../AGENTS.md), [architecture](../../ARCHITECTURE.md) and
 [planning conventions](../CONVENTIONS.md) prevail over provider application examples.
 
-## Resolve capabilities, not installation guesses
+## Shared skills
 
-Use the actual skill name/description/location supplied in the session. Read the selected `SKILL.md` and resolve
-its links relative to that resource, including its project-context and engineering references; apply this binding
-through nested references. `pi list` reports configured packages, not every loaded skill or working capability.
-If necessary, inspect only resource declarations/filters in the effective Pi settings (agent directory, optionally
-`PI_CODING_AGENT_DIR`, and trusted project settings); relative paths resolve from their settings directory.
-Never inspect authentication files. No target `.pi/` directory, copied suite, symlink or private installation path
-is required. Missing optional profiles are not blockers. Hidden automatic invocation of `next`/`build` is intentional;
-confirm their explicit commands from installed metadata rather than declaring them absent from the model's catalog.
-
-If a required skill, reference or runtime API is unavailable or ambiguous, stop that action and name the missing
-resource and operator/provider owner. Do not guess a command, install/update resources, edit global settings,
-enroll, access credentials or make a paid probe to resolve it. Discovery, matching versions and provider receipts
-are not target runtime qualification.
+Resolve shared skills and their references from the supplied Fight Agent OS skill directory.
+Use this repository's instructions, TASK, checkout, base, commands and publication limits.
+If a required tool is missing, report the affected action. Do not inspect credentials or change global settings.
 
 ## Target substitutions and boundaries
 
@@ -27,9 +17,9 @@ are not target runtime qualification.
 | Framework and packages | `App\\` stays in `app/`; CodeIgniter owns config/services, HTTP/routes/controllers/views, Spark and future adapters. Fight packages remain public Composer dependencies. Do not import provider `src/`, Slim, database, frontend or container examples. |
 | Planning and selection | EPIC → TICKET → TASK; records own state. [Board](../tasks/BOARD.md) selects execution; [Roadmap](../ROADMAP.md#current-decomposition-handoffs) owns planning handoffs. `next` follows [lightweight routing](../CONVENTIONS.md#lightweight-work-routing): read-only validator, all active work or first executable ready TASK, recommend and stop. Stale validation is a planning-owner hold, never automatic `--write`. `done` is not independent acceptance. |
 | Uncertain/planning work | Wayfinder owns unresolved decisions; grill writes an approved EPIC only, then accepted TICKET and TASK decomposition are separate. Research supplies cited evidence to its owner; design/prototype are disposable, design-review challenges that evidence. Inspection/adopt/audit/architecture/security-audit are not repair authority; fix diagnoses and prepares a bug TASK for human acceptance before work. Graph queries are read-only; refresh requires explicit scope. No scope expansion or production implementation follows from these artifacts. |
-| Runtime and commands | Use bound `fight_project` for managed lifecycle, and target `./bin/composer`, `./bin/exec`, `./bin/phpunit` and `./bin/build` for the selected app. Prepare explicitly; the gate never installs dependencies or starts services. Planning-only checks run offline. |
+| Runtime and commands | Use `fight-project project-codeigniter <action> TASK-NNNNN` for managed lifecycle, and target `./bin/composer`, `./bin/exec`, `./bin/phpunit` and `./bin/build` for the selected app. Prepare explicitly; the gate never installs dependencies or starts services. Planning-only checks run offline. |
 | Checkout and branch | Ask current checkout versus isolated worktree unless already chosen. New `feature/task-NNNNN-<slug>` branches start at `develop`; never commit to `develop`/`main`. Preserve established branches/unrelated work. Work, Build, Sync and Land retain an explicit or bound registered checkout. When fresh allocation is required, use the [target layout and output rules](../../docs/engineering/LOCAL_TOOLING.md#worktree-layout-support). Keep durable execution evidence out of disposable source and runtime. Use the owning run or handoff below. |
-| Canonical evidence | Resolve the base worktree through Git common-directory/registered-worktree metadata. Provider report schemas apply at `<base>/.runs/reviews/<TASK-ID>/review.md` and `<base>/.runs/qa/<TASK-ID>/qa.md`; only the independent owners write them. Engineer evidence: `.runs/tasks/<TASK-ID>/runs/`; Build coordination and locks: `.runs/build/<TASK-ID>/`. Identify a run by project, TASK, run and revision; keep absolute host paths local. Unknown/stale report subjects need evidence-owner reconciliation, not inferred acceptance or repairs. Runtime/session state is not a report. |
+| Canonical evidence | Resolve the base worktree through Git common-directory/registered-worktree metadata. Provider report schemas apply at `<base>/.runs/reviews/<TASK-ID>/review.md` and `<base>/.runs/qa/<TASK-ID>/qa.md`; only the independent owners write them. Engineer evidence: `.runs/tasks/<TASK-ID>/runs/`; historical Build evidence when available: `.runs/build/<TASK-ID>/`. Identify a run by project, TASK, run and revision; keep absolute host paths local. Unknown/stale report subjects need evidence-owner reconciliation, not inferred acceptance or repairs. Runtime/session state is not a report. |
 | Completion and gates | Target `done` means accepted-scope implementation plus required local verification, not self-issued independent acceptance. Record warnings/limits and pending Review/QA/delivery separately. Apply [automatic parent completion](../CONVENTIONS.md#automatic-parent-completion) in the same operation; refresh views, validate read-only, inspect frontiers and diff. `./bin/build` is mandatory before every commit/PR. Hosted checks are optional unless explicitly required by accepted TASK/policy. Test product behavior, not these instructions/tools; validate them directly. |
 | Delivery and authority | Work commits, then independent Review; accepted changed behavior needs applicable independent QA (including executable instructions), then Land within publication authority. A skill is not permission. Explicit `/skill:build` delegates its defined coordination through work, fresh Review, QA and Land to an open PR; stage roles remain narrower. `./bin/build` only runs local checks. Recommending either does not invoke it. No automatic push, PR, merge, release, deploy, enrollment or archive follows from `next`, a gate, or TASK closure. |
 
@@ -46,26 +36,15 @@ follow the provider's handoff/landing definitions with target semantics, not inv
 
 ## Run evidence and safe updates
 
-Under canonical main's `.runs/`, Build/Sync own `build/<TASK-ID>/<run>/` and its coordination locks.
-Work and Land keep each attempt's logs and handoff under `tasks/<TASK-ID>/runs/<run>/`. Use the bound run
-when dispatched and a unique run for standalone work. Link to the local gate's canonical log and result;
+Under canonical main's `.runs/`, keep Work and Land handoffs in `tasks/<TASK-ID>/runs/<run>/`.
+Link the local gate's canonical log and result and preserve earlier attempts. In particular,
 do not move verification or web runtime state into the handoff. Use `handoffs/<scope>/` for cross-task
 handoffs, not another TASK or dated root. Review and QA keep their independent reports in `reviews/` and
 `qa/`. Do not create loose logs, direct TASK folders or a separate Land tree.
 
-To recover an interrupted workflow, start with its exact canonical Build run and linked TASK handoff. Check
-project, TASK, run and candidate and inspect native workflow status before continuing. With source gone,
-read the surviving evidence from main; do not infer that a different checkout or a historical verdict owns
-new actions. Never reclaim a lock from its age or a missing process view. Keep old paths for reading.
-
-CodeIgniter uses the provider's packaged skills as-is. For installation or update, inspect the actual loaded
-provider and settings declarations. At an operator-approved idle boundary, follow `harness/pi/README.md`
-(Install) and `harness/pi/WORKFLOW.md` (Safe-boundary adoption) in that reviewed provider. Its copied-package
-flow uses `./bin/install-harness` and `./bin/install-harness --check` **from the provider**, not this target.
-Update the matching Harness and skills together, then launch the intended new Pi process and check its
-workflow selection. For a separately managed declaration, use its existing owner/update mechanism. Do not
-replace active copies or rewrite old sessions or evidence. Missing support for canonical runs holds the
-new workflow; it is not a reason to copy skills into this target or invent an alternate path.
+Check the registered checkout, exact revision, active writers and matching evidence before resuming.
+Use fresh agents or direct handoffs for independent Standards and Spec reviews, then independent QA.
+A failed launch supplies no verdict. Start the missing assessment directly without a dispatcher or session receipt.
 
 ## Integrated delivery and resource retirement
 
@@ -75,7 +54,7 @@ acceptance/publication and canonical independent reports. Keep current delivery/
 ignored receipt and actual PR, not tracked markers/tables, a persistent pending-merge queue or recurring
 post-merge planning chore. Planning checks stay offline; uncertain identity holds the affected action.
 Follow the [runtime retirement sequence](../../docs/engineering/LOCAL_TOOLING.md#retire-docker-before-source):
-fixture proof is for technical assessment; bound `down` after exact publication proof is for delivery.
+fixture proof is for technical assessment; `fight-project project-codeigniter down TASK-NNNNN` after exact publication proof is for delivery.
 
 Before reconciliation, immediately before publication and at final handoff, run the resolved Agent OS provider's
 `bin/bind-land-target --root <selected-CodeIgniter-checkout> --policy develop` as described in
@@ -89,38 +68,21 @@ whole-engine inventories, peer mount or reader checks, recursive scans, a depend
 Keep the original assignment and installation on resume. Preserve main, external data, unpublished source, the
 open PR head and canonical evidence. Human merge stays separate.
 
-## Native Pi workflow selection
+## Continuation
 
-Select the installed `/skill:<name>` in native Pi with the intended TASK and checkout.
-Check `fight_workflow_status` or `/fight-workflow` for the selected skill, effect, TASK, mode and bound checkout.
-Build requires the same TASK in default mode. For a fresh unbound selection, use the procedure below.
-Build and Sync both report phase `qa`. The skill and effect identify the coordinator.
-For a selected Build TASK, use the installed provider’s `fight_build_stage` for each fresh role, including
-repairs and cleanup-only Land. If it is unavailable, report the missing capability and hold that stage.
-For an explicit Sync, follow the provider’s Sync skill for accepted-work integration.
-
-On resume, verify the original selection and reconcile the existing attempt before launching another child.
-Consult the installed provider’s `harness/pi/WORKSPACE.md` for optional observation and recovery.
-Record configured model identity separately from observed execution. Native tools retain the operator’s OS permissions.
+For Sync verify the exact accepted candidate and live PR before integrating changes.
 
 `/var/terminal/` and `/var/herdr-workspace/` are ignored operator/runtime state; unrelated application `var/` is
 not blanket-ignored. Preserve existing files and inspect ignores/status/staged paths before committing.
-Fight Agent OS qualifies native Pi intake, fresh-session recovery and trusted role routing. CodeIgniter verifies
-its own layout, exact checkout selection, canonical run-evidence placement and runtime behavior. Label source
-walkthroughs, actual discovery/status observations and live probes separately; inherited provider evidence does
-not establish target acceptance.
 
 ### Fresh unbound checkout selection
 
-For CodeIgniter, native Build intake reserves the run and delegates unbound Git selection to its coordinator.
-Use the same target rule if standalone Work or QA requires a fresh isolated checkout. This is not a new route
-for stage dispatch. A bound, saved or explicit registered checkout takes precedence; verify and keep it. An
-unbound selection is not permission to use main, and a resume never allocates a second checkout.
+Reuse the verified registered checkout. A resume never allocates a second checkout or defaults to main.
 
 1. Resolve the canonical main checkout from the Git registration and common directory. Verify origin, the fetched
    `origin/develop` revision, the committed runnable TASK and its blockers, existing TASK branches, clean Git
    state and current run ownership before allocating. Reuse an eligible, unambiguous registration.
-2. Use the installed Build skill and managed `fight-project … worktree TASK-NNNNN` selection. Verify the
+2. Use the shared Build skill and managed `fight-project … worktree TASK-NNNNN` selection. Verify the
    result against the exact Git registration, branch and revision, and record it in the original Build evidence.
    Independent QA owns setup and retirement of any required disposable fixture.
 

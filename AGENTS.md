@@ -31,7 +31,7 @@ Repository-local instructions are canonical. Read `ARCHITECTURE.md`, `planning/R
 For PHP, tests, composition or analysis changes, follow [maintained PHP standards](planning/agents/php-standards.md).
 When changing or reviewing an entry point or its wiring, use the
 [CodeIgniter adapter and Unit coverage checklist](planning/agents/codeigniter-adapter-review.md).
-For installed shared Pi skills, apply the concise [target workflow binding](planning/agents/shared-workflows.md)
+For shared skills, apply the concise [target workflow binding](planning/agents/shared-workflows.md)
 through provider references; resolve resources from actual session metadata/settings, not private paths.
 
 Land owns [publication closeout](planning/CONVENTIONS.md#publication-closeout): independently accepted TASK/

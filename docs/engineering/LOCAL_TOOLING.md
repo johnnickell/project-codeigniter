@@ -2,7 +2,7 @@
 
 Use one managed Compose stack for application checks and local previews. Install and register `fight-project`
 using the [Agent OS project runbook](https://github.com/johnnickell/fight-agent-os/blob/develop/docs/engineering/PROJECT_ENVIRONMENTS.md).
-A bound Pi worker uses `fight_project` for lifecycle commands. Planning-only verification needs neither Docker
+Planning-only verification needs neither Docker
 nor an application setup. No command here enrolls a domain or changes DNS, trust or shared ingress.
 
 For local account setup, follow the [fresh PostgreSQL bootstrap](LOCAL_ACCOUNT.md#fresh-postgresql-bootstrap)
@@ -28,8 +28,8 @@ For a fresh standalone checkout, `fight-project` defaults to the canonical check
 Run `fight-project project-codeigniter worktree TASK-NNNNN` only after verifying the canonical checkout is clean
 on `develop`, its `HEAD` matches the fetched `origin/develop` revision for the TASK, and `FIGHT_PROJECT_BASE_OID`
 is unset.
-If those conditions are not met, use bound Pi selection with the verified `develop` revision; do not let `up`
-allocate from an unverified base. Select main only with `--main`.
+Otherwise set `FIGHT_PROJECT_BASE_OID` to the verified full `origin/develop` commit for worktree selection.
+Select main only with `--main`.
 The [sibling layout declaration](../../.config/fight-worktree-layout) places source under
 `<main-parent>/.worktrees/project-codeigniter/source/` and runtime under the adjacent `runtime/` directory.
 Keep an existing registered checkout and its saved installation on resume, including older in-repository
@@ -61,8 +61,8 @@ A linked checkout must be on its registered TASK or QA branch. The wrappers neve
 ## Stop or restart a preview
 
 When the owning workflow no longer needs the preview and no checks or writers are active, stop the selected
-stack with `fight-project project-codeigniter stop TASK-NNNNN` (use `--main` only for a main preview). A bound Pi
-worker uses `fight_project` on its assigned checkout. Stop withdraws live routes but keeps the checkout and
+stack with `fight-project project-codeigniter stop TASK-NNNNN` (use `--main` only for a main preview).
+Stop withdraws live routes but keeps the checkout and
 volumes. Repeat `up` on the same selection to restart. Only the authorized owner can
 [retire Docker and source](#retire-docker-before-source).
 
