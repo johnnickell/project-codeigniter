@@ -16,9 +16,7 @@ final class IncompletePasswordAction extends BaseController
     /**
      * Returns a distinct response if a misconfigured route runs the action
      */
-    #[Validation('password_reset_request', rules: [
-        ['field' => 'email', 'label' => 'Email', 'rules' => 'required|type[string]']
-    ])]
+    #[Validation('password_reset_request')]
     public function handle(): ResponseInterface
     {
         return $this->response->setStatusCode(204);

@@ -22,13 +22,13 @@ See the [release plan](../ROADMAP.md#current-release-priority) and [earlier deci
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| None | — | — | — | — | — | — |
+| 11 | [TASK-00052](00052-TASK.md) | Use Fight Common for CodeIgniter account input and form validation | — (standalone chore) | in-progress | — | — |
 
 ## Ready Frontier
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| 11 | [TASK-00052](00052-TASK.md) | Use Fight Common for CodeIgniter account input and form validation | — (standalone chore) | ready-for-agent | — | — |
+| None | — | — | — | — | — | — |
 
 ## Waiting
 

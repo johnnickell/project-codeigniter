@@ -92,7 +92,8 @@ fixes source or applies Rector changes. Full runs validate planning, then run:
 
 1. Composer manifest/lock, installed platform, runtime policy and governance.
 2. PHP syntax/strict types/namespaces, Fight Common PHPCS, PHPStan, Deptrac and Rector dry-run.
-3. One complete PHPUnit run with line coverage and JUnit output, then report attribution.
+3. A read-only check of packaged account form metadata, then one complete PHPUnit run with line coverage
+   and JUnit output, followed by report attribution.
 4. Safe production profile and public dependency checks, then fresh coverage publication under `var/reports/coverage/`.
 
 Each full run streams output and records `build.log` and `result.json` under main's

@@ -16,14 +16,19 @@ use Fight\Common\Application\Error\Exception\ResourceNotFound;
 use Fight\Common\Application\Error\Exception\ServiceUnavailable;
 use Fight\Common\Application\Http\JSend\JSendEnvelope;
 use Fight\Common\Domain\Type\Arrayable;
+use RuntimeException;
 use SensitiveParameter;
 use Throwable;
 
 /**
  * Class AccountReads
+ *
+ * @phpstan-type FormMetadata array{fields: array<string, array{rules: list<array{message: string}>}>}
  */
 final readonly class AccountReads
 {
+    public const string VALIDATION_DIRECTORY = __DIR__.'/../Validation';
+
     private const string NONCE = '__Secure-codeigniter_account_csrf';
     private const int PROOF_LIFETIME = 900;
 
@@ -132,6 +137,31 @@ final readonly class AccountReads
     }
 
     /**
+     * Reads a named form from the checked, packaged export
+     *
+     * @return FormMetadata|null
+     */
+    public static function formMetadata(string $form): ?array
+    {
+        if (preg_match('/\A[a-z][a-z0-9_]{0,63}\z/', $form) !== 1) {
+            return null;
+        }
+        $path = self::VALIDATION_DIRECTORY.'/'.$form.'.validations.json';
+        if (!is_file($path)) {
+            return null;
+        }
+        $json = file_get_contents($path);
+        if ($json === false) {
+            throw new RuntimeException('Cannot read packaged form metadata.');
+        }
+
+        /** @var FormMetadata $metadata */
+        $metadata = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+
+        return $metadata;
+    }
+
+    /**
      * Issues a short-lived proof without authenticating or reading an account
      */
     public function csrf(IncomingRequest $request, ResponseInterface $response): ResponseInterface
@@ -177,7 +207,7 @@ final readonly class AccountReads
             return $rejection;
         }
 
-        $schema = AccountValidation::schema($form);
+        $schema = self::formMetadata($form);
 
         if ($schema === null) {
             return self::error($response, new ResourceNotFound());

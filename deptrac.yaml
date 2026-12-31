@@ -24,7 +24,7 @@ deptrac:
     - name: AccountHttp
       collectors:
         - type: directory
-          value: app/Services/(Account(ErrorProjection|OwnedSessions|Principal|Reads|Sessions|Users|Validation)|OwnedSessionView|Password(Inputs|Trace)|User(DirectoryView|StatusIntent))\.php$
+          value: app/Services/(Account(ErrorProjection|FormRules|OwnedSessions|Principal|Reads|Sessions|Users|Validation)|OwnedSessionView|Password(Inputs|Trace)|User(DirectoryView|StatusIntent))\.php$
     - name: AccountPersistence
       collectors:
         - type: directory
@@ -48,7 +48,7 @@ deptrac:
     - name: AccountConsole
       collectors:
         - type: directory
-          value: app/Commands/(BootstrapAdministrator|BootstrapInvitation|CapturePasswordResets|MigrateFreshAccounts)\.php$
+          value: app/Commands/(BootstrapAdministrator|BootstrapInvitation|CapturePasswordResets|ExportAccountValidation|MigrateFreshAccounts)\.php$
     - name: AccountFilter
       collectors:
         - type: directory
@@ -129,7 +129,7 @@ deptrac:
     AccountOrigin: []
     AccountSetup: [AccountSetupPorts, AccountPersistence, AccountOrigin, AccountDeliveryAdapters, AccessControlDomain, CommonApplication, CommonDomain]
     AccountSetupPorts: []
-    AccountConsole: [Composition, Framework, AccessControlDomain, CommonDomain, CommonApplication]
+    AccountConsole: [Composition, Framework, AccountHttp, AccessControlDomain, CommonDomain, CommonApplication, CommonAdapters]
     AccountPersistence: [Framework, AccessControlDomain, AccountUseCases, AccountDeliveryPorts, CommonApplication, CommonDomain]
     AccountDeliveryAdapters: [AccountOrigin, AccessControlDomain, AccountDeliveryPorts, CommonDomain]
     Composition: [AccountOrigin, PresentationSupport, PasswordHttp, AccountFilter, ContainerContract, AccountHttp, AccountSetup, AccountSetupPorts, AccountPersistence, AccountSecurity, AccountUseCases, AccountNativePermission, AccessControlDomain, AccountDeliveryAdapters, Framework, LoggingContract, Providers, CommonDomain, CommonApplication, CommonAdapters]

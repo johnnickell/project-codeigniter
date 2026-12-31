@@ -10,10 +10,11 @@ use CodeIgniter\HTTP\ResponseInterface;
 use Fight\AccessControl\Application\AccessControl\RefreshSession\SessionLifecycle;
 use Fight\AccessControl\Application\AccessControl\User\Authentication\UserAuthentication;
 use Fight\AccessControl\Application\AccessControl\User\Security\TokenSet;
-use Fight\AccessControl\Domain\AccessControl\User\UserId;
+use Fight\Common\Application\Attribute\Validation;
 use Fight\Common\Application\Error\Exception\AuthenticationRequired;
 use Fight\Common\Application\Error\Exception\InvalidInput;
 use Fight\Common\Application\Error\Exception\StateConflict;
+use Fight\Common\Application\Validation\Data\JsonObjectDecoder;
 use JsonException;
 use LogicException;
 use SensitiveParameter;
@@ -35,19 +36,14 @@ final readonly class AccountSessions
     }
 
     /**
-     * Decodes a bounded JSON object, with no form or query fallback
+     * Decodes a bounded form body while retaining PHP's existing repeated-name handling
      *
      * @return array<string, mixed>
      */
     public static function payload(IncomingRequest $request): array
     {
-        $mediaType = strtolower(explode(';', AccountReads::header($request, 'Content-Type') ?? '', 2)[0]);
-        $body = $request->getBody();
-        if ($mediaType !== 'application/json' || !is_string($body) || strlen($body) > 4096) {
-            throw new InvalidInput();
-        }
         try {
-            $json = json_decode($body, false, 4, JSON_THROW_ON_ERROR);
+            $json = json_decode(self::jsonBody($request), false, 4, JSON_THROW_ON_ERROR);
         } catch (JsonException) {
             throw new InvalidInput();
         }
@@ -56,15 +52,6 @@ final readonly class AccountSessions
         }
 
         return get_object_vars($json);
-    }
-
-    /**
-     * Enforces the public password length contract without truncation
-     */
-    public static function validPassword(#[SensitiveParameter] mixed $value, int $min): bool
-    {
-        return is_string($value) && !str_contains($value, "\0")
-            && mb_strlen($value) >= $min && mb_strlen($value) <= 128;
     }
 
     /**
@@ -78,10 +65,20 @@ final readonly class AccountSessions
     /**
      * Handles one admitted cookie-backed account mutation
      */
-    public function mutate(string $action, IncomingRequest $request, ResponseInterface $response): ResponseInterface
-    {
+    public function mutate(
+        string $action,
+        #[SensitiveParameter] IncomingRequest $request,
+        ResponseInterface $response,
+        ?Validation $validation
+    ): ResponseInterface {
         try {
-            $body = self::payload($request);
+            if ($validation === null) {
+                // Refresh and logout already require an empty object.
+                $body = JsonObjectDecoder::decode(self::jsonBody($request));
+            } else {
+                $body = PasswordTrace::withoutArguments(static fn (): array =>
+                    AccountValidation::declaredInput($validation, $request));
+            }
             $tokens = match ($action) {
                 'login'    => $this->login($body),
                 'activate' => $this->activate($body),
@@ -114,6 +111,20 @@ final readonly class AccountSessions
     }
 
     /**
+     * Checks the media type and bounds the JSON submission before decoding
+     */
+    private static function jsonBody(#[SensitiveParameter] IncomingRequest $request): string
+    {
+        $mediaType = strtolower(explode(';', AccountReads::header($request, 'Content-Type') ?? '', 2)[0]);
+        $body = $request->getBody();
+        if ($mediaType !== 'application/json' || !is_string($body) || strlen($body) > 4096) {
+            throw new InvalidInput();
+        }
+
+        return $body;
+    }
+
+    /**
      * Sends a native Secure cookie over the browser-facing HTTPS origin
      */
     private static function cookie(
@@ -141,17 +152,16 @@ final readonly class AccountSessions
      */
     private function login(#[SensitiveParameter] array $body): TokenSet
     {
-        $email = $body['email'] ?? null;
-        $password = $body['password'] ?? null;
         $remember = $body['remember'] ?? null;
-        if (
-            count($body) !== 3 || !is_string($email) || $email === '' || strlen($email) > 254
-            || !self::validPassword($password, 1) || !is_string($password) || !is_bool($remember)
-        ) {
+        if (!is_bool($remember)) {
             throw new InvalidInput();
         }
 
-        return $this->users->login($email, $password, $remember);
+        return $this->users->login(
+            AccountValidation::email($body['email'] ?? null),
+            AccountValidation::password($body['password'] ?? null),
+            $remember
+        );
     }
 
     /**
@@ -161,20 +171,9 @@ final readonly class AccountSessions
      */
     private function activate(#[SensitiveParameter] array $body): TokenSet
     {
-        $id = $body['user_id'] ?? null;
-        $credential = $body['credential'] ?? null;
-        $password = $body['password'] ?? null;
-        if (
-            count($body) !== 4 || !is_string($id)
-            || preg_match('/\A[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\z/', $id) !== 1
-            || !is_string($credential) || preg_match('/\A[0-9a-f]{64}\z/', $credential) !== 1
-            || !self::validPassword($password, 8) || !is_string($password)
-            || ($body['password_confirmation'] ?? null) !== $password
-        ) {
-            throw new InvalidInput();
-        }
+        $input = AccountValidation::credentialInput($body);
 
-        return $this->users->activate(UserId::fromString($id), $credential, $password);
+        return $this->users->activate($input['user'], $input['credential'], $input['password']);
     }
 
     /**

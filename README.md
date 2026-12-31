@@ -34,7 +34,7 @@ verify revocation with two independent browser sessions.
 
 ## Stable package baseline
 
-The current account lock uses CodeIgniter **4.7.7**, Fight Common **2.1.0**, Fight AccessControl **0.13.0**,
+The current account lock uses CodeIgniter **4.7.7**, Fight Common **2.2.0**, Fight AccessControl **0.13.0**,
 and the public `@fight-systems/react-foundation` **0.4.0** frontend exports.
 
 TASK-00014 originally adopted exact `johnnickell/fight-common` **1.4.0** and `johnnickell/fight-access-control` **0.8.0**,
@@ -46,7 +46,8 @@ development selections. Exact pins intentionally require a separately reviewed r
 the Common exact constraint; the existing validator now recognizes that warning instead of the obsolete commit pin.
 
 Native `app/`, service discovery, HTTP/routes/views and Spark remain the application boundary. TASK-00046
-pins Common **2.1.0** and AccessControl **0.13.0** together for the Spark bootstrap on fresh PostgreSQL.
+pinned Common **2.1.0** and AccessControl **0.13.0** together for the Spark bootstrap on fresh PostgreSQL.
+TASK-00052 updates Common alone to **2.2.0** for declared input validation and packaged form metadata.
 See [composition](ARCHITECTURE.md) and [consumer verification](tests/README.md).
 
 **Migration exception:** Common's `StreamId` now compares/hashes the full tuple and JSON-encodes as a canonical

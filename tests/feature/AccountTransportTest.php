@@ -182,10 +182,27 @@ final class AccountTransportTest extends CIUnitTestCase
         ], json_decode((string) $result->response()->getBody(), true));
     }
 
-    public function test_activation_schema_contains_public_password_fields_only(): void
+    /**
+     * @return iterable<string, array{string, array<string, string>}>
+     */
+    public static function publicForms(): iterable
+    {
+        $newPassword = ['password' => 'password', 'password_confirmation' => 'passwordConfirmation'];
+        yield 'login' => ['login', ['email' => 'email', 'password' => 'password']];
+        yield 'activation' => ['invitation_activation', $newPassword];
+        yield 'reset request' => ['password_reset_request', ['email' => 'email']];
+        yield 'reset completion' => ['password_reset_completion', $newPassword];
+        yield 'change password' => ['password_change', ['current_password' => 'currentPassword'] + $newPassword];
+    }
+
+    /**
+     * @phpstan-param array<string, string> $fields
+     */
+    #[DataProvider('publicForms')]
+    public function test_account_form_metadata_contains_only_public_fields(string $form, array $fields): void
     {
         $this->configureTransport();
-        $path = '/api/v1/validations/invitation_activation';
+        $path = '/api/v1/validations/'.$form;
 
         $result = $this->withHeaders(['Host' => 'account.test'])->get($path);
 
@@ -195,12 +212,28 @@ final class AccountTransportTest extends CIUnitTestCase
         self::assertInstanceOf(stdClass::class, $envelope);
         self::assertSame('success', $envelope->status);
         self::assertSame(1, $envelope->data->schema_version);
-        self::assertSame('invitation_activation', $envelope->data->form_name);
+        self::assertSame($form, $envelope->data->form_name);
         self::assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $envelope->data->revision);
         self::assertSame('application/json', $result->response()->getHeaderLine('Content-Type'));
         self::assertSame('no-store', $result->response()->getHeaderLine('Cache-Control'));
-        self::assertSame(['password', 'password_confirmation'], array_keys((array) $envelope->data->fields));
-        self::assertSame('passwordConfirmation', $envelope->data->fields->password_confirmation->client_field);
+        self::assertSame($fields, array_map(
+            static fn (stdClass $field): string => $field->client_field,
+            (array) $envelope->data->fields
+        ));
+        if (isset($fields['password_confirmation'])) {
+            $rules = array_column($envelope->data->fields->password_confirmation->rules, null, 'type');
+            self::assertSame(['password'], $rules['Same']->depends_on);
+            self::assertSame('The passwords must match.', $rules['Same']->message);
+        }
+    }
+
+    public function test_an_unknown_form_returns_not_found(): void
+    {
+        $this->configureTransport();
+
+        $result = $this->withHeaders(['Host' => 'account.test'])->get('/api/v1/validations/email_change');
+
+        $result->assertStatus(404);
     }
 
     public function test_native_permission_route_challenges_anonymous_account_reads(): void

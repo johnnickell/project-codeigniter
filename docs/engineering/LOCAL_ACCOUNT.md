@@ -233,10 +233,18 @@ schema is refused once any user has more than one generation.
 | `POST /api/v1/users/{id}/{enable,disable,restore}` | Current Bearer session, exact HTTPS Origin and the matching `ENABLE_USERS`, `DISABLE_USERS` or `RESTORE_USERS` permission. JSON requires `confirm: true`; restore also requires `restoration_state` (`active` or `pending_activation`). Confirmed success returns `data: null`. Denied, missing, ineligible and stale-at-write outcomes return `403`, `404`, `409` and `412`; a stale actor session returns `401`. On an unconfirmed result, re-read under current authority rather than replaying the write. |
 | `DELETE /api/v1/me/sessions/{id}` | Current Bearer session, exact HTTPS Origin, empty JSON object and `DELETE_OWN_SESSIONS`. No authentication cookies are used by this route. Current target returns `409` with `use_logout`; a missing, foreign or no-longer-usable target returns `404`. |
 
-A native before filter checks the matched action's admission declaration and runs its declared Fight validation
-rules on bounded JSON. Keep the baseline fields and rules. Only extra length bounds may follow the baseline,
-and only on fields without a pattern rule; the locked validator can silently drop checks after a pattern.
-PHP omits exception arguments during input validation and both direct password writes, including failures.
+Login and activation validate the receiving methods' Fight declarations after origin and CSRF admission.
+The native password filter keeps the matching route's admission and validates bounded JSON against its action's
+rules. PHP omits exception arguments during input validation and both direct password writes, including failures.
+The existing client can show exported rule errors on fields and other failures on the form. Neither private
+fields nor messages outside the packaged schema are returned as field errors.
+
+After editing `#[Validation]` on an account action, run `./bin/exec php spark account:validation export` and
+commit the refreshed files in `app/Validation/`. `./bin/build` checks those files without rewriting them.
+Never publish that directory directly. Mark private fields and unsupported browser rules `serverOnly`.
+The form endpoints retain native JSON decoding because Common rejects repeated member names; adopting that
+stricter contract requires an API-owner decision. Refresh and logout expect an empty object and use Common's decoder.
+
 Both reset routes are explicitly public but still require origin and CSRF. Password change requires the
 existing live self permission. Only validated, throttle-admitted reset requests with local
 staging configured reach the command bus. The router uses the shared Fight Common container to resolve the
