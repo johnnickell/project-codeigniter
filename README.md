@@ -23,8 +23,8 @@ checks are selected. Local results do not prove hosted execution.
 ## Set up and recover an account
 
 Use the [local account runbook](docs/engineering/LOCAL_ACCOUNT.md) for locked dependencies, a private PostgreSQL
-schema, migrations and a first-admin invitation on the enrolled HTTPS preview. The operator runs Spark
-explicitly; there is no setup, capture or public registration endpoint.
+schema, migrations and first Super Admin bootstrap. The operator prepares the pending account and captures
+its invitation through separate local Spark commands. Activation uses the enrolled HTTPS preview.
 
 CodeIgniter serves the boot schema 2 shell; React Router owns account pages, including `/account/sessions`.
 Explicit native routes and static assets take precedence, and the shell does not grant authority or start over
@@ -34,7 +34,7 @@ verify revocation with two independent browser sessions.
 
 ## Stable package baseline
 
-The current account lock uses CodeIgniter **4.7.7**, Fight Common **1.5.3**, Fight AccessControl **0.12.0**,
+The current account lock uses CodeIgniter **4.7.7**, Fight Common **2.1.0**, Fight AccessControl **0.13.0**,
 and the public `@fight-systems/react-foundation` **0.4.0** frontend exports.
 
 TASK-00014 originally adopted exact `johnnickell/fight-common` **1.4.0** and `johnnickell/fight-access-control` **0.8.0**,
@@ -45,9 +45,9 @@ Registry packages replace the development VCS overrides/alias; `minimum-stabilit
 development selections. Exact pins intentionally require a separately reviewed refresh. Composer warns about
 the Common exact constraint; the existing validator now recognizes that warning instead of the obsolete commit pin.
 
-Native `app/`, service discovery, HTTP/routes/views and Spark remain the application boundary. The first-admin
-slice composes only its account and permission operations; installing a package does not enable any other
-journeys. See [composition](ARCHITECTURE.md) and [consumer verification](tests/README.md).
+Native `app/`, service discovery, HTTP/routes/views and Spark remain the application boundary. TASK-00046
+pins Common **2.1.0** and AccessControl **0.13.0** together for the Spark bootstrap on fresh PostgreSQL.
+See [composition](ARCHITECTURE.md) and [consumer verification](tests/README.md).
 
 **Migration exception:** Common's `StreamId` now compares/hashes the full tuple and JSON-encodes as a canonical
 `stream:v1:<base64 aggregate>:<base64 identifier>` string instead of `{}`. Equal tuples deduplicate/replace keys

@@ -22,7 +22,7 @@ of live delivery, deployment readiness, or a clean `--no-dev` installation.
 
 ## Stable consumer composition
 
-The selected lock is CodeIgniter **4.7.7**, Common **1.5.3** and AccessControl **0.12.0**, with
+The selected lock is CodeIgniter **4.7.7**, Common **2.1.0** and AccessControl **0.13.0**, with
 HttpFoundation **8.1.9**.
 `Config\\Services::fightTransactionalUnitOfWork()` passes the selected shared `db_connect()` connection to the
 released `TransactionalUnitOfWork` adapter; no legacy `UnitOfWork` shim is needed. The tests demonstrate actual
@@ -36,23 +36,30 @@ without rollback/reset; a thrown commit clears only adapter activity, not connec
 outcome. Failed cleanup or lost acknowledgement requires connection recovery and authorized authoritative-state
 reconciliation, not blind replay. Queue submission is not an atomic outbox; retries repeat full event fan-out.
 
-## First-admin request and commit boundaries
+## Super Admin bootstrap and activation boundaries
 
 This sequence describes the implemented slice. Arrows are runtime calls, not static dependencies.
 
 ```text
-1. Spark -> FirstAdministrator -> AccountPolicy + User + ActivationGrant (one commit)
-2. Released delivery handler -> grant claim commit -> PrivateInvitationCapture -> outcome commit
-3. Browser HTTPS -> CodeIgniter AccountApi -> origin/CSRF -> released account/session operations
-4. GET /me -> native PermissionFilter -> live session + user + role/permission -> safe principal
+Spark access:bootstrap:admin -> local synchronous CommandBus -> BootstrapSuperAdminHandler
+  PostgreSQL installation guard + catalog + pending User and both Roles + marked grant + permanent evidence
+  -> one commit -> pending result with original User ID
+Spark access:bootstrap:invitation -> exact User and marked delivery read
+  -> retry, resend or delivery claim commit -> private local capture -> delivery outcome commit
+Browser HTTPS -> native AccountApi -> origin and CSRF -> activation and session commit
+  GET /api/v1/me -> native PermissionFilter -> current principal
 ```
 
-- [`FirstAdministrator`](app/Services/FirstAdministrator.php) takes the initial managed role reservation
-  under a conditional write. It commits the pending user and encrypted invitation with the reservation.
-  The released delivery handler claims before invoking [`PrivateInvitationCapture`](app/Delivery/PrivateInvitationCapture.php)
-  and separately records the outcome. The local capture never opens a mail connection. No HTTP caller can
-  reserve an administrator or read capture. [`AccountPolicy`](app/Persistence/AccountPolicy.php) defines one
-  immutable initial role and its own-account permissions; managed and custom catalog writes are out of scope.
+- [`BootstrapAdministrator`](app/Commands/BootstrapAdministrator.php) requires confirmation and retains
+  the original User ID before synchronous dispatch. [`AccountBootstrapEvidence`](app/Persistence/AccountBootstrapEvidence.php)
+  fences competing catalog, membership and grant writes on the same PostgreSQL connection. The permanent
+  record survives User and grant removal. The immutable policy preserves the installed Super Admin's grants
+  and adds a permission-free member role.
+- [`BootstrapInvitation`](app/Commands/BootstrapInvitation.php) uses the local QueryBus and requires explicit
+  confirmation for any write to the exact current generation. Recovery preserves the bootstrap marker.
+  Resend checks live PostgreSQL time after the row fences. The released delivery handler commits its claim
+  before [`PrivateInvitationCapture`](app/Delivery/PrivateInvitationCapture.php) writes to the local mailbox.
+  Both command buses are limited to the local Spark composition.
 - [`AccountSessions`](app/Services/AccountSessions.php) passes validated input to released `UserAuthentication`
   and `SessionLifecycle`. The caller's transaction couples grant consumption, User authority and a new
   refresh session on activation. Login couples the new session and authority revision. The

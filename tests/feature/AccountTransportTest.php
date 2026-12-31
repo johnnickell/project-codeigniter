@@ -273,8 +273,8 @@ final class AccountTransportTest extends CIUnitTestCase
             if ($permission !== null) {
                 $declaration = service('router')->getMatchedRouteOptions()[PermissionDeclaration::class] ?? null;
                 self::assertInstanceOf(PermissionDeclaration::class, $declaration);
-                self::assertCount(1, $declaration->requirements);
-                self::assertSame($permission, $declaration->requirements[0]->toString());
+                self::assertCount(1, $declaration->getRequirements());
+                self::assertSame($permission, $declaration->getRequirements()[0]->toString());
             }
         } finally {
             if ($db->transDepth > 0) {

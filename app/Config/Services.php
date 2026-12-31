@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Config;
 
 use App\Delivery\PrivateAccountMailbox;
+use App\Delivery\PrivateInvitationCapture;
 use App\Delivery\PrivatePasswordResetCapture;
 use App\Filters\AccountPermission;
 use App\Persistence\AccountActivationStore;
+use App\Persistence\AccountBootstrapEvidence;
 use App\Persistence\AccountLifecycleAudit;
 use App\Persistence\AccountPasswordResetStore;
 use App\Persistence\AccountPermissions;
@@ -18,6 +20,7 @@ use App\Persistence\AccountUserLifecycleFence;
 use App\Persistence\AccountUserStore;
 use App\Security\AccountBearer;
 use App\Security\AccountLoginThrottle;
+use App\Security\AccountOrigin;
 use App\Security\AccountRefreshCredentials;
 use App\Security\InvitationSecrets;
 use App\Security\PasswordResetSecrets;
@@ -29,7 +32,6 @@ use App\Services\AccountReads;
 use App\Services\AccountResetDelivery;
 use App\Services\AccountSessions;
 use App\Services\AccountUsers;
-use App\Services\FirstAdministrator;
 use App\Services\PasswordInputs;
 use App\Services\StarterGreeting;
 use App\Services\UserDirectoryView;
@@ -44,9 +46,14 @@ use Fight\AccessControl\Adapter\Http\CodeIgniter\PermissionFilter;
 use Fight\AccessControl\Adapter\Http\CodeIgniter\RequestAuthentication;
 use Fight\AccessControl\Adapter\Http\CodeIgniter\RequestContexts;
 use Fight\AccessControl\Adapter\Http\CodeIgniter\SafeErrorResponder;
+use Fight\AccessControl\Application\AccessControl\ActivationGrant\CommandHandler\DeliverUserInvitationHandler;
+use Fight\AccessControl\Application\AccessControl\ActivationGrant\CommandHandler\ResendInvitationDeliveryHandler;
+use Fight\AccessControl\Application\AccessControl\ActivationGrant\CommandHandler\RetryInvitationDeliveryHandler;
+use Fight\AccessControl\Application\AccessControl\ActivationGrant\QueryHandler\FindInvitationDeliveryStatusHandler;
 use Fight\AccessControl\Application\AccessControl\Authorization\Admission\RequestAuthority;
 use Fight\AccessControl\Application\AccessControl\Authorization\Service\AuthoritativePrincipalResolver;
 use Fight\AccessControl\Application\AccessControl\Authorization\Service\CurrentPrincipalProvider;
+use Fight\AccessControl\Application\AccessControl\Bootstrap\CommandHandler\BootstrapSuperAdminHandler;
 use Fight\AccessControl\Application\AccessControl\PasswordResetGrant\CommandHandler\DeliverPasswordResetHandler;
 use Fight\AccessControl\Application\AccessControl\PasswordResetGrant\CommandHandler\ExpirePasswordResetDeliveryHandler;
 use Fight\AccessControl\Application\AccessControl\PasswordResetGrant\CommandHandler\RequestPasswordResetHandler;
@@ -61,13 +68,19 @@ use Fight\AccessControl\Application\AccessControl\User\CommandHandler\DisableUse
 use Fight\AccessControl\Application\AccessControl\User\CommandHandler\EnableUserHandler;
 use Fight\AccessControl\Application\AccessControl\User\CommandHandler\RestoreUserHandler;
 use Fight\AccessControl\Application\AccessControl\User\PasswordManagement;
+use Fight\AccessControl\Application\AccessControl\User\QueryHandler\GetUserByIdHandler;
 use Fight\AccessControl\Application\AccessControl\User\QueryHandler\ListUsersHandler;
 use Fight\AccessControl\Application\AccessControl\User\Security\AuthenticationTokenPolicy;
+use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationDeliveryId;
+use Fight\AccessControl\Domain\AccessControl\Audit\SystemId;
 use Fight\AccessControl\Domain\AccessControl\Authorization\AuthenticatedUserPrincipal;
+use Fight\AccessControl\Domain\AccessControl\ManagedPolicy\ManagedPolicy;
 use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\Command\RequestPasswordReset;
 use Fight\AccessControl\Domain\AccessControl\Permission\PermissionName;
+use Fight\AccessControl\Domain\AccessControl\Permission\PermissionTier;
 use Fight\AccessControl\Domain\AccessControl\RefreshSession\Command\RevokeSession;
 use Fight\AccessControl\Domain\AccessControl\RefreshSession\Exception\SessionAdministrationAuthorizationException;
+use Fight\AccessControl\Domain\AccessControl\Role\Role;
 use Fight\AccessControl\Domain\AccessControl\Role\RoleRepository;
 use Fight\AccessControl\Domain\AccessControl\User\Command\DisableUser;
 use Fight\AccessControl\Domain\AccessControl\User\Command\EnableUser;
@@ -90,11 +103,14 @@ use Fight\Common\Adapter\HttpClient\Guzzle\GuzzleUriFactory;
 use Fight\Common\Adapter\HttpClient\Psr18\Psr18Client;
 use Fight\Common\Adapter\Messaging\CodeIgniter\QueueCommandBus;
 use Fight\Common\Adapter\Messaging\CodeIgniter\QueueEventDispatcher;
+use Fight\Common\Adapter\Messaging\Command\Sync\Routing\InMemoryCommandRouter;
 use Fight\Common\Adapter\Messaging\Command\Sync\Routing\ServiceAwareCommandRouter;
 use Fight\Common\Adapter\Messaging\Command\Sync\RoutingCommandBus;
 use Fight\Common\Adapter\Messaging\Event\Sync\SimpleEventDispatcher;
 use Fight\Common\Adapter\Messaging\Handler\CommandMessageHandler;
 use Fight\Common\Adapter\Messaging\Handler\EventMessageHandler;
+use Fight\Common\Adapter\Messaging\Query\Routing\InMemoryQueryRouter;
+use Fight\Common\Adapter\Messaging\Query\RoutingQueryBus;
 use Fight\Common\Adapter\Observability\Audit\LoggingAuditLog;
 use Fight\Common\Adapter\Observability\Health\HealthReporter;
 use Fight\Common\Adapter\Observability\Metrics\NullMetricsCollector;
@@ -124,6 +140,7 @@ use Fight\Common\Application\Mail\Message\MailFactory;
 use Fight\Common\Application\Mail\Transport\MailTransport;
 use Fight\Common\Application\Messaging\Command\SynchronousCommandBus;
 use Fight\Common\Application\Messaging\Event\SynchronousEventDispatcher;
+use Fight\Common\Application\Messaging\Query\QueryBus;
 use Fight\Common\Application\Observability\AuditLog;
 use Fight\Common\Application\Observability\HealthAggregator;
 use Fight\Common\Application\Observability\MetricsCollector;
@@ -144,6 +161,7 @@ use League\Flysystem\Filesystem as Flysystem;
 use League\Flysystem\FilesystemOperator;
 use League\Flysystem\Local\LocalFilesystemAdapter;
 use Psr\Http\Client\ClientInterface;
+use RuntimeException;
 use Symfony\Component\Mailer\Mailer;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mailer\Transport\NullTransport;
@@ -428,24 +446,130 @@ class Services extends BaseService
     }
 
     /**
-     * Composes the explicit local setup operation on the shared native connection
+     * Verifies the local bootstrap target before any operator action
      */
-    public static function firstAdministrator(): FirstAdministrator
+    public static function accountBootstrapEvidence(string $database): AccountBootstrapEvidence
     {
-        $settings = config(AccountTransport::class);
-        $db = db_connect();
+        self::requireLocalBootstrap();
+        $evidence = new AccountBootstrapEvidence(db_connect());
+        $evidence->assertTarget($database);
 
-        return new FirstAdministrator(
-            new AccountPolicy($db),
+        return $evidence;
+    }
+
+    /**
+     * Resolves the package's fixed System identity for local attribution
+     */
+    public static function accountBootstrapActor(): SystemId
+    {
+        return SystemId::generate();
+    }
+
+    /**
+     * Composes the bootstrap-only command router outside the queued and HTTP services
+     */
+    public static function accountBootstrapBus(): SynchronousCommandBus
+    {
+        self::requireLocalBootstrap();
+        $db = db_connect();
+        $policy = new AccountPolicy($db);
+        $settings = config(AccountTransport::class);
+        $secrets = new InvitationSecrets($settings->activationEncryptionKey());
+        $permissions = [];
+        foreach (AccountPermissions::MANAGED as $id => $name) {
+            $permissions[] = ['id' => $id, 'name' => $name, 'tier' => PermissionTier::ADMIN_SAFE->value];
+        }
+        $managedPolicy = ManagedPolicy::fromArray([
+            'permissions'               => $permissions,
+            'roles'                     => [
+                [
+                    'id'             => AccountPolicy::ROLE_ID,
+                    'name'           => Role::SUPER_ADMIN_NAME,
+                    'permission_ids' => array_keys(AccountPermissions::MANAGED)
+                ],
+                [
+                    'id'             => AccountPolicy::MEMBER_ROLE_ID,
+                    'name'           => AccountPolicy::MEMBER_ROLE_NAME,
+                    'permission_ids' => []
+                ]
+            ],
+            'referenced_permission_ids' => []
+        ]);
+        $router = new InMemoryCommandRouter();
+        $router->registerHandler(BootstrapSuperAdminHandler::commandRegistration(), new BootstrapSuperAdminHandler(
+            $managedPolicy,
+            new AccountBootstrapEvidence($db),
             new AccountUserStore($db),
+            new AccountRoles($policy),
+            new AccountPermissions($policy),
             new AccountActivationStore($db),
             static::fightTransactionalUnitOfWork(),
-            new InvitationSecrets($settings->activationEncryptionKey()),
-            new AccountClock(),
-            static::fightSynchronousEventDispatcher(),
-            $settings->origin,
-            rtrim(WRITEPATH, '/').'/account-capture'
+            $secrets,
+            $secrets,
+            new AccountClock()
+        ));
+
+        return new RoutingCommandBus($router);
+    }
+
+    /**
+     * Composes the current-state reads for local invitation inspection
+     */
+    public static function accountBootstrapQueries(): QueryBus
+    {
+        self::requireLocalBootstrap();
+        $db = db_connect();
+        $router = new InMemoryQueryRouter();
+        $router->registerHandler(GetUserByIdHandler::queryRegistration(), new GetUserByIdHandler(
+            new AccountUserStore($db)
+        ));
+        $router->registerHandler(
+            FindInvitationDeliveryStatusHandler::queryRegistration(),
+            new FindInvitationDeliveryStatusHandler(new AccountActivationStore($db))
         );
+
+        return new RoutingQueryBus($router);
+    }
+
+    /**
+     * Composes the local recovery handlers and scopes the capture provider to one admitted generation
+     */
+    public static function accountBootstrapInvitationBus(?ActivationDeliveryId $capture): SynchronousCommandBus
+    {
+        self::requireLocalBootstrap();
+        $grants = new AccountActivationStore(db_connect());
+        $settings = config(AccountTransport::class);
+        $secrets = new InvitationSecrets($settings->activationEncryptionKey());
+        $transactions = static::fightTransactionalUnitOfWork();
+        $clock = new AccountClock();
+        $events = static::fightSynchronousEventDispatcher();
+        $router = new InMemoryCommandRouter();
+        if ($capture === null) {
+            $router->registerHandler(
+                RetryInvitationDeliveryHandler::commandRegistration(),
+                new RetryInvitationDeliveryHandler($grants, $transactions, $clock, $events)
+            );
+            $router->registerHandler(
+                ResendInvitationDeliveryHandler::commandRegistration(),
+                new ResendInvitationDeliveryHandler($grants, $transactions, $secrets, $secrets, $clock, $events)
+            );
+        } else {
+            $grant = $grants->getByDeliveryId($capture);
+            if ($grant === null || !$grant->isBootstrap()) {
+                throw new RuntimeException('The exact bootstrap grant is unavailable.');
+            }
+            $provider = new PrivateInvitationCapture(
+                rtrim(WRITEPATH, '/').'/account-capture',
+                $settings->origin,
+                $grant
+            );
+            $router->registerHandler(
+                DeliverUserInvitationHandler::commandRegistration(),
+                new DeliverUserInvitationHandler($grants, $transactions, $secrets, $provider, $clock, $events)
+            );
+        }
+
+        return new RoutingCommandBus($router);
     }
 
     /**
@@ -1053,6 +1177,19 @@ class Services extends BaseService
         return new Flysystem(
             new LocalFilesystemAdapter(config('FightCommon')->storagePath)
         );
+    }
+
+    /**
+     * Verifies bootstrap composition runs only in the selected local Spark environment
+     */
+    private static function requireLocalBootstrap(): void
+    {
+        if (
+            PHP_SAPI !== 'cli' || ENVIRONMENT !== 'development'
+            || AccountOrigin::authority(config(AccountTransport::class)->origin) === null
+        ) {
+            throw new RuntimeException('The local account environment is unavailable.');
+        }
     }
 
     /**

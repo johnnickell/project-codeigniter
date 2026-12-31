@@ -15,6 +15,7 @@ use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationOrigin;
 use Fight\AccessControl\Domain\AccessControl\CredentialDelivery\CredentialDeliveryStatus;
 use Fight\AccessControl\Domain\AccessControl\CredentialDelivery\DueCredentialDelivery;
 use Fight\AccessControl\Domain\AccessControl\CredentialDelivery\ExpiredCredentialDelivery;
+use Fight\AccessControl\Domain\AccessControl\User\User;
 use Fight\AccessControl\Domain\AccessControl\User\UserId;
 use Fight\AccessControl\Domain\AccessControl\User\UserState;
 use Fight\Common\Domain\Exception\DomainException;
@@ -124,7 +125,8 @@ final readonly class AccountActivationStore implements ActivationGrantRepository
         $reserved = (new AccountPolicy($this->db))->reservedAdministrator();
         if (
             $reserved === null || !$reserved->equals($userId) || $user === null
-            || !$activationGrant->isIssued() || $activationGrant->getRevision() !== 0
+            || !$activationGrant->isBootstrap() || !$activationGrant->isIssued()
+            || $activationGrant->getRevision() !== 0
             || $activationGrant->getOrigin() !== ActivationOrigin::PRIVATE_INVITATION
             || !$delivery->isPristine() || !$delivery->getUserId()->equals($userId)
             || !$delivery->getEmail()->equals($user->getEmail())
@@ -183,7 +185,57 @@ final readonly class AccountActivationStore implements ActivationGrantRepository
         ActivationGrant $terminalPredecessor,
         ActivationGrant $successor
     ): bool {
-        throw new LogicException('Invitation administration is not configured.');
+        $this->requireTransaction();
+        if ($this->db->getPlatform() !== 'Postgre' || !$predecessor->isBootstrap() || !$successor->isBootstrap()) {
+            return false;
+        }
+
+        $id = $predecessor->getUserId();
+        $user = new AccountUserStore($this->db)->lockRecoveryUser($id);
+        if ($user?->getState() !== UserState::PENDING_ACTIVATION || !$successor->getUserId()->equals($id)) {
+            return false;
+        }
+
+        $table = $this->db->protectIdentifiers('account_activation_grants', true);
+        $expected = StoredActivationGrant::row($predecessor);
+        $lock = $this->db->query("SELECT id FROM $table WHERE id = ? FOR UPDATE", [$expected['id']]);
+        if (!$lock instanceof BaseResult || $lock->getRowArray() === null) {
+            return false;
+        }
+        $row = $this->latestRow($id);
+        $stored = $row === null ? null : StoredActivationGrant::restore($row);
+        $revokedAt = $terminalPredecessor->getRevokedAt();
+        $terminal = StoredActivationGrant::row($terminalPredecessor);
+        if (
+            $row === null || $stored === null || StoredActivationGrant::row($stored) !== $expected
+            || $revokedAt === null || !$stored->canResendAt($revokedAt)
+            || !$this->validSuccessor($successor, $user)
+            || StoredActivationGrant::row($stored->revoke($revokedAt)) !== $terminal
+        ) {
+            return false;
+        }
+
+        // clock_timestamp() is evaluated after both row fences and cannot reuse the handler's earlier time.
+        $updated = $this->db->query(
+            <<<SQL
+            UPDATE $table SET revision = ?, snapshot = ?
+            WHERE id = ? AND revision = ? AND clock_timestamp() < CAST(? AS timestamptz)
+            SQL,
+            [
+                $terminal['revision'],
+                $terminal['snapshot'],
+                $expected['id'],
+                $expected['revision'],
+                StoredRefreshSession::instant($stored->getExpiresAt())
+            ]
+        );
+        if (!$updated || $this->db->affectedRows() !== 1) {
+            return false;
+        }
+
+        $this->insertGeneration($successor, StoredRefreshSession::integer($row['generation']) + 1);
+
+        return true;
     }
 
     /**
@@ -194,7 +246,6 @@ final readonly class AccountActivationStore implements ActivationGrantRepository
         $this->requireTransaction();
         $id = $successor->getUserId();
         $user = (new AccountUserStore($this->db))->lockRecoveryUser($id);
-        $delivery = $successor->getDelivery();
         $row = $this->latestRow($id);
         $previous = $row === null ? null : StoredActivationGrant::restore($row);
         $openStates = [
@@ -205,24 +256,41 @@ final readonly class AccountActivationStore implements ActivationGrantRepository
         $openDelivery = in_array($previous?->getDelivery()->getStatus(), $openStates, true);
         if (
             $user?->getState() !== UserState::PENDING_ACTIVATION || $previous?->isIssued() || $openDelivery
-            || !$successor->isIssued() || $successor->getRevision() !== 0
-            || $successor->getOrigin() !== ActivationOrigin::PRIVATE_INVITATION
-            || !$delivery->isPristine() || !$delivery->getUserId()->equals($id)
-            || !$delivery->getEmail()->equals($user->getEmail())
-            || $delivery->getExpiresAt() != $successor->getExpiresAt()
-            || $this->getById($successor->getId()) !== null
-            || $this->getByDeliveryId($delivery->getId()) !== null
-            || $this->read('digest', $successor->getCredentialHash()) !== null
+            || $successor->isBootstrap() || !$this->validSuccessor($successor, $user)
         ) {
             return false;
         }
-        $generation = $row === null ? 1 : StoredRefreshSession::integer($row['generation']) + 1;
-        $next = [...StoredActivationGrant::row($successor), 'generation' => $generation];
-        if (!$this->db->table('account_activation_grants')->insert($next)) {
-            throw new RuntimeException('Could not insert restored activation authority.');
-        }
+        $this->insertGeneration($successor, $row === null ? 1 : StoredRefreshSession::integer($row['generation']) + 1);
 
         return true;
+    }
+
+    /**
+     * Checks a pristine successor and its unique identities under the User fence
+     */
+    private function validSuccessor(ActivationGrant $successor, User $user): bool
+    {
+        $delivery = $successor->getDelivery();
+
+        return $successor->isIssued() && $successor->getRevision() === 0
+            && $successor->getOrigin() === ActivationOrigin::PRIVATE_INVITATION
+            && $delivery->isPristine() && $delivery->getUserId()->equals($user->getId())
+            && $delivery->getEmail()->equals($user->getEmail())
+            && $delivery->getExpiresAt() == $successor->getExpiresAt()
+            && $this->getById($successor->getId()) === null
+            && $this->getByDeliveryId($delivery->getId()) === null
+            && $this->read('digest', $successor->getCredentialHash()) === null;
+    }
+
+    /**
+     * Inserts the next generation after all preconditions pass
+     */
+    private function insertGeneration(ActivationGrant $successor, int $generation): void
+    {
+        $next = [...StoredActivationGrant::row($successor), 'generation' => $generation];
+        if (!$this->db->table('account_activation_grants')->insert($next)) {
+            throw new RuntimeException('Could not insert the next activation authority.');
+        }
     }
 
     /**
@@ -266,6 +334,9 @@ final readonly class AccountActivationStore implements ActivationGrantRepository
         $failure = $delivery->getLastFailure();
         if ($status === CredentialDeliveryStatus::EXPIRED && $outcome == $prior->getLastOutcomeAt()) {
             return $current->expireDeliveryAt($current->getExpiresAt());
+        }
+        if ($current->isBootstrap() && $status === CredentialDeliveryStatus::PENDING) {
+            return $current->requestDeliveryRetry();
         }
         if ($token === null || $outcome === null) {
             return null;

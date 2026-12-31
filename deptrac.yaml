@@ -32,7 +32,7 @@ deptrac:
     - name: AccessControlDomain
       collectors:
         - type: classLike
-          value: ^Fight\\AccessControl\\Domain\\AccessControl\\(User|RefreshSession|ActivationGrant|PasswordResetGrant|Authorization|CredentialDelivery|Permission|Role|Audit)\\.*
+          value: ^Fight\\AccessControl\\Domain\\AccessControl\\(User|RefreshSession|ActivationGrant|PasswordResetGrant|Authorization|CredentialDelivery|Permission|Role|Audit|Bootstrap|ManagedPolicy)\\.*
     - name: AccountDeliveryPorts
       collectors:
         - type: classLike
@@ -40,15 +40,15 @@ deptrac:
     - name: AccountSetup
       collectors:
         - type: directory
-          value: app/Services/(AccountClock|AccountResetDelivery|FirstAdministrator)\.php$
+          value: app/Services/(AccountClock|AccountResetDelivery)\.php$
     - name: AccountSetupPorts
       collectors:
         - type: classLike
-          value: ^Fight\\AccessControl\\Application\\AccessControl\\(Timing\\Service\\Clock|ActivationGrant\\CommandHandler\\DeliverUserInvitationHandler|PasswordResetGrant\\CommandHandler\\(DeliverPasswordResetHandler|ExpirePasswordResetDeliveryHandler|RequestPasswordResetHandler))$
+          value: ^Fight\\AccessControl\\Application\\AccessControl\\(Timing\\Service\\Clock|Bootstrap\\CommandHandler\\BootstrapSuperAdminHandler|ActivationGrant\\QueryHandler\\FindInvitationDeliveryStatusHandler|ActivationGrant\\CommandHandler\\(DeliverUserInvitationHandler|ResendInvitationDeliveryHandler|RetryInvitationDeliveryHandler)|PasswordResetGrant\\CommandHandler\\(DeliverPasswordResetHandler|ExpirePasswordResetDeliveryHandler|RequestPasswordResetHandler))$
     - name: AccountConsole
       collectors:
         - type: directory
-          value: app/Commands/(InviteFirstAdministrator|CapturePasswordResets|MigrateFreshAccounts)\.php$
+          value: app/Commands/(BootstrapAdministrator|BootstrapInvitation|CapturePasswordResets|MigrateFreshAccounts)\.php$
     - name: AccountFilter
       collectors:
         - type: directory
@@ -132,6 +132,6 @@ deptrac:
     AccountConsole: [Composition, Framework, AccessControlDomain, CommonDomain, CommonApplication]
     AccountPersistence: [Framework, AccessControlDomain, AccountUseCases, AccountDeliveryPorts, CommonApplication, CommonDomain]
     AccountDeliveryAdapters: [AccountOrigin, AccessControlDomain, AccountDeliveryPorts, CommonDomain]
-    Composition: [PresentationSupport, PasswordHttp, AccountFilter, ContainerContract, AccountHttp, AccountSetup, AccountSetupPorts, AccountPersistence, AccountSecurity, AccountUseCases, AccountNativePermission, AccessControlDomain, AccountDeliveryAdapters, Framework, LoggingContract, Providers, CommonDomain, CommonApplication, CommonAdapters]
+    Composition: [AccountOrigin, PresentationSupport, PasswordHttp, AccountFilter, ContainerContract, AccountHttp, AccountSetup, AccountSetupPorts, AccountPersistence, AccountSecurity, AccountUseCases, AccountNativePermission, AccessControlDomain, AccountDeliveryAdapters, Framework, LoggingContract, Providers, CommonDomain, CommonApplication, CommonAdapters]
     Templates: [Framework]
     NativeFunctions: []

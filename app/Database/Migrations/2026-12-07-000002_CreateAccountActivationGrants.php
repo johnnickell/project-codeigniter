@@ -24,6 +24,7 @@ final class CreateAccountActivationGrants extends Migration
             'delivery_id' => ['type' => 'CHAR', 'constraint' => 36],
             'digest'      => ['type' => 'CHAR', 'constraint' => 64],
             'revision'    => ['type' => 'BIGINT'],
+            'bootstrap'   => ['type' => 'CHAR', 'constraint' => 1],
             'snapshot'    => ['type' => 'TEXT']
         ]);
         $this->forge->addKey('id', true);
@@ -34,6 +35,21 @@ final class CreateAccountActivationGrants extends Migration
         if (!$this->forge->createTable('account_activation_grants', false, $attributes)) {
             throw new RuntimeException('Could not create account activation grants.');
         }
+
+        $this->forge->addField([
+            'id'          => ['type' => 'INTEGER'],
+            'system_id'   => ['type' => 'CHAR', 'constraint' => 36, 'null' => true],
+            'user_id'     => ['type' => 'CHAR', 'constraint' => 36, 'null' => true],
+            'delivery_id' => ['type' => 'CHAR', 'constraint' => 36, 'null' => true],
+            'occurred_at' => ['type' => 'CHAR', 'constraint' => 27, 'null' => true]
+        ]);
+        $this->forge->addKey('id', true);
+        if (
+            !$this->forge->createTable('account_bootstrap', false, $attributes)
+            || !$this->db->table('account_bootstrap')->insert(['id' => 1])
+        ) {
+            throw new RuntimeException('Could not initialize bootstrap evidence.');
+        }
     }
 
     /**
@@ -41,7 +57,10 @@ final class CreateAccountActivationGrants extends Migration
      */
     public function down(): void
     {
-        if (!$this->forge->dropTable('account_activation_grants')) {
+        if ($this->db->table('account_bootstrap')->where('user_id IS NOT NULL', null, false)->countAllResults() > 0) {
+            throw new RuntimeException('Cannot discard committed bootstrap evidence.');
+        }
+        if (!$this->forge->dropTable('account_activation_grants') || !$this->forge->dropTable('account_bootstrap')) {
             throw new RuntimeException('Could not drop account activation grants.');
         }
     }

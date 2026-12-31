@@ -31,7 +31,11 @@ final readonly class AccountRoles implements RoleRepository
      */
     public function getById(RoleId $id): ?Role
     {
-        return $id->toString() === AccountPolicy::ROLE_ID ? $this->policy->administrator() : null;
+        return match ($id->toString()) {
+            AccountPolicy::ROLE_ID => $this->policy->administrator(),
+            AccountPolicy::MEMBER_ROLE_ID => $this->policy->member(),
+            default => null
+        };
     }
 
     /**
@@ -39,7 +43,11 @@ final readonly class AccountRoles implements RoleRepository
      */
     public function getByName(RoleName $name): ?Role
     {
-        return $name->toString() === Role::SUPER_ADMIN_NAME ? $this->policy->administrator() : null;
+        return match ($name->toString()) {
+            Role::SUPER_ADMIN_NAME => $this->policy->administrator(),
+            AccountPolicy::MEMBER_ROLE_NAME => $this->policy->member(),
+            default => null
+        };
     }
 
     /**
@@ -47,9 +55,15 @@ final readonly class AccountRoles implements RoleRepository
      */
     public function getByIds(array $ids): array
     {
-        $administrator = RoleId::fromString(AccountPolicy::ROLE_ID);
+        $roles = [];
+        foreach ($ids as $id) {
+            $role = $this->getById($id);
+            if ($role !== null) {
+                $roles[$id->toString()] = $role;
+            }
+        }
 
-        return array_any($ids, $administrator->equals(...)) ? [$this->policy->administrator()] : [];
+        return array_values($roles);
     }
 
     /**
@@ -57,7 +71,9 @@ final readonly class AccountRoles implements RoleRepository
      */
     public function getManaged(): array
     {
-        return [$this->policy->administrator()];
+        $member = $this->policy->member();
+
+        return $member === null ? [$this->policy->administrator()] : [$this->policy->administrator(), $member];
     }
 
     /**
@@ -65,7 +81,7 @@ final readonly class AccountRoles implements RoleRepository
      */
     public function getContainingPermission(PermissionId $id): array
     {
-        return isset(AccountPermissions::MANAGED[$id->toString()]) ? $this->getManaged() : [];
+        return isset(AccountPermissions::MANAGED[$id->toString()]) ? [$this->policy->administrator()] : [];
     }
 
     /**
@@ -81,7 +97,7 @@ final readonly class AccountRoles implements RoleRepository
      */
     public function add(Role $role): void
     {
-        throw new LogicException('Role administration is not configured.');
+        $this->policy->addMember($role);
     }
 
     /**

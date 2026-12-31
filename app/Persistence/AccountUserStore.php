@@ -165,7 +165,9 @@ final readonly class AccountUserStore implements UserRepository
      */
     public function hasRoleAssignment(RoleId $roleId): bool
     {
-        return $this->read('role_id', $roleId->toString()) !== null;
+        $column = $roleId->toString() === AccountPolicy::MEMBER_ROLE_ID ? 'member_role_id' : 'role_id';
+
+        return $this->read($column, $roleId->toString()) !== null;
     }
 
     /**
@@ -175,7 +177,7 @@ final readonly class AccountUserStore implements UserRepository
     {
         $this->requireTransaction();
 
-        return (new AccountPolicy($this->db))->administrator()->getId()->equals($roleId);
+        return new AccountRoles(new AccountPolicy($this->db))->getById($roleId) !== null;
     }
 
     /**
@@ -197,11 +199,27 @@ final readonly class AccountUserStore implements UserRepository
     public function addWithRoleAssignments(User $user, array $expectedRoles): bool
     {
         $this->requireTransaction();
+        $policy = new AccountPolicy($this->db);
+        $roles = new AccountRoles($policy);
+        $administrator = $policy->administrator();
         if (
-            count($expectedRoles) !== 1 || $this->outsideSlice($user)
-            || !$user->hasRole($expectedRoles[0]->getId())
-            || !(new AccountPolicy($this->db))->reserveAdministrator($expectedRoles[0], $user->getId())
+            !$user->hasRole($administrator->getId()) || $this->outsideSlice($user)
+            || count($expectedRoles) !== count($user->getRoleIds())
         ) {
+            return false;
+        }
+        $references = [];
+        foreach ($expectedRoles as $expected) {
+            $id = $expected->getId();
+            if (
+                isset($references[$id->toString()]) || !$user->hasRole($id)
+                || $roles->getById($id)?->hasSameState($expected) !== true
+            ) {
+                return false;
+            }
+            $references[$id->toString()] = true;
+        }
+        if (!$policy->reserveAdministrator($administrator, $user->getId())) {
             return false;
         }
         $this->insertInvitation($user);
@@ -424,7 +442,11 @@ final readonly class AccountUserStore implements UserRepository
     {
         $roles = array_map(static fn (RoleId $id): string => $id->toString(), $user->getRoleIds());
 
-        return ($roles !== [] && $roles !== [AccountPolicy::ROLE_ID])
+        sort($roles);
+
+        $allowed = [[], [AccountPolicy::ROLE_ID], [AccountPolicy::MEMBER_ROLE_ID, AccountPolicy::ROLE_ID]];
+
+        return !in_array($roles, $allowed, true)
             || $user->getAuthorizationAssignmentRevision() !== count($roles)
             || $user->getPendingEmailChange() !== null || $user->getEmailChangeReservationRevision() !== 0
             || $user->getCanonicalEmailRevision() !== 0;
@@ -435,22 +457,26 @@ final readonly class AccountUserStore implements UserRepository
      *
      * @return array{id: string, email: string, email_digest: string, state: string, created_at: string,
      *     updated_at: string, password_hash: ?string, auth_revision: int, auth_version: int,
-     *     role_id: ?string, role_revision: int}
+     *     role_id: ?string, member_role_id: ?string, role_revision: int}
      */
     private function row(User $user): array
     {
+        $admin = AccountPolicy::ROLE_ID;
+        $member = AccountPolicy::MEMBER_ROLE_ID;
+
         return [
-            'id'            => $user->getId()->toString(),
-            'email'         => $user->getEmail()->toString(),
-            'email_digest'  => hash('sha256', $user->getEmail()->canonical()),
-            'state'         => $user->getState()->value,
-            'created_at'    => StoredRefreshSession::instant($user->getCreatedAt()),
-            'updated_at'    => StoredRefreshSession::instant($user->getUpdatedAt()),
-            'password_hash' => $user->getPasswordHash()?->toString(),
-            'auth_revision' => $user->getAuthenticationAuthorityRevision(),
-            'auth_version'  => $user->getAuthenticationVersion(),
-            'role_id'       => ($user->getRoleIds()[0] ?? null)?->toString(),
-            'role_revision' => $user->getAuthorizationAssignmentRevision()
+            'id'             => $user->getId()->toString(),
+            'email'          => $user->getEmail()->toString(),
+            'email_digest'   => hash('sha256', $user->getEmail()->canonical()),
+            'state'          => $user->getState()->value,
+            'created_at'     => StoredRefreshSession::instant($user->getCreatedAt()),
+            'updated_at'     => StoredRefreshSession::instant($user->getUpdatedAt()),
+            'password_hash'  => $user->getPasswordHash()?->toString(),
+            'auth_revision'  => $user->getAuthenticationAuthorityRevision(),
+            'auth_version'   => $user->getAuthenticationVersion(),
+            'role_id'        => $user->hasRole(RoleId::fromString($admin)) ? $admin : null,
+            'member_role_id' => $user->hasRole(RoleId::fromString($member)) ? $member : null,
+            'role_revision'  => $user->getAuthorizationAssignmentRevision()
         ];
     }
 

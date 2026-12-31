@@ -20,7 +20,6 @@ use App\Persistence\AccountUserStore;
 use App\Security\InvitationSecrets;
 use App\Security\PasswordResetSecrets;
 use App\Services\AccountClock;
-use App\Services\FirstAdministrator;
 use CodeIgniter\Database\BaseConnection;
 use Config\AccountTransport;
 use Config\Database;
@@ -33,7 +32,6 @@ use Fight\AccessControl\Application\AccessControl\User\PasswordManagement;
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationGrant;
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationOrigin;
 use Fight\AccessControl\Domain\AccessControl\Authorization\AuthenticatedUserPrincipal;
-use Fight\AccessControl\Domain\AccessControl\CredentialDelivery\CredentialDeliveryStatus;
 use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\Command\RequestPasswordReset;
 use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\PasswordResetCredential;
 use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\PasswordResetGrant;
@@ -41,6 +39,9 @@ use Fight\AccessControl\Domain\AccessControl\Permission\PermissionName;
 use Fight\AccessControl\Domain\AccessControl\RefreshSession\RefreshCredential;
 use Fight\AccessControl\Domain\AccessControl\RefreshSession\RefreshSession;
 use Fight\AccessControl\Domain\AccessControl\RefreshSession\RefreshSessionId;
+use Fight\AccessControl\Domain\AccessControl\Role\Role;
+use Fight\AccessControl\Domain\AccessControl\Role\RoleId;
+use Fight\AccessControl\Domain\AccessControl\Role\RoleName;
 use Fight\AccessControl\Domain\AccessControl\User\Exception\DuplicateEmailException;
 use Fight\AccessControl\Domain\AccessControl\User\PasswordHash;
 use Fight\AccessControl\Domain\AccessControl\User\User;
@@ -157,42 +158,54 @@ final class AccountUserStoreTest extends TestCase
         self::assertNull($this->users->getById($second->getId()));
     }
 
-    public function test_first_admin_setup_delivers_once_and_reconciles_the_same_invitation(): void
+    public function test_bootstrap_memberships_and_grant_marker_survive_persistence(): void
     {
+        $at = new DateTimeImmutable('2026-12-07T10:00:00+00:00');
         $policy = new AccountPolicy($this->db);
-        $grants = new AccountActivationStore($this->db);
-        $directory = rtrim(WRITEPATH, '/').'/account-capture/'.bin2hex(random_bytes(12));
-        $setup = new FirstAdministrator(
-            $policy,
-            $this->users,
-            $grants,
-            new CodeIgniterTransactionalUnitOfWork($this->db),
-            new InvitationSecrets(bin2hex(random_bytes(32))),
-            new AccountClock(),
-            Services::fightSynchronousEventDispatcher(false),
-            'https://accounts.example.test',
-            $directory
+        $roles = new AccountRoles($policy);
+        $admin = $policy->administrator();
+        $member = Role::defineManaged(
+            RoleId::fromString(AccountPolicy::MEMBER_ROLE_ID),
+            RoleName::fromString(AccountPolicy::MEMBER_ROLE_NAME),
+            [],
+            $at
         );
-        $email = EmailAddress::fromString('first@example.test');
-        self::assertTrue(mkdir($directory, 0700, true));
-        try {
-            self::assertSame(CredentialDeliveryStatus::DELIVERED, $setup->invite($email));
-            $id = $policy->reservedAdministrator();
-            self::assertNotNull($id);
-            $grant = $grants->getLatestByUserId($id);
-            self::assertNotNull($grant);
-            self::assertNull($grant->getDelivery()->getEncryptedMaterial());
-            self::assertSame(CredentialDeliveryStatus::DELIVERED, $setup->invite($email));
-            self::assertSame($grant->getRevision(), $grants->getById($grant->getId())?->getRevision());
-            $files = glob($directory.'/*.eml');
-            self::assertIsArray($files);
-            self::assertCount(1, $files);
-        } finally {
-            foreach (glob($directory.'/*.eml') ?: [] as $file) {
-                unlink($file);
-            }
-            rmdir($directory);
-        }
+        $user = User::invite(UserId::generate(), EmailAddress::fromString('first@example.test'), $at);
+        $user->assignRole($admin->getId(), $at);
+        $user->assignRole($member->getId(), $at);
+        $secrets = new InvitationSecrets(bin2hex(random_bytes(32)));
+        $credential = $secrets->generate();
+        $grant = ActivationGrant::issue(
+            ActivationOrigin::PRIVATE_INVITATION,
+            $user->getId(),
+            $credential,
+            $at,
+            $at->modify('+7 days'),
+            $user->getEmail(),
+            $secrets->encrypt($credential->toString()),
+            bootstrap: true
+        );
+        $grants = new AccountActivationStore($this->db);
+
+        self::assertTrue($this->db->transBegin());
+        $roles->add($member);
+        self::assertTrue($this->users->addWithRoleAssignments($user, [$admin, $member]));
+        self::assertTrue($grants->add($grant));
+        self::assertTrue($this->db->transCommit());
+
+        $stored = $this->users->getById($user->getId());
+        self::assertNotNull($stored);
+        self::assertTrue($stored->hasRole($admin->getId()));
+        self::assertTrue($stored->hasRole($member->getId()));
+        self::assertSame(2, $stored->getAuthorizationAssignmentRevision());
+        $storedGrant = $grants->getById($grant->getId());
+        self::assertNotNull($storedGrant);
+        self::assertTrue($storedGrant->isBootstrap());
+
+        self::assertTrue($this->db->transBegin());
+        self::assertTrue($grants->replace($storedGrant, $storedGrant->consume($at)));
+        self::assertTrue($this->db->transCommit());
+        self::assertTrue($grants->getById($grant->getId())?->isBootstrap());
     }
 
     public function test_configured_bus_stages_a_reset_through_the_native_handler_service(): void
