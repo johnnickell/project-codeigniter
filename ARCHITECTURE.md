@@ -45,7 +45,8 @@ Spark access:bootstrap:admin -> local synchronous CommandBus -> BootstrapSuperAd
   PostgreSQL installation guard + catalog + pending User and both Roles + marked grant + permanent evidence
   -> one commit -> pending result with original User ID
 Spark access:bootstrap:invitation -> exact User and marked delivery read
-  -> retry, resend or delivery claim commit -> private local capture -> delivery outcome commit
+  retry or resend -> recovery commit -> inspect current state
+  explicit capture -> claim commit -> private local mailbox -> delivery outcome commit
 Browser HTTPS -> native AccountApi -> origin and CSRF -> activation and session commit
   GET /api/v1/me -> native PermissionFilter -> current principal
 ```

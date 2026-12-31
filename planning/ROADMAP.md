@@ -2,13 +2,10 @@
 
 ## Current release priority
 
-Implement [TASK-00046](tasks/00046-TASK.md) in Spark using the fresh PostgreSQL setup verified in [TASK-00047](tasks/00047-TASK.md).
-
-Use Common v2.1.0 and AccessControl v0.13.0 together in the [BootstrapSuperAdmin implementation](tasks/00046-TASK.md).
-Symfony goes first. Each host tests its native command as it ships. A separate qualification TASK or a
-cross-host evidence report is no longer required. Existing database and authorization boundaries still apply.
-
-After bootstrap, [use the shared validation exporter](tasks/00052-TASK.md) for existing account forms.
+Independent Review and QA accepted the [Spark Super Admin bootstrap](tasks/00046-TASK.md) with
+Common v2.1.0 and AccessControl v0.13.0 on the fresh PostgreSQL setup from [TASK-00047](tasks/00047-TASK.md).
+The next priority is to [use the shared validation exporter](tasks/00052-TASK.md) for existing account forms.
+Each host tests its native command as it ships. Existing database and authorization boundaries still apply.
 
 Follow the [AccessControl feature sequence](https://github.com/johnnickell/fight-access-control/blob/develop/planning/epics/00022-EPIC.md)
 one operation at a time through v1.0.0. Next come invitations and activation. Create work only for a real gap.
