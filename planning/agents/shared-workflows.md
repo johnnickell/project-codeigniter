@@ -77,10 +77,12 @@ post-merge planning chore. Planning checks stay offline; uncertain identity hold
 Follow the [runtime retirement sequence](../../docs/engineering/LOCAL_TOOLING.md#retire-docker-before-source):
 fixture proof is for technical assessment; bound `down` after exact publication proof is for delivery.
 
-Before reconciliation, pre-publication and final handoff bind the live default against CodeIgniter's `develop`
-policy and existing subject PR using the resolved provider's `.pi/skills/land/scripts/bind-target.py` with target
-`--root`, `--policy develop` and existing `--pr`/`--head`. Retain the observation and use the bound base throughout;
-stale `origin/HEAD` is not authority. Default/policy/PR conflicts need explicit disposition, not silent retargeting.
+Before reconciliation, immediately before publication and at final handoff, run the resolved Agent OS provider's
+`bin/bind-land-target --root <selected-CodeIgniter-checkout> --policy develop` as described in
+`docs/engineering/LANDING.md#bind-the-publication-target`. When the subject PR exists, also supply its exact
+`--pr <PR-URL>` and `--head <branch>`. Retain the observation and use the bound base throughout. Separately verify
+the live PR subject and exact remote head; binding does not prove either. Stale `origin/HEAD` is not authority.
+Default/policy/PR conflicts need explicit disposition, not silent retargeting.
 
 Use the installed provider's `docs/engineering/PROJECT_ENVIRONMENTS.md` for scoped retirement. Do not add
 whole-engine inventories, peer mount or reader checks, recursive scans, a dependency purge or a quiet interval.

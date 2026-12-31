@@ -4,7 +4,7 @@
 
 Independent Review and QA accepted the [Spark Super Admin bootstrap](tasks/00046-TASK.md) with
 Common v2.1.0 and AccessControl v0.13.0 on the fresh PostgreSQL setup from [TASK-00047](tasks/00047-TASK.md).
-The next priority is to [use the shared validation exporter](tasks/00052-TASK.md) for existing account forms.
+[Shared account form validation](tasks/00052-TASK.md) has independent Review and QA acceptance on Common v2.2.0.
 Each host tests its native command as it ships. Existing database and authorization boundaries still apply.
 
 Follow the [AccessControl feature sequence](https://github.com/johnnickell/fight-access-control/blob/develop/planning/epics/00022-EPIC.md)
