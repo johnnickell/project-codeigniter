@@ -13,9 +13,8 @@ See the [Roadmap Planning Frontier](../ROADMAP.md#planning-frontier) for undecid
 
 ## Current human decision
 
-Independent Review and QA accepted [TASK-00046](00046-TASK.md) on fresh PostgreSQL. The next priority is
-[TASK-00052](00052-TASK.md) for shared validation on the existing account forms.
-See the [release plan](../ROADMAP.md#current-release-priority) and [earlier decisions](https://github.com/johnnickell/project-codeigniter/blob/c19d708db60b02d9c85912d07f9db341f65d3a04/planning/tasks/BOARD.md).
+No current human decision is recorded for this Board. See the [release plan](../ROADMAP.md#current-release-priority)
+and [earlier decisions](https://github.com/johnnickell/project-codeigniter/blob/c19d708db60b02d9c85912d07f9db341f65d3a04/planning/tasks/BOARD.md).
 
 <!-- planning:board -->
 ## Active Work
@@ -28,7 +27,7 @@ See the [release plan](../ROADMAP.md#current-release-priority) and [earlier deci
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| 11 | [TASK-00052](00052-TASK.md) | Use Fight Common for CodeIgniter account input and form validation | — (standalone chore) | ready-for-agent | — | — |
+| None | — | — | — | — | — | — |
 
 ## Waiting
 
@@ -84,6 +83,7 @@ See the [release plan](../ROADMAP.md#current-release-priority) and [earlier deci
 | 7 | [TASK-00022](00022-TASK.md) | Browse Users and manage account status | [TICKET-00012 — Manage Users, invitations, and other users' sessions](../tickets/00012-TICKET.md) | done | — | [PR #60](https://github.com/johnnickell/project-codeigniter/pull/60) |
 | 7 | [TASK-00047](00047-TASK.md) | Move fresh CodeIgniter account installs to PostgreSQL | — (standalone chore) | done | — | [PR #92](https://github.com/johnnickell/project-codeigniter/pull/92) |
 | 10 | [TASK-00046](00046-TASK.md) | Adopt atomic Super Admin bootstrap through Spark | — (standalone chore) | done | — | [PR #93](https://github.com/johnnickell/project-codeigniter/pull/93) |
+| 11 | [TASK-00052](00052-TASK.md) | Use Fight Common for application-wide form validation | — (standalone chore) | done | — | [PR #94](https://github.com/johnnickell/project-codeigniter/pull/94) |
 | — | [TASK-00001](00001-TASK.md) | Establish the Governed CodeIgniter Starter Foundation | [TICKET-00001 — CodeIgniter Starter Product and Walking-Slice Acceptance](../tickets/00001-TICKET.md) | done | — | — |
 | — | [TASK-00002](00002-TASK.md) | Adopt the historical Fight Common 1.2 candidate | [TICKET-00002 — Fight Common Version Adoption and Support Evidence](../tickets/00002-TICKET.md) | done | — | — |
 | — | [TASK-00004](00004-TASK.md) | Establish the Complete CodeIgniter Platform Profile | [TICKET-00002 — Fight Common Version Adoption and Support Evidence](../tickets/00002-TICKET.md) | done | — | — |

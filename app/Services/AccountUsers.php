@@ -59,7 +59,7 @@ final readonly class AccountUsers
             $data = $page->toArray();
             $data['records'] = array_map($this->view->present(...), $data['records']);
 
-            return AccountReads::success($response, $data);
+            return BrowserTransport::success($response, $data);
         } catch (Throwable $failure) {
             return AccountReads::error($response, $failure);
         }
@@ -74,7 +74,7 @@ final readonly class AccountUsers
             $this->principal($request);
             $user = $this->users->getById(UserStatusIntent::userId($id)) ?? throw new ResourceNotFound();
 
-            return AccountReads::success($response, $this->view->present(UserView::fromUser($user)));
+            return BrowserTransport::success($response, $this->view->present(UserView::fromUser($user)));
         } catch (Throwable $failure) {
             return AccountReads::error($response, $failure);
         }
@@ -95,7 +95,7 @@ final readonly class AccountUsers
             if ($target->equals($principal->getUserId())) {
                 throw new PermissionDenied();
             }
-            if (AccountReads::header($request, 'Content-Type') !== 'application/json') {
+            if (BrowserTransport::header($request, 'Content-Type') !== 'application/json') {
                 throw new InvalidInput();
             }
             ($this->changeStatus)($principal, UserStatusIntent::command(
@@ -105,7 +105,7 @@ final readonly class AccountUsers
                 $request->getBody() ?? ''
             ));
 
-            return AccountReads::success($response, null);
+            return BrowserTransport::success($response, null);
         } catch (Throwable $failure) {
             return AccountReads::error($response, $failure);
         }

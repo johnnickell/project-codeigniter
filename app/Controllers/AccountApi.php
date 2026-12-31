@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Services\AccountFormRules;
 use App\Services\AccountReads;
 use CodeIgniter\HTTP\ResponseInterface;
+use Fight\Common\Application\Attribute\Validation;
+use ReflectionMethod;
 use Throwable;
 
 /**
@@ -22,11 +25,29 @@ final class AccountApi extends BaseController
     }
 
     /**
-     * Returns validation metadata for the requested public form
+     * Starts a session with the supplied credentials
      */
-    public function validation(string $form): ResponseInterface
+    #[Validation('login', rules: [
+        AccountFormRules::EMAIL,
+        [
+            'field' => 'password',
+            'label' => 'Password',
+            'rules' => 'required|type[string]|min_length[1]|max_length[128]'
+        ],
+        ['field' => 'remember', 'label' => 'Remember', 'rules' => 'required|type[bool]', 'serverOnly' => true]
+    ])]
+    public function login(): ResponseInterface
     {
-        return service('accountReads')->validation($this->incoming(), $this->response, $form);
+        return $this->mutate(__FUNCTION__);
+    }
+
+    /**
+     * Starts a session for the invited account after activation
+     */
+    #[Validation('invitation_activation', rules: [...AccountFormRules::CREDENTIAL, ...AccountFormRules::NEW_PASSWORD])]
+    public function activate(): ResponseInterface
+    {
+        return $this->mutate(__FUNCTION__);
     }
 
     /**
@@ -38,7 +59,16 @@ final class AccountApi extends BaseController
             $request = $this->incoming();
             $denied = service('accountReads')->rejectMutation($request, $this->response);
 
-            return $denied ?? service('accountSessions')->mutate($action, $request, $this->response);
+            if ($denied !== null) {
+                return $denied;
+            }
+            $validation = null;
+            if (in_array($action, ['login', 'activate'], true)) {
+                $method = new ReflectionMethod($this, $action);
+                $validation = $method->getAttributes(Validation::class)[0]->newInstance();
+            }
+
+            return service('accountSessions')->mutate($action, $request, $this->response, $validation);
         } catch (Throwable $failure) {
             return AccountReads::error($this->response, $failure);
         }

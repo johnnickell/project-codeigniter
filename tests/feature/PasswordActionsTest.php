@@ -95,34 +95,41 @@ final class PasswordActionsTest extends CIUnitTestCase
     }
 
     /**
-     * @return iterable<string, array{string, string, bool, int}>
+     * @return iterable<string, array{string, string, bool, int, array<string, mixed>|null}>
      */
     public static function rejectedInputs(): iterable
     {
-        yield 'absent CSRF proof' => [self::RESET, self::EMAIL_BODY, false, 403];
-        yield 'invalid email' => [self::RESET, '{"email":"not an email"}', true, 400];
-        yield 'extra field' => [self::RESET, '{"email":"synthetic@example.test","extra":true}', true, 400];
-        yield 'oversize JSON' => [self::RESET, self::EMAIL_BODY.str_repeat(' ', 4096), true, 400];
+        $generic = ['message' => 'Invalid input.'];
+        yield 'absent CSRF proof' => [self::RESET, self::EMAIL_BODY, false, 403, null];
+        yield 'invalid email' => [self::RESET, '{"email":"not an email"}', true, 400, $generic];
+        yield 'extra field' => [self::RESET, '{"email":"synthetic@example.test","extra":true}', true, 400, $generic];
+        yield 'oversize JSON' => [self::RESET, self::EMAIL_BODY.str_repeat(' ', 4096), true, 400, $generic];
         yield 'reset credential must be lowercase hex' => [self::RESET.'/complete', json_encode([
             'user_id'               => '14ea1418-3f21-4957-aa25-edade998a3ee',
             'credential'            => str_repeat('C', 64),
             'password'              => 'synthetic password',
             'password_confirmation' => 'synthetic password'
-        ], JSON_THROW_ON_ERROR), true, 400];
+        ], JSON_THROW_ON_ERROR), true, 400, $generic];
         yield 'reset password confirmation differs' => [self::RESET.'/complete', json_encode([
             'user_id'               => '14ea1418-3f21-4957-aa25-edade998a3ee',
             'credential'            => str_repeat('c', 64),
             'password'              => 'synthetic password',
             'password_confirmation' => 'synthetic mismatch'
-        ], JSON_THROW_ON_ERROR), true, 400];
+        ], JSON_THROW_ON_ERROR), true, 400, ['fields' => ['body.password_confirmation' => [
+            'The passwords must match.'
+        ]]]];
     }
 
+    /**
+     * @phpstan-param array<string, mixed>|null $data
+     */
     #[DataProvider('rejectedInputs')]
     public function test_invalid_requests_stop_before_throttling_or_dispatch(
         string $route,
         string $body,
         bool $csrf,
-        int $status
+        int $status,
+        ?array $data
     ): void {
         $this->expectNoDispatch();
         $throttler = $this->createMock(ThrottlerInterface::class);
@@ -133,6 +140,13 @@ final class PasswordActionsTest extends CIUnitTestCase
 
         $result->assertStatus($status);
         self::assertSame('no-store', $result->response()->getHeaderLine('Cache-Control'));
+        if ($data !== null) {
+            self::assertSame(['status' => 'fail', 'data' => $data], json_decode(
+                (string) $result->response()->getBody(),
+                true,
+                flags: JSON_THROW_ON_ERROR
+            ));
+        }
     }
 
     public function test_password_change_requires_bearer_admission_before_validating_input(): void

@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace App\Controllers\Password;
 
 use App\Controllers\BaseController;
+use App\Services\AccountFormRules;
 use App\Services\AccountReads;
-use App\Services\AccountValidation;
+use App\Services\BrowserTransport;
 use App\Services\PasswordTrace;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
@@ -22,7 +23,10 @@ final class CompleteResetAction extends BaseController
     /**
      * Completes an admitted reset without touching the browser's refresh cookie
      */
-    #[Validation('password_reset_completion', rules: AccountValidation::RESET_COMPLETION_RULES)]
+    #[Validation('password_reset_completion', rules: [
+        ...AccountFormRules::CREDENTIAL,
+        ...AccountFormRules::NEW_PASSWORD
+    ])]
     public function handle(): ResponseInterface
     {
         try {
@@ -38,7 +42,7 @@ final class CompleteResetAction extends BaseController
                 );
             });
 
-            return AccountReads::success($this->response, ['completed' => true]);
+            return BrowserTransport::success($this->response, ['completed' => true]);
         } catch (Throwable $failure) {
             return AccountReads::error($this->response, $failure);
         }

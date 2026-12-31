@@ -55,7 +55,7 @@ final readonly class AccountOwnedSessions
                 OwnedSessionView::pagination($query)
             )));
 
-            return AccountReads::success($response, OwnedSessionView::present($page));
+            return BrowserTransport::success($response, OwnedSessionView::present($page));
         } catch (Throwable $failure) {
             return AccountReads::error($response, $failure);
         }
@@ -71,7 +71,7 @@ final readonly class AccountOwnedSessions
             $body = $request->getBody() ?? '';
             $sessionIdPattern = '/\A[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}\z/';
             if (
-                AccountReads::header($request, 'Content-Type') !== 'application/json'
+                BrowserTransport::header($request, 'Content-Type') !== 'application/json'
                 || strlen($body) > 32 || preg_match('/\A[ \t\r\n]*\{[ \t\r\n]*\}[ \t\r\n]*\z/', $body) !== 1
                 || preg_match($sessionIdPattern, $id) !== 1
             ) {
@@ -79,7 +79,7 @@ final readonly class AccountOwnedSessions
             }
             $targetId = RefreshSessionId::fromString($id);
             if ($targetId->equals($principal->getRefreshSessionId())) {
-                return AccountReads::clientJson($response->setStatusCode(409)->setJSON([
+                return BrowserTransport::clientJson($response->setStatusCode(409)->setJSON([
                     'status' => 'fail',
                     'data'   => ['message' => 'Use Logout for the current session.', 'intent' => 'use_logout']
                 ]));
@@ -97,7 +97,7 @@ final readonly class AccountOwnedSessions
                 $targetId
             ));
 
-            return AccountReads::success($response, null);
+            return BrowserTransport::success($response, null);
         } catch (Throwable $failure) {
             return AccountReads::error($response, $failure);
         }

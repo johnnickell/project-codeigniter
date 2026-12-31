@@ -83,6 +83,21 @@ or ingress. Other runs prepare native PHP `^8.5.14`, Composer 2, Xdebug, the Pos
 locked dev dependencies before calling `./bin/build --native`. For a matching local native run, prepare those same app inputs on `PATH` and
 install the managed host pair first. Native runs never start Docker. Local results are not hosted evidence.
 
+## Export form metadata
+
+Register the receiving Action on a native route and give its `#[Validation]` declaration a unique form name.
+Spark uses the native registered-controller inventory, so HTTP method and hostname restrictions do not
+hide forms from the export. Unnamed declarations stay server-only; mark private fields or unsupported
+browser rules `serverOnly`. The same declarations still govern submissions on the server.
+
+After changing a public declaration, run `./bin/exec php spark validation:forms export` and commit the
+refreshed files in `app/Validation/`. Fight Common projects the supported client rules. The build checks the
+files without rewriting them. Keep them outside the web root; `GET /api/v1/validations/{form}` serves them
+to the same-origin browser client and returns `404` for unknown forms.
+
+Set `app.baseURL` to the public HTTPS root. Existing installs that set `accounttransport.origin` continue to
+use that explicit origin for metadata reads. The endpoint needs no account or CSRF key.
+
 ## The once-only build
 
 `./bin/build` includes staged, unstaged and untracked source in selection against `origin/develop`. A proven
@@ -92,7 +107,8 @@ fixes source or applies Rector changes. Full runs validate planning, then run:
 
 1. Composer manifest/lock, installed platform, runtime policy and governance.
 2. PHP syntax/strict types/namespaces, Fight Common PHPCS, PHPStan, Deptrac and Rector dry-run.
-3. One complete PHPUnit run with line coverage and JUnit output, then report attribution.
+3. A read-only check of packaged form metadata, then one complete PHPUnit run with line coverage
+   and JUnit output, followed by report attribution.
 4. Safe production profile and public dependency checks, then fresh coverage publication under `var/reports/coverage/`.
 
 Each full run streams output and records `build.log` and `result.json` under main's

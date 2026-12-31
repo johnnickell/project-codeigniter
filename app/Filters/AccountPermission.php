@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filters;
 
 use App\Services\AccountReads;
+use App\Services\BrowserTransport;
 use CodeIgniter\Filters\FilterInterface;
 use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\RequestInterface;
@@ -42,7 +43,7 @@ final class AccountPermission implements FilterInterface
 
             $denied = service('accountPermission')->before($request, $paged ? [] : $arguments);
 
-            return $denied === null ? null : AccountReads::clientJson($denied);
+            return $denied === null ? null : BrowserTransport::clientJson($denied);
         } catch (Throwable $failure) {
             return AccountReads::error($response, $failure);
         }

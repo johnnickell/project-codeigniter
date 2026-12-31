@@ -48,7 +48,7 @@ final readonly class AccountPrincipal
 
             $administrator = $principal->hasRole(RoleName::fromString(Role::SUPER_ADMIN_NAME));
 
-            return AccountReads::success($response, [
+            return BrowserTransport::success($response, [
                 'user_id'     => $user->getId()->toString(),
                 'email'       => $user->getEmail()->canonical(),
                 'roles'       => $administrator ? ['ROLE_SUPER_ADMIN'] : [],

@@ -6,6 +6,7 @@ namespace App\Filters;
 
 use App\Services\AccountReads;
 use App\Services\AccountValidation;
+use App\Services\BrowserTransport;
 use CodeIgniter\Filters\FilterInterface;
 use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\RequestInterface;
@@ -56,7 +57,7 @@ final class PasswordAction implements FilterInterface
             }
             $input = AccountValidation::passwordInput($validation, $request);
             if ($input['form'] === 'password_reset_request' && !$this->admitsResetDispatch($input['email'])) {
-                return AccountReads::success($response, ['accepted' => true]);
+                return BrowserTransport::success($response, ['accepted' => true]);
             }
             if (
                 $input['form'] === 'password_reset_completion'
@@ -105,10 +106,9 @@ final class PasswordAction implements FilterInterface
             throw new LogicException('Exactly one password validation declaration is required.');
         }
         $validation = $validations[0]->newInstance();
-        if ($validation->formName() !== $form) {
+        if ($validation->formName() !== $form || $validation->rules() === []) {
             throw new LogicException('Invalid password validation declaration.');
         }
-        AccountValidation::assertPasswordRules($validation);
         /** @var array<string, mixed>|null $options */
         $options = $router->getMatchedRouteOptions();
         $route = $options[PermissionDeclaration::class] ?? null;

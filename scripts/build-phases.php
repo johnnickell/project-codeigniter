@@ -96,6 +96,7 @@ try {
                 '--report-uncovered', '--fail-on-uncovered', ...$deptrac],
             'Deptrac unassigned tokens'    => [PHP_BINARY, 'vendor/bin/deptrac', 'debug:unassigned', ...$deptrac],
             'Rector dry-run'               => [PHP_BINARY, 'vendor/bin/rector', ...$rector],
+            'Packaged form metadata'       => [PHP_BINARY, 'spark', 'validation:forms', 'check'],
             'Complete suite with coverage' => ['env', 'XDEBUG_MODE=coverage', PHP_BINARY, 'vendor/bin/phpunit',
                 '--configuration', 'phpunit.dist.xml', '--coverage-php', $stage.'/coverage.php',
                 '--log-junit', $stage.'/junit.xml'],

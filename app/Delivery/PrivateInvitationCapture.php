@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Delivery;
 
-use App\Security\AccountOrigin;
+use App\Security\BrowserOrigin;
 use Fight\AccessControl\Application\AccessControl\CredentialDelivery\Service\CredentialDeliveryInvocation;
 use Fight\AccessControl\Application\AccessControl\CredentialDelivery\Service\CredentialDeliveryOutcome;
 use Fight\AccessControl\Application\AccessControl\CredentialDelivery\Service\CredentialDeliveryProvider;
@@ -32,7 +32,7 @@ final readonly class PrivateInvitationCapture implements CredentialDeliveryProvi
     public function deliver(CredentialDeliveryInvocation $invocation): CredentialDeliveryOutcome
     {
         if (
-            PHP_SAPI !== 'cli' || ENVIRONMENT === 'production' || AccountOrigin::authority($this->origin) === null
+            PHP_SAPI !== 'cli' || ENVIRONMENT === 'production' || BrowserOrigin::authority($this->origin) === null
         ) {
             return CredentialDeliveryOutcome::RETRYABLE_FAILURE;
         }
