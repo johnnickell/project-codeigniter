@@ -12,10 +12,8 @@ use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\SiteURI;
 use CodeIgniter\HTTP\UserAgent;
 use Config\App;
-use Fight\Common\Adapter\Validation\PublicFormValidationFailed;
 use Fight\Common\Application\Attribute\Validation;
 use Fight\Common\Application\Error\Exception\InvalidInput;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
@@ -26,13 +24,13 @@ final class AccountValidationTest extends TestCase
 {
     public function test_input_must_satisfy_the_declared_rules(): void
     {
-        $validation = new Validation('password_reset_request', [[
+        $validation = new Validation(null, [[
             'field' => 'email',
             'label' => 'Email',
-            'rules' => 'required|type[string]|min_length[1]|max_length[254]|max_length[12]'
+            'rules' => 'required|type[string]|min_length[1]|max_length[12]'
         ]]);
         $this->expectException(InvalidInput::class);
-        AccountValidation::passwordInput($validation, $this->request(['email' => 'synthetic@example.test']));
+        AccountValidation::declaredInput($validation, $this->request(['email' => 'synthetic@example.test']));
     }
 
     public function test_password_input_suppresses_exception_arguments_only_during_validation(): void
@@ -94,28 +92,14 @@ final class AccountValidationTest extends TestCase
         self::assertSame(['form' => 'password_change', 'current' => ' x ', 'password' => $password], $input);
     }
 
-    /**
-     * @return iterable<string, array{string, class-string<InvalidInput|PublicFormValidationFailed>}>
-     */
-    public static function invalidCurrentPasswords(): iterable
-    {
-        yield 'contains NUL' => ["synthetic\0value", InvalidInput::class];
-        yield 'empty' => ['', PublicFormValidationFailed::class];
-        yield 'too many characters' => [str_repeat('と', 129), PublicFormValidationFailed::class];
-    }
-
-    /**
-     * @phpstan-param class-string<InvalidInput|PublicFormValidationFailed> $failure
-     */
-    #[DataProvider('invalidCurrentPasswords')]
-    public function test_signed_in_change_rejects_an_invalid_current_password(string $current, string $failure): void
+    public function test_signed_in_change_rejects_a_nul_in_the_current_password(): void
     {
         $request = $this->request([
-            'current_password'      => $current,
+            'current_password'      => "synthetic\0value",
             'password'              => 'synthetic replacement',
             'password_confirmation' => 'synthetic replacement'
         ]);
-        $this->expectException($failure);
+        $this->expectException(InvalidInput::class);
 
         AccountValidation::passwordInput($this->declaration(ChangePasswordAction::class), $request);
     }

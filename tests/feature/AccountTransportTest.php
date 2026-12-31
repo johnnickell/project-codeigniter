@@ -220,6 +220,10 @@ final class AccountTransportTest extends CIUnitTestCase
             static fn (stdClass $field): string => $field->client_field,
             (array) $envelope->data->fields
         ));
+        if ($form === 'login') {
+            $rules = array_column($envelope->data->fields->email->rules, 'args', 'type');
+            self::assertSame(['254'], $rules['MaxLength']);
+        }
         if (isset($fields['password_confirmation'])) {
             $rules = array_column($envelope->data->fields->password_confirmation->rules, null, 'type');
             self::assertSame(['password'], $rules['Same']->depends_on);
