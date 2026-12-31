@@ -19,12 +19,13 @@ final class FormValidationTest extends CIUnitTestCase
 {
     use FeatureTestTrait;
 
-    public function test_a_registered_non_account_action_exports_metadata_without_a_post_route(): void
+    public function test_a_hostname_scoped_non_account_action_exports_metadata_without_a_post_route(): void
     {
         $this->withPublicOrigin();
         $routes = service('routes')->loadRoutes();
-        $routes->put('example/projects/(:segment)', [EditProjectAction::class, 'save']);
-        $routes->patch('example/projects/(:segment)', [EditProjectAction::class, 'save']);
+        $options = ['hostname' => 'forms.test'];
+        $routes->put('example/projects/(:segment)', [EditProjectAction::class, 'save'], $options);
+        $routes->patch('example/projects/(:segment)', [EditProjectAction::class, 'save'], $options);
         $directory = sys_get_temp_dir().'/form-metadata-'.bin2hex(random_bytes(8));
         $settings = new FormValidation();
         $settings->directory = $directory;

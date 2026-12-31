@@ -86,7 +86,8 @@ install the managed host pair first. Native runs never start Docker. Local resul
 ## Export form metadata
 
 Register the receiving Action on a native route and give its `#[Validation]` declaration a unique form name.
-The HTTP method does not matter. Unnamed declarations stay server-only; mark private fields or unsupported
+Spark uses the native registered-controller inventory, so HTTP method and hostname restrictions do not
+hide forms from the export. Unnamed declarations stay server-only; mark private fields or unsupported
 browser rules `serverOnly`. The same declarations still govern submissions on the server.
 
 After changing a public declaration, run `./bin/exec php spark validation:forms export` and commit the

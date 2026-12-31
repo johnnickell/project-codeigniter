@@ -137,7 +137,7 @@ deptrac:
     BrowserOrigin: []
     BrowserTransport: [BrowserOrigin, Framework, CommonDomain, CommonApplication, CommonAdapters]
     FormValidation: [Controllers, Composition, BrowserTransport, Framework, LoggingContract, CommonApplication, CommonAdapters]
-    AccountSetup: [AccountSetupPorts, AccountPersistence, AccountOrigin, AccountDeliveryAdapters, AccessControlDomain, CommonApplication, CommonDomain]
+    AccountSetup: [AccountSetupPorts, AccountPersistence, AccountDeliveryAdapters, AccessControlDomain, CommonApplication, CommonDomain]
     AccountSetupPorts: []
     AccountConsole: [Composition, Framework, AccountHttp, AccessControlDomain, CommonDomain, CommonApplication, CommonAdapters]
     AccountPersistence: [Framework, AccessControlDomain, AccountUseCases, AccountDeliveryPorts, CommonApplication, CommonDomain]

@@ -6,7 +6,6 @@ namespace App\Commands;
 
 use CodeIgniter\CLI\BaseCommand;
 use CodeIgniter\CLI\CLI;
-use CodeIgniter\HTTP\Method;
 use Config\FormValidation;
 use Fight\Common\Adapter\Validation\ValidationExporter;
 use RuntimeException;
@@ -30,16 +29,10 @@ final class ExportValidation extends BaseCommand
     {
         $classes = [];
         $routes = service('routes')->loadRoutes();
-        /** @var list<non-empty-string> $methods */
-        $methods = [...Method::all(), '*', 'CLI'];
-        foreach ($methods as $method) {
-            foreach ($routes->getRoutes($method, false) as $handler) {
-                if (is_string($handler) && str_contains($handler, '::')) {
-                    $class = explode('::', $handler, 2)[0];
-                    if (class_exists($class)) {
-                        $classes[$class] = $class;
-                    }
-                }
+        // Use the native inventory before host filters narrow the active routes.
+        foreach ($routes->getRegisteredControllers('*') as $class) {
+            if (class_exists($class)) {
+                $classes[] = $class;
             }
         }
 
