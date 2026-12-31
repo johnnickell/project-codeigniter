@@ -13,7 +13,6 @@ use Fight\Common\Application\Error\Exception\ServiceUnavailable;
 final class AccountTransport extends BaseConfig
 {
     public string $origin = '';
-    public string $bootstrapEmail = '';
     public string $csrfKey = '';
     public string $invitationKey = '';
     public string $accessKey = '';

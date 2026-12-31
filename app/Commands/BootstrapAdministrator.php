@@ -6,11 +6,11 @@ namespace App\Commands;
 
 use CodeIgniter\CLI\BaseCommand;
 use CodeIgniter\CLI\CLI;
-use Config\AccountTransport;
 use Config\Services;
 use Fight\AccessControl\Domain\AccessControl\Bootstrap\Command\BootstrapSuperAdmin;
 use Fight\AccessControl\Domain\AccessControl\User\UserId;
 use Fight\Common\Application\Error\Exception\StateConflict;
+use Fight\Common\Domain\Exception\DomainException;
 use Fight\Common\Domain\Value\Internet\EmailAddress;
 use Throwable;
 
@@ -21,29 +21,35 @@ final class BootstrapAdministrator extends BaseCommand
 {
     protected $group = 'Accounts';
     protected $name = 'access:bootstrap:admin';
-    protected $description = 'Prepares one pending first Super Admin on the named fresh account store.';
-    protected $usage = 'access:bootstrap:admin <expected-database> --confirm';
-    protected $options = ['--confirm' => 'Confirm the configured first Super Admin.'];
+    protected $description = 'Prepares one pending first Super Admin on the configured local account store.';
+    protected $usage = 'access:bootstrap:admin <email> --confirm';
+    protected $options = ['--confirm' => 'Confirm setup for the supplied email address.'];
 
     /**
      * Validates local operator intent and retains the attempt ID before dispatch
      */
     public function run(array $params): int
     {
-        $database = $params[0] ?? null;
+        $address = $params[0] ?? null;
         if (
-            PHP_SAPI !== 'cli' || ENVIRONMENT !== 'development' || !is_string($database) || $database === ''
+            PHP_SAPI !== 'cli' || ENVIRONMENT !== 'development' || !is_string($address)
             || count($params) !== 2 || !array_key_exists('confirm', $params) || $params['confirm'] !== null
         ) {
-            CLI::error('Run local bootstrap with the expected database name and --confirm.');
+            CLI::error('Run local development bootstrap with an email address and --confirm.');
 
             return EXIT_ERROR;
         }
 
         try {
-            $configuredEmail = trim(config(AccountTransport::class)->bootstrapEmail);
-            $email = EmailAddress::fromString(EmailAddress::fromString($configuredEmail)->canonical());
-            Services::accountBootstrapEvidence($database);
+            $email = EmailAddress::fromString(EmailAddress::fromString(trim($address))->canonical());
+        } catch (DomainException) {
+            CLI::error('Supply a valid email address for the pending Super Admin.');
+
+            return EXIT_ERROR;
+        }
+
+        try {
+            Services::verifiedAccountBootstrapEvidence();
             $bus = Services::accountBootstrapBus();
             $actor = Services::accountBootstrapActor();
         } catch (Throwable) {

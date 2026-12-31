@@ -51,14 +51,16 @@ Browser HTTPS -> native AccountApi -> origin and CSRF -> activation and session 
   GET /api/v1/me -> native PermissionFilter -> current principal
 ```
 
-- [`BootstrapAdministrator`](app/Commands/BootstrapAdministrator.php) requires confirmation and retains
-  the original User ID before synchronous dispatch. [`AccountBootstrapEvidence`](app/Persistence/AccountBootstrapEvidence.php)
-  fences competing catalog, membership and grant writes on the same PostgreSQL connection. The permanent
-  record survives User and grant removal. The immutable policy preserves the installed Super Admin's grants
-  and adds a permission-free member role.
+- [`BootstrapAdministrator`](app/Commands/BootstrapAdministrator.php) takes the intended email and confirmation
+  and retains the original User ID before synchronous dispatch. Both Spark commands verify the checkout's
+  configured database name against the live PostgreSQL target. [`AccountBootstrapEvidence`](app/Persistence/AccountBootstrapEvidence.php)
+  fences competing catalog, membership and grant writes on the same connection. The permanent record survives
+  User and grant removal. The immutable policy preserves the installed Super Admin's grants and adds a
+  permission-free member role.
 - [`BootstrapInvitation`](app/Commands/BootstrapInvitation.php) uses the local QueryBus and requires explicit
   confirmation for any write to the exact current generation. Recovery preserves the bootstrap marker.
-  Resend checks live PostgreSQL time after the row fences. The released delivery handler commits its claim
+  Activation replacements share the User fence before reading the latest grant. Resend checks live PostgreSQL
+  time after the row fences. The released delivery handler commits its claim
   before [`PrivateInvitationCapture`](app/Delivery/PrivateInvitationCapture.php) writes to the local mailbox.
   Both command buses are limited to the local Spark composition.
 - [`AccountSessions`](app/Services/AccountSessions.php) passes validated input to released `UserAuthentication`

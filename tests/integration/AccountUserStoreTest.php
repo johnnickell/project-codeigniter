@@ -21,6 +21,8 @@ use App\Security\InvitationSecrets;
 use App\Security\PasswordResetSecrets;
 use App\Services\AccountClock;
 use CodeIgniter\Database\BaseConnection;
+use CodeIgniter\Database\Query;
+use CodeIgniter\Events\Events;
 use Config\AccountTransport;
 use Config\Database;
 use Config\Services;
@@ -158,7 +160,7 @@ final class AccountUserStoreTest extends TestCase
         self::assertNull($this->users->getById($second->getId()));
     }
 
-    public function test_bootstrap_memberships_and_grant_marker_survive_persistence(): void
+    public function test_bootstrap_memberships_and_grant_marker_survive_fenced_consumption(): void
     {
         $at = new DateTimeImmutable('2026-12-07T10:00:00+00:00');
         $policy = new AccountPolicy($this->db);
@@ -185,7 +187,7 @@ final class AccountUserStoreTest extends TestCase
             $secrets->encrypt($credential->toString()),
             bootstrap: true
         );
-        $grants = new AccountActivationStore($this->db);
+        $grants = new AccountActivationStore($this->db, $this->users);
 
         self::assertTrue($this->db->transBegin());
         $roles->add($member);
@@ -202,9 +204,19 @@ final class AccountUserStoreTest extends TestCase
         self::assertNotNull($storedGrant);
         self::assertTrue($storedGrant->isBootstrap());
 
+        $queries = [];
+        $recordQuery = static function (Query $query) use (&$queries): void {
+            $queries[] = $query->getOriginalQuery();
+        };
         self::assertTrue($this->db->transBegin());
-        self::assertTrue($grants->replace($storedGrant, $storedGrant->consume($at)));
+        Events::on('DBQuery', $recordQuery);
+        try {
+            self::assertTrue($grants->replace($storedGrant, $storedGrant->consume($at)));
+        } finally {
+            Events::removeListener('DBQuery', $recordQuery);
+        }
         self::assertTrue($this->db->transCommit());
+        self::assertMatchesRegularExpression('/^UPDATE .*account_users.*auth_revision/is', $queries[0] ?? '');
         self::assertTrue($grants->getById($grant->getId())?->isBootstrap());
     }
 
@@ -410,7 +422,7 @@ final class AccountUserStoreTest extends TestCase
         };
         $initial = $issue();
         $next = $issue();
-        $grants = new AccountActivationStore($this->db);
+        $grants = new AccountActivationStore($this->db, $this->users);
         $this->db->transBegin();
         $this->users->add($user);
         self::assertTrue($grants->addSuccessor($initial));

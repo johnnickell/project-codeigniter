@@ -34,7 +34,7 @@ final readonly class AccountActivationStore implements ActivationGrantRepository
      *
      * @phpstan-param BaseConnection<*, *> $db
      */
-    public function __construct(private BaseConnection $db)
+    public function __construct(private BaseConnection $db, private AccountUserStore $users)
     {
     }
 
@@ -121,7 +121,7 @@ final readonly class AccountActivationStore implements ActivationGrantRepository
         $this->requireTransaction();
         $userId = $activationGrant->getUserId();
         $delivery = $activationGrant->getDelivery();
-        $user = (new AccountUserStore($this->db))->getById($userId);
+        $user = $this->users->getById($userId);
         $reserved = (new AccountPolicy($this->db))->reservedAdministrator();
         if (
             $reserved === null || !$reserved->equals($userId) || $user === null
@@ -149,7 +149,11 @@ final readonly class AccountActivationStore implements ActivationGrantRepository
     public function replace(ActivationGrant $predecessor, ActivationGrant $replacement): bool
     {
         $this->requireTransaction();
-        $stored = $this->getLatestByUserId($predecessor->getUserId());
+        $id = $predecessor->getUserId();
+        if ($this->users->lockRecoveryUser($id) === null) {
+            return false;
+        }
+        $stored = $this->getLatestByUserId($id);
         $expected = StoredActivationGrant::row($predecessor);
         $next = StoredActivationGrant::row($replacement);
         if ($stored === null || StoredActivationGrant::row($stored) !== $expected) {
@@ -191,7 +195,7 @@ final readonly class AccountActivationStore implements ActivationGrantRepository
         }
 
         $id = $predecessor->getUserId();
-        $user = new AccountUserStore($this->db)->lockRecoveryUser($id);
+        $user = $this->users->lockRecoveryUser($id);
         if ($user?->getState() !== UserState::PENDING_ACTIVATION || !$successor->getUserId()->equals($id)) {
             return false;
         }
@@ -245,7 +249,7 @@ final readonly class AccountActivationStore implements ActivationGrantRepository
     {
         $this->requireTransaction();
         $id = $successor->getUserId();
-        $user = (new AccountUserStore($this->db))->lockRecoveryUser($id);
+        $user = $this->users->lockRecoveryUser($id);
         $row = $this->latestRow($id);
         $previous = $row === null ? null : StoredActivationGrant::restore($row);
         $openStates = [

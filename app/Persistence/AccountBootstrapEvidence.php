@@ -23,12 +23,12 @@ final readonly class AccountBootstrapEvidence implements BootstrapEvidenceReposi
      *
      * @phpstan-param BaseConnection<*, *> $db
      */
-    public function __construct(private BaseConnection $db)
+    public function __construct(private BaseConnection $db, private AccountUserStore $users)
     {
     }
 
     /**
-     * Checks the PostgreSQL installation named by the local operator
+     * Verifies the live PostgreSQL target against the checkout's configured database name
      */
     public function assertTarget(string $database): void
     {
@@ -37,7 +37,7 @@ final readonly class AccountBootstrapEvidence implements BootstrapEvidenceReposi
         }
         $result = $this->db->query(
             <<<'SQL'
-            SELECT current_database() = ? AND current_user = pg_get_userbyid(datdba)
+            SELECT current_database()::text = ? AND current_user = pg_get_userbyid(datdba)
                 AND current_schema() = 'public'
                 AND current_setting('transaction_isolation') = 'read committed' AS eligible
             FROM pg_database WHERE datname = current_database()
@@ -78,7 +78,7 @@ final readonly class AccountBootstrapEvidence implements BootstrapEvidenceReposi
         }
 
         $policy = new AccountPolicy($this->db);
-        if (new AccountUserStore($this->db)->hasRoleAssignment($policy->administrator()->getId())) {
+        if ($this->users->hasRoleAssignment($policy->administrator()->getId())) {
             return BootstrapEligibility::OCCUPIED;
         }
         if (

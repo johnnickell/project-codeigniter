@@ -30,7 +30,7 @@ final class BootstrapInvitation extends BaseCommand
     protected $group = 'Accounts';
     protected $name = 'access:bootstrap:invitation';
     protected $description = 'Inspects or recovers the invitation for a retained bootstrap User ID.';
-    protected $usage = 'access:bootstrap:invitation <db> <user-id> [capture|retry|resend <delivery-id> --confirm]';
+    protected $usage = 'access:bootstrap:invitation <user-id> [capture|retry|resend <delivery-id> --confirm]';
     protected $options = ['--confirm' => 'Confirm the exact invitation operation.'];
 
     /**
@@ -38,20 +38,18 @@ final class BootstrapInvitation extends BaseCommand
      */
     public function run(array $params): int
     {
-        $database = $params[0] ?? null;
-        $user = $params[1] ?? null;
-        $operation = $params[2] ?? null;
-        $delivery = $params[3] ?? null;
-        $inspect = count($params) === 2;
+        $user = $params[0] ?? null;
+        $operation = $params[1] ?? null;
+        $delivery = $params[2] ?? null;
+        $inspect = count($params) === 1;
         if (
-            PHP_SAPI !== 'cli' || ENVIRONMENT !== 'development'
-            || !is_string($database) || $database === '' || !is_string($user)
+            PHP_SAPI !== 'cli' || ENVIRONMENT !== 'development' || !is_string($user)
             || (!$inspect && (
-                count($params) !== 5 || !in_array($operation, ['capture', 'retry', 'resend'], true)
+                count($params) !== 4 || !in_array($operation, ['capture', 'retry', 'resend'], true)
                 || !is_string($delivery) || !array_key_exists('confirm', $params) || $params['confirm'] !== null
             ))
         ) {
-            CLI::error('Supply the local database and User ID. Confirm any write with its exact delivery ID.');
+            CLI::error('In local development, supply a User ID. Confirm any write with its exact delivery ID.');
 
             return EXIT_ERROR;
         }
@@ -59,7 +57,7 @@ final class BootstrapInvitation extends BaseCommand
         try {
             $userId = UserId::fromString($user);
             $deliveryId = is_string($delivery) ? ActivationDeliveryId::fromString($delivery) : null;
-            $original = Services::accountBootstrapEvidence($database)->originalDelivery($userId);
+            $original = Services::verifiedAccountBootstrapEvidence()->originalDelivery($userId);
             if ($original === null) {
                 CLI::error('No committed bootstrap record was verified. Inspect the installation before retrying.');
 

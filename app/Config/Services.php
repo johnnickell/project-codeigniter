@@ -77,6 +77,7 @@ use Fight\AccessControl\Domain\AccessControl\Authorization\AuthenticatedUserPrin
 use Fight\AccessControl\Domain\AccessControl\ManagedPolicy\ManagedPolicy;
 use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\Command\RequestPasswordReset;
 use Fight\AccessControl\Domain\AccessControl\Permission\PermissionName;
+use Fight\AccessControl\Domain\AccessControl\Permission\PermissionRepository;
 use Fight\AccessControl\Domain\AccessControl\Permission\PermissionTier;
 use Fight\AccessControl\Domain\AccessControl\RefreshSession\Command\RevokeSession;
 use Fight\AccessControl\Domain\AccessControl\RefreshSession\Exception\SessionAdministrationAuthorizationException;
@@ -210,7 +211,7 @@ class Services extends BaseService
         }
         $key = config(AccountTransport::class)->accessSigningKey();
         $db = db_connect();
-        $users = new AccountUserStore($db);
+        $users = static::accountUserStore();
         $sessions = new AccountSessionStore($db);
         $clock = new AccountClock();
         $credentials = new AccountRefreshCredentials();
@@ -229,7 +230,7 @@ class Services extends BaseService
         return new AccountSessions(
             new UserAuthentication(
                 $users,
-                new AccountActivationStore($db),
+                static::accountActivationStore(),
                 $transactions,
                 $clock,
                 new AccountLoginThrottle(static::throttler()),
@@ -343,7 +344,7 @@ class Services extends BaseService
         if ($getShared) {
             return static::getSharedInstance('accountUsers');
         }
-        $users = new AccountUserStore(db_connect());
+        $users = static::accountUserStore();
 
         return new AccountUsers(
             static::accountContexts(),
@@ -352,6 +353,30 @@ class Services extends BaseService
             new UserDirectoryView(static::accountRoles()),
             self::changeAccountUserStatus(...)
         );
+    }
+
+    /**
+     * Resolves the default User repository without request-bound authority
+     */
+    public static function accountUserStore(bool $getShared = true): AccountUserStore
+    {
+        if ($getShared) {
+            return static::getSharedInstance('accountUserStore');
+        }
+
+        return new AccountUserStore(db_connect());
+    }
+
+    /**
+     * Resolves the default activation repository on the shared native connection
+     */
+    public static function accountActivationStore(bool $getShared = true): AccountActivationStore
+    {
+        if ($getShared) {
+            return static::getSharedInstance('accountActivationStore');
+        }
+
+        return new AccountActivationStore(db_connect(), static::accountUserStore());
     }
 
     /**
@@ -364,6 +389,18 @@ class Services extends BaseService
         }
 
         return new AccountRoles(new AccountPolicy(db_connect()));
+    }
+
+    /**
+     * Resolves the account permission catalog through native service composition
+     */
+    public static function accountPermissions(bool $getShared = true): PermissionRepository
+    {
+        if ($getShared) {
+            return static::getSharedInstance('accountPermissions');
+        }
+
+        return new AccountPermissions(new AccountPolicy(db_connect()));
     }
 
     /**
@@ -442,16 +479,32 @@ class Services extends BaseService
      */
     public static function accountPrincipal(): AccountPrincipal
     {
-        return new AccountPrincipal(static::accountContexts(), new AccountUserStore(db_connect()));
+        return new AccountPrincipal(static::accountContexts(), static::accountUserStore());
     }
 
     /**
-     * Verifies the local bootstrap target before any operator action
+     * Resolves the permanent bootstrap evidence repository on the shared native connection
      */
-    public static function accountBootstrapEvidence(string $database): AccountBootstrapEvidence
+    public static function accountBootstrapEvidence(bool $getShared = true): AccountBootstrapEvidence
+    {
+        if ($getShared) {
+            return static::getSharedInstance('accountBootstrapEvidence');
+        }
+
+        return new AccountBootstrapEvidence(db_connect(), static::accountUserStore());
+    }
+
+    /**
+     * Verifies the local bootstrap target against the checkout configuration, not the connected driver
+     */
+    public static function verifiedAccountBootstrapEvidence(): AccountBootstrapEvidence
     {
         self::requireLocalBootstrap();
-        $evidence = new AccountBootstrapEvidence(db_connect());
+        $database = config(Database::class)->default['database'] ?? null;
+        if (!is_string($database) || $database === '') {
+            throw new RuntimeException('The local account database name is not configured.');
+        }
+        $evidence = static::accountBootstrapEvidence();
         $evidence->assertTarget($database);
 
         return $evidence;
@@ -471,8 +524,6 @@ class Services extends BaseService
     public static function accountBootstrapBus(): SynchronousCommandBus
     {
         self::requireLocalBootstrap();
-        $db = db_connect();
-        $policy = new AccountPolicy($db);
         $settings = config(AccountTransport::class);
         $secrets = new InvitationSecrets($settings->activationEncryptionKey());
         $permissions = [];
@@ -498,11 +549,11 @@ class Services extends BaseService
         $router = new InMemoryCommandRouter();
         $router->registerHandler(BootstrapSuperAdminHandler::commandRegistration(), new BootstrapSuperAdminHandler(
             $managedPolicy,
-            new AccountBootstrapEvidence($db),
-            new AccountUserStore($db),
-            new AccountRoles($policy),
-            new AccountPermissions($policy),
-            new AccountActivationStore($db),
+            static::accountBootstrapEvidence(),
+            static::accountUserStore(),
+            static::accountRoles(),
+            static::accountPermissions(),
+            static::accountActivationStore(),
             static::fightTransactionalUnitOfWork(),
             $secrets,
             $secrets,
@@ -518,14 +569,13 @@ class Services extends BaseService
     public static function accountBootstrapQueries(): QueryBus
     {
         self::requireLocalBootstrap();
-        $db = db_connect();
         $router = new InMemoryQueryRouter();
         $router->registerHandler(GetUserByIdHandler::queryRegistration(), new GetUserByIdHandler(
-            new AccountUserStore($db)
+            static::accountUserStore()
         ));
         $router->registerHandler(
             FindInvitationDeliveryStatusHandler::queryRegistration(),
-            new FindInvitationDeliveryStatusHandler(new AccountActivationStore($db))
+            new FindInvitationDeliveryStatusHandler(static::accountActivationStore())
         );
 
         return new RoutingQueryBus($router);
@@ -537,7 +587,7 @@ class Services extends BaseService
     public static function accountBootstrapInvitationBus(?ActivationDeliveryId $capture): SynchronousCommandBus
     {
         self::requireLocalBootstrap();
-        $grants = new AccountActivationStore(db_connect());
+        $grants = static::accountActivationStore();
         $settings = config(AccountTransport::class);
         $secrets = new InvitationSecrets($settings->activationEncryptionKey());
         $transactions = static::fightTransactionalUnitOfWork();
@@ -1216,7 +1266,7 @@ class Services extends BaseService
             $secrets = new InvitationSecrets(config(AccountTransport::class)->activationEncryptionKey());
             $handler = new RestoreUserHandler(
                 $users,
-                new AccountActivationStore($db),
+                static::accountActivationStore(),
                 $secrets,
                 $secrets,
                 $clock,
@@ -1248,10 +1298,10 @@ class Services extends BaseService
         $db = db_connect();
 
         return new AuthoritativePrincipalResolver(
-            new AccountUserStore($db),
+            static::accountUserStore(),
             new AccountSessionStore($db),
             static::accountRoles(),
-            new AccountPermissions(new AccountPolicy($db)),
+            static::accountPermissions(),
             new AccountClock()
         );
     }

@@ -34,15 +34,15 @@ MySQL databases require their original application and setup procedure.
    | Setting | Value |
    |---|---|
    | `accounttransport.origin` | Exact enrolled HTTPS origin without a trailing slash or an explicit default port. |
-   | `accounttransport.bootstrapEmail` | Intended Super Admin address. Use a synthetic address in the local fixture. |
    | `accounttransport.csrfKey` | Private 32 random bytes, encoded as 64 lowercase hex characters. |
    | `accounttransport.accessKey` | A different key in the same format for account access-token signing. |
    | `accounttransport.invitationKey` | A third independent key in the same format. It seals activation material for local setup and User restoration. Keep it unchanged while staged activation material is retained. |
    | `accounttransport.resetKey` | Another independent key in the same format. It encrypts reset credentials staged for **private local capture**, not passwords or access tokens. Keep it unchanged while local delivery may need retry. |
 
-   Keep actual values out of commands, source, screenshots and logs. Missing required security settings
-   fail closed. Use `CI_ENVIRONMENT = production` in the synthetic browser runtime to exercise the
-   production profile without debug capture.
+   Set `CI_ENVIRONMENT = development` once in that ignored `.env` for ordinary local setup and recovery.
+   Keep secrets out of commands, source, screenshots and logs. Missing required security settings fail closed.
+   Keep separate synthetic browser or production-profile verification on `CI_ENVIRONMENT = production`
+   without debug capture. The bootstrap and capture commands refuse production.
 
 ## Provision a private PostgreSQL database
 
@@ -98,13 +98,14 @@ create a migration history table when it is missing, so run it only after the gu
 ./bin/exec php spark migrate:status
 ```
 
-Verify that every account migration shows a batch. In a local checkout, confirm the
-configured address and the exact database before running the Spark command. Keep the
-application runtime on its existing profile. Development mode is selected for this Spark
-process only.
+Verify that every account migration shows a batch. In the local development checkout, confirm the intended
+email address and the database named in `database.default.database`. Setup and invitation operations check that
+Spark is connected to that PostgreSQL database as its owner, using the `public` schema and `READ COMMITTED`.
+They do not take a database argument or use a name supplied by the driver as the expected target. Use a synthetic
+address in a local fixture:
 
 ```sh
-./bin/exec env CI_ENVIRONMENT=development php spark access:bootstrap:admin ci4_accounts_abc123 --confirm
+./bin/exec php spark access:bootstrap:admin first-admin@example.test --confirm
 ```
 
 Keep the printed User ID. A successful command prepares one pending account with `ROLE_USER`
@@ -123,9 +124,9 @@ Inspect with the retained User ID. The output distinguishes the original deliver
 current User state, delivery ID, status and expiry. The current reads may change between calls.
 
 ```sh
-./bin/exec env CI_ENVIRONMENT=development php spark access:bootstrap:invitation ci4_accounts_abc123 <user-id>
+./bin/exec php spark access:bootstrap:invitation <user-id>
 mkdir -m 0700 writable/account-capture
-./bin/exec env CI_ENVIRONMENT=development php spark access:bootstrap:invitation ci4_accounts_abc123 <user-id> capture <current-delivery-id> --confirm
+./bin/exec php spark access:bootstrap:invitation <user-id> capture <current-delivery-id> --confirm
 ```
 
 Substitute the printed UUIDs before running these commands. If the capture directory already
