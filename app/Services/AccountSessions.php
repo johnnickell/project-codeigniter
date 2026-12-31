@@ -87,7 +87,7 @@ final readonly class AccountSessions
                 default    => throw new LogicException('Unknown account mutation.')
             };
             if ($tokens === null) {
-                return AccountReads::success(self::retireCookie($response), null);
+                return BrowserTransport::success(self::retireCookie($response), null);
             }
             $expires = $tokens->getAccessTokenExpiresAt()->getTimestamp();
             self::cookie(
@@ -96,7 +96,7 @@ final readonly class AccountSessions
                 $tokens->isRemembered() ? $tokens->getRefreshExpiresAt()->getTimestamp() : 0
             );
 
-            return AccountReads::success($response, [
+            return BrowserTransport::success($response, [
                 'access_token' => $tokens->getAccessToken()->toString(),
                 'issued_at'    => $expires - 900,
                 'expires_at'   => $expires
@@ -115,7 +115,7 @@ final readonly class AccountSessions
      */
     private static function jsonBody(#[SensitiveParameter] IncomingRequest $request): string
     {
-        $mediaType = strtolower(explode(';', AccountReads::header($request, 'Content-Type') ?? '', 2)[0]);
+        $mediaType = strtolower(explode(';', BrowserTransport::header($request, 'Content-Type') ?? '', 2)[0]);
         $body = $request->getBody();
         if ($mediaType !== 'application/json' || !is_string($body) || strlen($body) > 4096) {
             throw new InvalidInput();

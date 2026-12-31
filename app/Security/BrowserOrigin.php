@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Security;
 
 /**
- * Class AccountOrigin
+ * Class BrowserOrigin
  */
-final class AccountOrigin
+final class BrowserOrigin
 {
     /**
      * Returns only canonical configured TLS authorities with optional non-default ports

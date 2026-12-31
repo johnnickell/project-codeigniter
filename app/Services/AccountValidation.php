@@ -35,7 +35,7 @@ final class AccountValidation
             return (new ValidationService())->validateDeclared(AccountSessions::payload($request), $validation)
                 ->toArray();
         } catch (ValidationException $failure) {
-            throw AccountErrorProjection::validationFailure($validation, $failure);
+            throw FormMetadata::validationFailure($validation, $failure);
         }
     }
 

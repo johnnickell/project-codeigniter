@@ -97,8 +97,9 @@ Password recovery and change add these transaction boundaries:
 ```
 
 The filter validates bounded JSON against each action's Fight declaration before the action receives typed
-input. Login and activation validate their declarations after origin and CSRF admission. The build checks the
-private export of named declarations on registered POST actions; reads serve those files without running rules. Only the reset request enters the command pipeline, carrying a checked email. The released router uses
+input. Login and activation validate their declarations after origin and CSRF admission. Account forms use the
+[application-wide metadata endpoint](docs/engineering/LOCAL_TOOLING.md#export-form-metadata).
+Only the reset request enters the command pipeline, carrying a checked email. The released router uses
 `Config\Services::fightServiceContainer()`, the shared Fight Common container. Its handler factory delegates to
 CodeIgniter's native service registry, which still owns construction and lifetime.
 Registration and request admission use the same local staging readiness check. Throttled, unconfigured and

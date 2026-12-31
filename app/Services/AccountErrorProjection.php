@@ -8,9 +8,6 @@ use Fight\Common\Adapter\Http\Error\SafeHttpMetadata;
 use Fight\Common\Adapter\Http\Error\SafeHttpPresentation;
 use Fight\Common\Adapter\Http\Error\SafeHttpProjector;
 use Fight\Common\Adapter\Validation\PublicFormValidationFailed;
-use Fight\Common\Application\Attribute\Validation;
-use Fight\Common\Application\Error\Exception\InvalidInput;
-use Fight\Common\Application\Validation\Exception\ValidationException;
 use Throwable;
 
 /**
@@ -18,25 +15,6 @@ use Throwable;
  */
 final readonly class AccountErrorProjection implements SafeHttpProjector
 {
-    /**
-     * Returns field errors only when every message is present in the packaged schema
-     */
-    public static function validationFailure(
-        Validation $validation,
-        ValidationException $failure
-    ): PublicFormValidationFailed|InvalidInput {
-        $schema = AccountReads::formMetadata($validation->formName() ?? '');
-        $errors = $failure->getErrors();
-        foreach ($errors as $field => $messages) {
-            $approved = array_column($schema['fields'][$field]['rules'] ?? [], 'message');
-            if (array_diff($messages, $approved) !== []) {
-                return new InvalidInput();
-            }
-        }
-
-        return $errors === [] ? new InvalidInput() : PublicFormValidationFailed::fromErrors($errors);
-    }
-
     /**
      * Returns an authentication challenge or approved field messages
      */

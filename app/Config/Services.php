@@ -20,8 +20,8 @@ use App\Persistence\AccountUserLifecycleFence;
 use App\Persistence\AccountUserStore;
 use App\Security\AccountBearer;
 use App\Security\AccountLoginThrottle;
-use App\Security\AccountOrigin;
 use App\Security\AccountRefreshCredentials;
+use App\Security\BrowserOrigin;
 use App\Security\InvitationSecrets;
 use App\Security\PasswordResetSecrets;
 use App\Services\AccountClock;
@@ -32,6 +32,7 @@ use App\Services\AccountReads;
 use App\Services\AccountResetDelivery;
 use App\Services\AccountSessions;
 use App\Services\AccountUsers;
+use App\Services\BrowserTransport;
 use App\Services\PasswordInputs;
 use App\Services\StarterGreeting;
 use App\Services\UserDirectoryView;
@@ -412,7 +413,7 @@ class Services extends BaseService
             return static::getSharedInstance('accountPermission');
         }
         $authentication = new RequestAuthentication(static function (IncomingRequest $request): ?RequestAuthority {
-            $header = AccountReads::header($request, 'Authorization');
+            $header = BrowserTransport::header($request, 'Authorization');
             if ($header === '') {
                 return null;
             }
@@ -1236,7 +1237,7 @@ class Services extends BaseService
     {
         if (
             PHP_SAPI !== 'cli' || ENVIRONMENT !== 'development'
-            || AccountOrigin::authority(config(AccountTransport::class)->origin) === null
+            || BrowserOrigin::authority(config(AccountTransport::class)->origin) === null
         ) {
             throw new RuntimeException('The local account environment is unavailable.');
         }

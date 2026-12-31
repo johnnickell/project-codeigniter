@@ -7,6 +7,7 @@ namespace App\Controllers\Password;
 use App\Controllers\BaseController;
 use App\Services\AccountFormRules;
 use App\Services\AccountReads;
+use App\Services\BrowserTransport;
 use App\Services\PasswordTrace;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
@@ -41,7 +42,7 @@ final class CompleteResetAction extends BaseController
                 );
             });
 
-            return AccountReads::success($this->response, ['completed' => true]);
+            return BrowserTransport::success($this->response, ['completed' => true]);
         } catch (Throwable $failure) {
             return AccountReads::error($this->response, $failure);
         }

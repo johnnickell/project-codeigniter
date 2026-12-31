@@ -8,6 +8,7 @@ use App\Controllers\BaseController;
 use App\Services\AccountFormRules;
 use App\Services\AccountReads;
 use App\Services\AccountSessions;
+use App\Services\BrowserTransport;
 use App\Services\PasswordTrace;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
@@ -57,7 +58,7 @@ final class ChangePasswordAction extends BaseController
                 );
             });
 
-            return AccountReads::success(AccountSessions::retireCookie($this->response), ['changed' => true]);
+            return BrowserTransport::success(AccountSessions::retireCookie($this->response), ['changed' => true]);
         } catch (CurrentPasswordMismatch) {
             return AccountReads::error($this->response, new StateConflict());
         } catch (Throwable $failure) {

@@ -222,7 +222,7 @@ schema is refused once any user has more than one generation.
 |---|---|
 | Unmatched `GET` | Explicit native routes and existing static assets win. Otherwise CodeIgniter serves boot schema 2 with HTTP `200`; React Router matches account pages or displays Not Found. If `Accept` explicitly prefers `application/json` over HTML, the fallback returns a JSend `404`. Unmatched non-GET requests never serve the shell. |
 | `GET /api/v1/auth/csrf` | Nonce-bound proof and host-only Secure, HttpOnly, SameSite=Strict cookie. |
-| `GET /api/v1/validations/{form}` | Public `login`, `invitation_activation`, `password_reset_request`, `password_reset_completion`, and `password_change` form metadata only. |
+| `GET /api/v1/validations/{form}` | Application-wide public form metadata. Account forms are `login`, `invitation_activation`, `password_reset_request`, `password_reset_completion`, and `password_change`. |
 | `POST /api/v1/auth/{activate,login,refresh,logout}` | Same-origin JSON, exact HTTPS Origin and `X-CSRF-Proof`; Secure refresh cookie scoped to `/api/v1/auth`. Logout revokes the current session. |
 | `POST /api/v1/auth/password-reset` | Same-origin and CSRF-bound. Valid email requests receive the same acknowledgement, including when rate-limited. Local eligible requests stage one sealed delivery generation. |
 | `POST /api/v1/auth/password-reset/complete` | Same-origin and CSRF-bound. Valid submitted reset credential consumes the grant and changes the password atomically with session revocation. |
@@ -239,11 +239,10 @@ rules. PHP omits exception arguments during input validation and both direct pas
 The existing client can show exported rule errors on fields and other failures on the form. Neither private
 fields nor messages outside the packaged schema are returned as field errors.
 
-After editing `#[Validation]` on an account action, run `./bin/exec php spark account:validation export` and
-commit the refreshed files in `app/Validation/`. `./bin/build` checks those files without rewriting them.
-Never publish that directory directly. Mark private fields and unsupported browser rules `serverOnly`.
-The form endpoints retain native JSON decoding because Common rejects repeated member names; adopting that
-stricter contract requires an API-owner decision. Refresh and logout expect an empty object and use Common's decoder.
+Follow the [application-wide export procedure](LOCAL_TOOLING.md#export-form-metadata) after editing an
+account form declaration. The account submissions retain native JSON decoding because Common rejects repeated
+member names; adopting that stricter contract requires an API-owner decision. Refresh and logout expect an empty
+object and use Common's decoder.
 
 Both reset routes are explicitly public but still require origin and CSRF. Password change requires the
 existing live self permission. Only validated, throttle-admitted reset requests with local

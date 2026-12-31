@@ -7,6 +7,7 @@ namespace App\Controllers\Password;
 use App\Controllers\BaseController;
 use App\Services\AccountFormRules;
 use App\Services\AccountReads;
+use App\Services\BrowserTransport;
 use CodeIgniter\HTTP\ResponseInterface;
 use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\Command\RequestPasswordReset;
 use Fight\Common\Application\Attribute\Validation;
@@ -38,6 +39,6 @@ final class RequestResetAction extends BaseController
             log_message('warning', 'A password reset request could not be confirmed.');
         }
 
-        return AccountReads::success($this->response, ['accepted' => true]);
+        return BrowserTransport::success($this->response, ['accepted' => true]);
     }
 }

@@ -25,14 +25,6 @@ final class AccountApi extends BaseController
     }
 
     /**
-     * Returns validation metadata for the requested public form
-     */
-    public function validation(string $form): ResponseInterface
-    {
-        return service('accountReads')->validation($this->incoming(), $this->response, $form);
-    }
-
-    /**
      * Starts a session with the supplied credentials
      */
     #[Validation('login', rules: [

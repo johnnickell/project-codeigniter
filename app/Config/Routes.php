@@ -15,7 +15,7 @@ $routes->get('api/v1/auth/csrf', 'AccountApi::csrf');
 $routes->post('api/v1/auth/login', 'AccountApi::login');
 $routes->post('api/v1/auth/activate', 'AccountApi::activate');
 $routes->post('api/v1/auth/(refresh|logout)', 'AccountApi::mutate/$1');
-$routes->get('api/v1/validations/(:segment)', 'AccountApi::validation/$1');
+$routes->get('api/v1/validations/(:segment)', 'FormValidations::show/$1');
 $publicReset = new PermissionDeclaration(AdmissionMode::PUBLIC);
 $routes->post('api/v1/auth/password-reset', 'Password\\RequestResetAction::handle', [
     'filter'                     => 'passwordAction:password_reset_request',

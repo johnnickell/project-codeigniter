@@ -6,6 +6,7 @@ namespace App\Filters;
 
 use App\Services\AccountReads;
 use App\Services\AccountValidation;
+use App\Services\BrowserTransport;
 use CodeIgniter\Filters\FilterInterface;
 use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\RequestInterface;
@@ -56,7 +57,7 @@ final class PasswordAction implements FilterInterface
             }
             $input = AccountValidation::passwordInput($validation, $request);
             if ($input['form'] === 'password_reset_request' && !$this->admitsResetDispatch($input['email'])) {
-                return AccountReads::success($response, ['accepted' => true]);
+                return BrowserTransport::success($response, ['accepted' => true]);
             }
             if (
                 $input['form'] === 'password_reset_completion'
