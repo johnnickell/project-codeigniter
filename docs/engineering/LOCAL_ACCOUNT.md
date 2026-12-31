@@ -3,16 +3,12 @@
 Use the enrolled **HTTPS** origin and a disposable database. The loopback HTTP listener is only for the
 starter smoke check. Never send a password, invitation or access credential there.
 
-## Planned AccessControl baseline
+## Fresh PostgreSQL bootstrap
 
-[AccessControl TASK-00263](https://github.com/johnnickell/fight-access-control/blob/develop/planning/tasks/00263-TASK.md)
-plans `bin/spark access:bootstrap:admin` backed by atomic `BootstrapSuperAdmin`. Replace the local first-admin
-service only after verifying local CLI admission, atomic writes and post-commit delivery on PostgreSQL. Keep native
-routes, thin Controllers, Filters and `Config\Services`; delegate shared account behavior to AccessControl.
-Its unpublished `planning/starter-api-and-adapters.md` and `planning/permission-matrix.md` drafts describe the
-shared API and fixed Permission IDs, including narrower User directory and lifecycle grants. Do not silently
-replace installed grants or references. The first-admin command below uses fresh PostgreSQL storage with the
-current bootstrap procedure.
+The local operator uses Spark to prepare one pending first Super Admin and runs a separate
+Spark invitation command to inspect, capture or recover its exact activation delivery.
+Keep this procedure on the selected checkout's fresh PostgreSQL store. Existing PostgreSQL and
+MySQL databases require their original application and setup procedure.
 
 ## Prepare the selected checkout
 
@@ -43,9 +39,10 @@ current bootstrap procedure.
    | `accounttransport.invitationKey` | A third independent key in the same format. It seals activation material for local setup and User restoration. Keep it unchanged while staged activation material is retained. |
    | `accounttransport.resetKey` | Another independent key in the same format. It encrypts reset credentials staged for **private local capture**, not passwords or access tokens. Keep it unchanged while local delivery may need retry. |
 
-   Keep actual values out of commands, source, screenshots and logs. Missing required security settings
-   fail closed. Use `CI_ENVIRONMENT = production` in the synthetic browser runtime to exercise the
-   production profile without debug capture.
+   Set `CI_ENVIRONMENT = development` once in that ignored `.env` for ordinary local setup and recovery.
+   Keep secrets out of commands, source, screenshots and logs. Missing required security settings fail closed.
+   Keep separate synthetic browser or production-profile verification on `CI_ENVIRONMENT = production`
+   without debug capture. The bootstrap and capture commands refuse production.
 
 ## Provision a private PostgreSQL database
 
@@ -83,7 +80,7 @@ REVOKE CONNECT ON DATABASE ci4_accounts_abc123 FROM PUBLIC;
 Record the disposable container name for teardown. The application connects as `ci4_accounts`, which
 owns only its new database.
 
-## Migrate and invite once
+## Migrate and prepare the pending Super Admin
 
 Run the guarded migration first from the selected checkout. Pass the exact database name from
 provisioning. Spark uses the application's default connection, checks the expected PostgreSQL database,
@@ -101,38 +98,62 @@ create a migration history table when it is missing, so run it only after the gu
 ./bin/exec php spark migrate:status
 ```
 
-Verify that every account migration shows a batch before inviting.
+Verify that every account migration shows a batch. In the local development checkout, confirm the intended
+email address and the database named in `database.default.database`. Setup and invitation operations check that
+Spark is connected to that PostgreSQL database as its owner, using the `public` schema and `READ COMMITTED`.
+They do not take a database argument or use a name supplied by the driver as the expected target. Use a synthetic
+address in a local fixture:
 
 ```sh
-mkdir -m 0700 writable/account-capture
-./bin/exec env CI_ENVIRONMENT=development php spark account:invite-first-admin first-admin@example.test
+./bin/exec php spark access:bootstrap:admin first-admin@example.test --confirm
 ```
 
-Use a synthetic address for the preview. If the capture directory already exists, verify it is a real
-mode-0700 directory owned by the CLI user before using it; do not repurpose another run's capture. The
-migrations install the Super Admin role record. The version-controlled role grants `READ_SELF_ACCOUNT`,
-`READ_OWN_SESSIONS`, `DELETE_OWN_SESSIONS`, `READ_USERS`, `ENABLE_USERS`, `DISABLE_USERS` and `RESTORE_USERS`.
-Migrations do **not** create or promote an identity. The password-recovery migration preserves existing
-sessions at authentication version 1 and cannot downgrade that security state. Spark reserves one administrator,
-assigns the role and commits the pending user and encrypted invitation together. Only after commit can the
-released delivery handler claim and invoke the private capture. It contacts no external mail service.
+Keep the printed User ID. A successful command prepares one pending account with `ROLE_USER`
+and `ROLE_SUPER_ADMIN`, a seven-day invitation and a permanent bootstrap record. The initial
+Super Admin retains the existing version-controlled grants. The configured System identity
+provides attribution. Capture and activation follow separately.
 
-When the command confirms capture, privately open the one mode-0600 `.eml` in `writable/account-capture/`.
-Open the captured HTTPS link. Then set a password, sign out, sign in directly at `/login`, reload `/account`
-and sign out again. The fragment is retired from the URL by the public frontend code; never paste it into
-logs, screenshots or issue text. Browser activation needs only the persisted grant and browser signing keys.
-Keep the activation staging key configured if verifying the Users restore operations.
+A nonzero exit means inspection is needed. Use the original User ID if one was printed,
+especially when Spark could not confirm the outcome. The permanent record closes bootstrap
+even if the account or invitation is later gone. Restore the database and its bootstrap record
+together. If the record's retention cannot be verified, stop and escalate before attempting setup.
 
-If the browser cannot confirm a sent activation, the form clears the invitation and password fields and
-links to the public `/login` page. Check access by signing in rather than submitting the invitation again.
-If sign-in fails, contact the operator; the browser cannot tell whether the activation committed.
+## Capture, recover and activate the invitation
 
-Running the same command with the same email reconciles the reservation and does not create a second user
-or repeat confirmed capture. A different address does not transfer the reservation. A pending delivery can
-be retried by the same command when its due time or claim lease allows it. If an outcome is uncertain, read
-committed state and check the private capture before deciding to retry. An invitation record is not proof
-of delivery; the reported success is a local capture, not mail receipt. If the invitation has expired or
-cannot be recovered, this slice has no invitation resend or administrative replacement command. Password reset requires an active account.
+Inspect with the retained User ID. The output distinguishes the original delivery ID from the
+current User state, delivery ID, status and expiry. The current reads may change between calls.
+
+```sh
+./bin/exec php spark access:bootstrap:invitation <user-id>
+mkdir -m 0700 writable/account-capture
+./bin/exec php spark access:bootstrap:invitation <user-id> capture <current-delivery-id> --confirm
+```
+
+Substitute the printed UUIDs before running these commands. If the capture directory already
+exists, verify it is a real mode-0700 directory owned by the CLI user for this checkout. The
+released handler commits its delivery claim before writing a mode-0600 `.eml` to the private
+directory. A `delivered` status records local capture. Check the file privately.
+
+If capture could not be confirmed, inspect that User and delivery again before proceeding:
+
+- For due pending work, use `capture` with the exact current delivery ID.
+- For an unexpired retryable failure, correct the local capture issue and use `retry` in place
+  of `capture` with the same delivery ID and `--confirm`. Inspect and capture that generation.
+- For an unexpired permanent failure, use `resend` with the failing delivery ID and `--confirm`.
+  Inspect the successor and explicitly capture its new delivery ID. It keeps the original User
+  and gets a new seven-day expiry. Keep the original bootstrap record for inspection.
+- At or after expiry, escalate. This procedure allows setup once. Changing the address requires
+  a separate operator decision outside bootstrap recovery.
+
+Open the captured link only on the verified enrolled HTTPS origin. Set a password, sign out,
+sign in directly at `/login`, reload `/account` and sign out again. Keep the invitation fragment
+out of logs, screenshots and issue text. The public frontend retires it from the URL. Browser
+activation uses the persisted grant and browser signing keys. Retain the activation staging key
+while capture or recovery is pending.
+
+If the browser cannot confirm activation, the form clears the invitation and password fields
+and links to `/login`. Check access by signing in. If sign-in fails, contact the operator. An
+absent User, missing invitation or failed read does not establish that setup rolled back.
 
 ## Recover a password or change it while signed in
 

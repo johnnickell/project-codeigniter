@@ -36,6 +36,13 @@ final class StoredAccountUser extends User
             throw new RuntimeException('Invalid stored account identity.');
         }
 
+        $roles = [];
+        foreach (['role_id', 'member_role_id'] as $column) {
+            if ($row[$column] !== null) {
+                $roles[] = RoleId::fromString(StoredRefreshSession::text($row[$column]));
+            }
+        }
+
         return new self(
             UserId::fromString(StoredRefreshSession::text($row['id'])),
             $email,
@@ -45,7 +52,7 @@ final class StoredAccountUser extends User
             $hash,
             authenticationVersion: StoredRefreshSession::integer($row['auth_version']),
             authenticationAuthorityRevision: StoredRefreshSession::integer($row['auth_revision']),
-            roleIds: $row['role_id'] === null ? [] : [RoleId::fromString(StoredRefreshSession::text($row['role_id']))],
+            roleIds: $roles,
             authorizationAssignmentRevision: StoredRefreshSession::integer($row['role_revision'])
         );
     }

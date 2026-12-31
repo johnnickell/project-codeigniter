@@ -5,8 +5,8 @@ using the [Agent OS project runbook](https://github.com/johnnickell/fight-agent-
 A bound Pi worker uses `fight_project` for lifecycle commands. Planning-only verification needs neither Docker
 nor an application setup. No command here enrolls a domain or changes DNS, trust or shared ingress.
 
-After Symfony qualification, the [planned AccessControl baseline](LOCAL_ACCOUNT.md#planned-accesscontrol-baseline)
-will change Spark and application profiles. Use the current workflow below until that replacement is verified.
+For local account setup, follow the [fresh PostgreSQL bootstrap](LOCAL_ACCOUNT.md#fresh-postgresql-bootstrap)
+procedure in the same selected checkout.
 
 ## Managed host PHP
 

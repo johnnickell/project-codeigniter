@@ -114,15 +114,17 @@ final class PasswordAction implements FilterInterface
         $route = $options[PermissionDeclaration::class] ?? null;
         if (
             ($protected && array_key_exists(PermissionDeclaration::class, $options ?? []))
-            || (!$protected && (!$route instanceof PermissionDeclaration || $route->mode !== AdmissionMode::PUBLIC))
+            || (!$protected && (
+                !$route instanceof PermissionDeclaration || $route->getMode() !== AdmissionMode::PUBLIC
+            ))
         ) {
             throw new LogicException('Invalid password admission declaration.');
         }
         $declaration = (new PermissionRequirements($action, $route))->getDeclaration($action);
         if (
             $protected && (
-                $declaration?->mode !== AdmissionMode::PROTECTED || count($declaration->requirements) !== 1
-                || $declaration->requirements[0]->toString() !== $arguments[1]
+                $declaration?->getMode() !== AdmissionMode::PROTECTED || count($declaration->getRequirements()) !== 1
+                || $declaration->getRequirements()[0]->toString() !== $arguments[1]
             )
         ) {
             throw new LogicException('Invalid password change permission.');

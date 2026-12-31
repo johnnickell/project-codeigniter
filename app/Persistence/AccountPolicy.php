@@ -18,11 +18,13 @@ use RuntimeException;
 /**
  * Class AccountPolicy
  *
- * Owns the immutable initial policy and its single first-administrator reservation.
+ * Owns the starter's fixed managed role definitions and their installed state.
  */
 final readonly class AccountPolicy
 {
     public const ROLE_ID = '3ca97eff-bd60-46c6-b014-b48537a60673';
+    public const string MEMBER_ROLE_ID = '01a132ed-a1d6-4d5a-ba84-55c8cafc8f43';
+    public const string MEMBER_ROLE_NAME = 'ROLE_USER';
     public const READ_SELF_ID = '0b614ae7-7976-49bc-a580-295d6ddcb2d3';
 
     /**
@@ -39,21 +41,40 @@ final readonly class AccountPolicy
      */
     public function administrator(): Role
     {
-        $result = $this->db->table('account_policy')->where('id', self::ROLE_ID)->get();
-        if (!$result instanceof BaseResult || ($row = $result->getRowArray()) === null) {
-            throw new RuntimeException('The initial account policy is not installed.');
-        }
-        $created = StoredRefreshSession::readInstant($row['created_at']);
+        $role = $this->role(self::ROLE_ID, Role::SUPER_ADMIN_NAME, array_keys(AccountPermissions::MANAGED));
 
-        return Role::reconstitute(
-            RoleId::fromString(self::ROLE_ID),
-            RoleName::fromString(Role::SUPER_ADMIN_NAME),
-            array_map(PermissionId::fromString(...), array_keys(AccountPermissions::MANAGED)),
-            true,
-            $created,
-            $created,
-            RoleRevision::fromString($row['role_revision'])
-        );
+        return $role ?? throw new RuntimeException('The initial account policy is not installed.');
+    }
+
+    /**
+     * Reads the default member role after it has been installed
+     */
+    public function member(): ?Role
+    {
+        return $this->role(self::MEMBER_ROLE_ID, self::MEMBER_ROLE_NAME, []);
+    }
+
+    /**
+     * Stores only the supported (permission-free) default role during bootstrap
+     */
+    public function addMember(Role $role): void
+    {
+        if (
+            $this->db->transDepth !== 1 || $role->getId()->toString() !== self::MEMBER_ROLE_ID
+            || $role->getName()->toString() !== self::MEMBER_ROLE_NAME || !$role->isManaged()
+            || $role->getPermissionIds() !== [] || $role->getUpdatedAt() != $role->getCreatedAt()
+        ) {
+            throw new LogicException('Only the initial managed member role can be installed.');
+        }
+        if (
+            !$this->db->table('account_policy')->insert([
+            'id'            => self::MEMBER_ROLE_ID,
+            'role_revision' => $role->getRevision()->toString(),
+            'created_at'    => StoredRefreshSession::instant($role->getCreatedAt())
+            ])
+        ) {
+            throw new RuntimeException('Could not install the managed member role.');
+        }
     }
 
     /**
@@ -94,5 +115,37 @@ final readonly class AccountPolicy
         }
 
         return $this->db->affectedRows() === 1;
+    }
+
+    /**
+     * Reads the persisted incarnation of one fixed role definition
+     *
+     * @param string   $id
+     * @param string   $name
+     * @param string[] $permissionIds
+     *
+     * @phpstan-param list<string> $permissionIds
+     */
+    private function role(string $id, string $name, array $permissionIds): ?Role
+    {
+        $result = $this->db->table('account_policy')->where('id', $id)->get();
+        if (!$result instanceof BaseResult) {
+            throw new RuntimeException('Could not read the installed account policy.');
+        }
+        $row = $result->getRowArray();
+        if ($row === null) {
+            return null;
+        }
+        $created = StoredRefreshSession::readInstant($row['created_at']);
+
+        return Role::reconstitute(
+            RoleId::fromString($id),
+            RoleName::fromString($name),
+            array_map(PermissionId::fromString(...), $permissionIds),
+            true,
+            $created,
+            $created,
+            RoleRevision::fromString(StoredRefreshSession::text($row['role_revision']))
+        );
     }
 }

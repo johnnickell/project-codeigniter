@@ -241,7 +241,7 @@ final class OwnedSessionsTest extends CIUnitTestCase
         self::assertInstanceOf(PermissionDeclaration::class, $declaration);
         self::assertSame([$name], array_map(
             static fn(PermissionName $permission): string => $permission->toString(),
-            $declaration->requirements
+            $declaration->getRequirements()
         ));
     }
 
