@@ -87,7 +87,7 @@ provisioning. Spark uses the application's default connection, checks the expect
 its owner, isolation and empty `public` schema, then commits the native migrations and their history together.
 
 ```sh
-./bin/exec php spark account:migrate-fresh ci4_accounts_abc123
+./bin/spark account:migrate-fresh ci4_accounts_abc123
 ```
 
 If the command exits nonzero, stop. Use only read-only inspection to verify the server, database name,
@@ -95,7 +95,7 @@ owner, schema and committed history. Keep any initialized database with its data
 create a migration history table when it is missing, so run it only after the guarded migration exits successfully.
 
 ```sh
-./bin/exec php spark migrate:status
+./bin/spark migrate:status
 ```
 
 Verify that every account migration shows a batch. In the local development checkout, confirm the intended
@@ -105,10 +105,11 @@ They do not take a database argument or use a name supplied by the driver as the
 address in a local fixture:
 
 ```sh
-./bin/exec php spark access:bootstrap:admin first-admin@example.test --confirm
+./bin/spark access:bootstrap:admin first-admin@example.test --confirm
 ```
 
-Keep the printed User ID. A successful command prepares one pending account with `ROLE_USER`
+Any existing User closes setup, regardless of Role or status. Keep the printed User ID.
+A successful command prepares one pending account with `ROLE_USER`
 and `ROLE_SUPER_ADMIN`, a seven-day invitation and a permanent bootstrap record. The initial
 Super Admin retains the existing version-controlled grants. The configured System identity
 provides attribution. Capture and activation follow separately.
@@ -120,28 +121,36 @@ together. If the record's retention cannot be verified, stop and escalate before
 
 ## Capture, recover and activate the invitation
 
-Inspect with the retained User ID. The output distinguishes the original delivery ID from the
-current User state, delivery ID, status and expiry. The current reads may change between calls.
+Set `user_id` to the retained User ID, then inspect the invitation. The output distinguishes the
+original delivery ID from the current User state, delivery ID, status and expiry. The current reads
+may change between calls. Set `delivery_id` to the exact **current** delivery ID, not the original
+one if the invitation has since been replaced. Writes targeting a stale ID are refused.
 
 ```sh
-./bin/exec php spark access:bootstrap:invitation <user-id>
-mkdir -m 0700 writable/account-capture
-./bin/exec php spark access:bootstrap:invitation <user-id> capture <current-delivery-id> --confirm
+./bin/spark access:bootstrap:invitation "$user_id"
 ```
 
-Substitute the printed UUIDs before running these commands. If the capture directory already
-exists, verify it is a real mode-0700 directory owned by the CLI user for this checkout. The
-released handler commits its delivery claim before writing a mode-0600 `.eml` to the private
-directory. A `delivered` status records local capture. Check the file privately.
+For due pending work, create the private directory if it does not exist. Verify it is a real
+mode-0700 directory owned by the CLI user for this checkout. Run `deliver` for local capture:
+
+```sh
+mkdir -m 0700 writable/account-capture  # only if absent
+./bin/spark access:bootstrap:invitation "$user_id" deliver "$delivery_id" --confirm
+```
+
+The handler commits its delivery claim before writing the mode-0600
+`writable/account-capture/DELIVERY_ID.eml` file. A `delivered` status records local capture, not
+mailbox arrival or activation. Check the file privately.
 
 If capture could not be confirmed, inspect that User and delivery again before proceeding:
 
-- For due pending work, use `capture` with the exact current delivery ID.
-- For an unexpired retryable failure, correct the local capture issue and use `retry` in place
-  of `capture` with the same delivery ID and `--confirm`. Inspect and capture that generation.
-- For an unexpired permanent failure, use `resend` with the failing delivery ID and `--confirm`.
-  Inspect the successor and explicitly capture its new delivery ID. It keeps the original User
-  and gets a new seven-day expiry. Keep the original bootstrap record for inspection.
+- For an unexpired retryable failure, correct the local capture issue, then run
+  `./bin/spark access:bootstrap:invitation "$user_id" retry "$delivery_id" --confirm`.
+  Inspect and deliver the same generation.
+- For an unexpired permanent failure, run
+  `./bin/spark access:bootstrap:invitation "$user_id" resend "$delivery_id" --confirm`.
+  Inspect and deliver the successor using its new ID. It keeps the original User and gets a
+  new seven-day expiry. Recovery success confirms recording the change, not delivery.
 - At or after expiry, escalate. This procedure allows setup once. Changing the address requires
   a separate operator decision outside bootstrap recovery.
 
@@ -162,7 +171,7 @@ Use the exact HTTPS checkout with an active synthetic account and `CI_ENVIRONMEN
 unknown address. Acknowledgement only means the request was handled, not that a delivery was made. Run:
 
 ```sh
-./bin/exec php spark account:capture-password-resets
+./bin/spark account:capture-password-resets
 ```
 
 The command requires a valid, independent reset capture key and refuses production. The HTTP reset request

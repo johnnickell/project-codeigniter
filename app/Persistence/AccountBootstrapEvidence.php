@@ -23,7 +23,7 @@ final readonly class AccountBootstrapEvidence implements BootstrapEvidenceReposi
      *
      * @phpstan-param BaseConnection<*, *> $db
      */
-    public function __construct(private BaseConnection $db, private AccountUserStore $users)
+    public function __construct(private BaseConnection $db)
     {
     }
 
@@ -58,7 +58,7 @@ final readonly class AccountBootstrapEvidence implements BootstrapEvidenceReposi
             return BootstrapEligibility::UNKNOWN;
         }
 
-        // Hold a fence against all competing writes to the evidence, memberships, catalog and grant marker.
+        // Hold a fence against competing writes to the receipt, catalog, Users and grant marker until commit.
         $tables = array_map(
             fn (string $name): string => $this->db->protectIdentifiers($name, true),
             ['account_bootstrap', 'account_policy', 'account_users', 'account_activation_grants']
@@ -77,12 +77,15 @@ final readonly class AccountBootstrapEvidence implements BootstrapEvidenceReposi
             return BootstrapEligibility::UNKNOWN;
         }
 
-        $policy = new AccountPolicy($this->db);
-        if ($this->users->hasRoleAssignment($policy->administrator()->getId())) {
+        $users = $this->db->table('account_users')->select('id')->limit(1)->get();
+        if (!$users instanceof BaseResult) {
+            return BootstrapEligibility::UNKNOWN;
+        }
+        if ($users->getRowArray() !== null) {
             return BootstrapEligibility::OCCUPIED;
         }
         if (
-            $policy->reservedAdministrator() !== null
+            (new AccountPolicy($this->db))->reservedAdministrator() !== null
             || $this->db->table('account_activation_grants')->where('bootstrap !=', '0')->countAllResults() > 0
         ) {
             return BootstrapEligibility::PENDING;

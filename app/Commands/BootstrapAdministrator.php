@@ -21,8 +21,8 @@ final class BootstrapAdministrator extends BaseCommand
 {
     protected $group = 'Accounts';
     protected $name = 'access:bootstrap:admin';
-    protected $description = 'Prepares one pending first Super Admin on the configured local account store.';
-    protected $usage = 'access:bootstrap:admin <email> --confirm';
+    protected $description = 'Prepares the first User as a pending Super Admin. Retain the printed User ID.';
+    protected $usage = 'access:bootstrap:admin EMAIL --confirm';
     protected $options = ['--confirm' => 'Confirm setup for the supplied email address.'];
 
     /**
@@ -63,7 +63,7 @@ final class BootstrapAdministrator extends BaseCommand
         try {
             $bus->execute(new BootstrapSuperAdmin($actor, $userId, $email));
         } catch (StateConflict) {
-            CLI::error('Super Admin bootstrap refused. Check installation eligibility and the managed catalog.');
+            CLI::error('Bootstrap setup is closed for this installation. Check eligibility and the managed catalog.');
 
             return EXIT_ERROR;
         } catch (Throwable) {

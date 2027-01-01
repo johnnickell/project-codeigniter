@@ -55,7 +55,8 @@ Composer, PHP and tests write to the selected checkout, including `vendor/`, `va
 `var/reports/` and `writable/`. Composer and Docker layer caches remain; no application result is reused.
 
 `./bin/exec` targets the same `app` service via `fight-project exec`; Composer and focused PHPUnit use it too.
-A linked checkout must be on its registered TASK or QA branch. The wrappers never start a stack. Use direct
+Use `./bin/spark` for Spark commands in that runtime. A linked checkout must be on its registered TASK or QA
+branch. The wrappers never start a stack. Use direct
 `fight-project … exec … web …` for Nginx commands, or to name a service explicitly.
 
 ## Stop or restart a preview
@@ -90,7 +91,7 @@ Spark uses the native registered-controller inventory, so HTTP method and hostna
 hide forms from the export. Unnamed declarations stay server-only; mark private fields or unsupported
 browser rules `serverOnly`. The same declarations still govern submissions on the server.
 
-After changing a public declaration, run `./bin/exec php spark validation:forms export` and commit the
+After changing a public declaration, run `./bin/spark validation:forms export` and commit the
 refreshed files in `app/Validation/`. Fight Common projects the supported client rules. The build checks the
 files without rewriting them. Keep them outside the web root; `GET /api/v1/validations/{form}` serves them
 to the same-origin browser client and returns `404` for unknown forms.

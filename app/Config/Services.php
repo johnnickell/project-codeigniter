@@ -492,7 +492,7 @@ class Services extends BaseService
             return static::getSharedInstance('accountBootstrapEvidence');
         }
 
-        return new AccountBootstrapEvidence(db_connect(), static::accountUserStore());
+        return new AccountBootstrapEvidence(db_connect());
     }
 
     /**
