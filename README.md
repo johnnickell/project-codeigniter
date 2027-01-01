@@ -30,11 +30,11 @@ Use loopback HTTP for the smoke check only. Set up the enrolled HTTPS origin bef
 
 ## Invite the first local administrator
 
-Follow the [account guide](docs/engineering/LOCAL_ACCOUNT.md) to prepare the database and mail delivery.
-On a fresh installation, replace the example address with your own.
+Follow the [account guide](docs/engineering/LOCAL_ACCOUNT.md) to prepare the database and capture the invitation.
+On an eligible installation with no Users, replace the example address with your own.
 
 ```sh
-./bin/exec php spark access:bootstrap:admin admin@example.com --confirm
+./bin/spark access:bootstrap:admin admin@example.com --confirm
 ```
 
 Keep the User ID for recovery. The account stays pending until the recipient activates it.

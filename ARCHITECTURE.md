@@ -46,7 +46,7 @@ Spark access:bootstrap:admin -> local synchronous CommandBus -> BootstrapSuperAd
   -> one commit -> pending result with original User ID
 Spark access:bootstrap:invitation -> exact User and marked delivery read
   retry or resend -> recovery commit -> inspect current state
-  explicit capture -> claim commit -> private local mailbox -> delivery outcome commit
+  deliver -> claim commit -> private local capture -> delivery outcome commit
 Browser HTTPS -> native AccountApi -> origin and CSRF -> activation and session commit
   GET /api/v1/me -> native PermissionFilter -> current principal
 ```
@@ -54,8 +54,8 @@ Browser HTTPS -> native AccountApi -> origin and CSRF -> activation and session 
 - [`BootstrapAdministrator`](app/Commands/BootstrapAdministrator.php) takes the intended email and confirmation
   and retains the original User ID before synchronous dispatch. Both Spark commands verify the checkout's
   configured database name against the live PostgreSQL target. [`AccountBootstrapEvidence`](app/Persistence/AccountBootstrapEvidence.php)
-  fences competing catalog, membership and grant writes on the same connection. The permanent record survives
-  User and grant removal. The immutable policy preserves the installed Super Admin's grants and adds a
+  fences competing catalog, User and grant writes on the same connection. Any existing User closes setup,
+  and the permanent record survives User and grant removal. The immutable policy preserves the installed Super Admin's grants and adds a
   permission-free member role.
 - [`BootstrapInvitation`](app/Commands/BootstrapInvitation.php) uses the local QueryBus and requires explicit
   confirmation for any write to the exact current generation. Recovery preserves the bootstrap marker.

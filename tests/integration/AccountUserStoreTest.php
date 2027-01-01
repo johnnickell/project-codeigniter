@@ -10,6 +10,7 @@ use App\Database\Migrations\CreateAccountSessions;
 use App\Database\Migrations\CreateAccountUsers;
 use App\Database\Migrations\RetainActivationGenerations;
 use App\Persistence\AccountActivationStore;
+use App\Persistence\AccountBootstrapEvidence;
 use App\Persistence\AccountPasswordResetStore;
 use App\Persistence\AccountPermissions;
 use App\Persistence\AccountPolicy;
@@ -33,7 +34,10 @@ use Fight\AccessControl\Application\AccessControl\RefreshSession\Service\Session
 use Fight\AccessControl\Application\AccessControl\User\PasswordManagement;
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationGrant;
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationOrigin;
+use Fight\AccessControl\Domain\AccessControl\Audit\SystemId;
 use Fight\AccessControl\Domain\AccessControl\Authorization\AuthenticatedUserPrincipal;
+use Fight\AccessControl\Domain\AccessControl\Bootstrap\BootstrapEligibility;
+use Fight\AccessControl\Domain\AccessControl\Bootstrap\BootstrapEvidence;
 use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\Command\RequestPasswordReset;
 use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\PasswordResetCredential;
 use Fight\AccessControl\Domain\AccessControl\PasswordResetGrant\PasswordResetGrant;
@@ -160,6 +164,32 @@ final class AccountUserStoreTest extends TestCase
         self::assertNull($this->users->getById($second->getId()));
     }
 
+    public function test_any_user_closes_bootstrap_under_the_installation_guard(): void
+    {
+        // SQLite runs the real occupancy read; the PostgreSQL-only table lock is doubled.
+        $guard = $this->getMockBuilder(BaseConnection::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['__get', 'getPlatform', 'query', 'table'])
+            ->getMockForAbstractClass();
+        $guard->method('__get')->with('transDepth')->willReturnCallback(fn (): int => $this->db->transDepth);
+        $guard->method('getPlatform')->willReturn('Postgre');
+        $guard->expects(self::exactly(2))->method('query')->with(
+            self::matchesRegularExpression('/^LOCK TABLE .*"account_users".* IN SHARE ROW EXCLUSIVE MODE$/')
+        )->willReturn(true);
+        $guard->method('table')->willReturnCallback($this->db->table(...));
+        $evidence = new AccountBootstrapEvidence($guard);
+
+        self::assertTrue($this->db->transBegin());
+        self::assertSame(BootstrapEligibility::ELIGIBLE, $evidence->getEligibilityUnderGuard());
+        $this->users->add(User::invite(
+            UserId::generate(),
+            EmailAddress::fromString('ordinary@example.test'),
+            new DateTimeImmutable()
+        ));
+        self::assertSame(BootstrapEligibility::OCCUPIED, $evidence->getEligibilityUnderGuard());
+        self::assertTrue($this->db->transRollback());
+    }
+
     public function test_bootstrap_memberships_and_grant_marker_survive_fenced_consumption(): void
     {
         $at = new DateTimeImmutable('2026-12-07T10:00:00+00:00');
@@ -188,11 +218,14 @@ final class AccountUserStoreTest extends TestCase
             bootstrap: true
         );
         $grants = new AccountActivationStore($this->db, $this->users);
+        $evidence = new AccountBootstrapEvidence($this->db);
+        $deliveryId = $grant->getDelivery()->getId();
 
         self::assertTrue($this->db->transBegin());
         $roles->add($member);
         self::assertTrue($this->users->addWithRoleAssignments($user, [$admin, $member]));
         self::assertTrue($grants->add($grant));
+        $evidence->add(new BootstrapEvidence(SystemId::generate(), $user->getId(), $deliveryId, $at));
         self::assertTrue($this->db->transCommit());
 
         $stored = $this->users->getById($user->getId());
@@ -218,6 +251,11 @@ final class AccountUserStoreTest extends TestCase
         self::assertTrue($this->db->transCommit());
         self::assertMatchesRegularExpression('/^UPDATE .*account_users.*auth_revision/is', $queries[0] ?? '');
         self::assertTrue($grants->getById($grant->getId())?->isBootstrap());
+
+        self::assertTrue($this->db->table('account_activation_grants')
+            ->where('id', $grant->getId()->toString())->delete());
+        self::assertTrue($this->db->table('account_users')->where('id', $user->getId()->toString())->delete());
+        self::assertTrue($evidence->originalDelivery($user->getId())?->equals($deliveryId));
     }
 
     public function test_configured_bus_stages_a_reset_through_the_native_handler_service(): void

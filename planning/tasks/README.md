@@ -7,5 +7,5 @@ Legacy TASK-00005 is reserved; see [MIGRATION.md](../MIGRATION.md). [Archived TA
 <!-- planning:records -->
 | ID | Title | Status | Parent |
 |---|---|---|---|
-| [TASK-00053](00053-TASK.md) | Restrict Spark bootstrap to the first User and align recovery | ready-for-agent | — |
+| [TASK-00053](00053-TASK.md) | Restrict Spark bootstrap to the first User and align recovery | done | — |
 <!-- /planning:records -->

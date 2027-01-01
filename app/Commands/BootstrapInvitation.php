@@ -30,8 +30,14 @@ final class BootstrapInvitation extends BaseCommand
     protected $group = 'Accounts';
     protected $name = 'access:bootstrap:invitation';
     protected $description = 'Inspects or recovers the invitation for a retained bootstrap User ID.';
-    protected $usage = 'access:bootstrap:invitation <user-id> [capture|retry|resend <delivery-id> --confirm]';
-    protected $options = ['--confirm' => 'Confirm the exact invitation operation.'];
+    protected $usage = 'access:bootstrap:invitation USER_ID [deliver|retry|resend DELIVERY_ID --confirm]';
+    protected $arguments = [
+        'USER_ID' => 'The User ID printed by bootstrap setup.',
+        'deliver' => 'Capture an .eml in the private mode-0700 writable/account-capture/ directory.',
+        'retry'   => 'Reuse the current retryable delivery generation.',
+        'resend'  => 'Replace the current permanently failed, unexpired generation for the same User.'
+    ];
+    protected $options = ['--confirm' => 'Confirm a write to the exact current delivery ID.'];
 
     /**
      * Runs local invitation inspection or an admitted exact-generation operation
@@ -45,7 +51,7 @@ final class BootstrapInvitation extends BaseCommand
         if (
             PHP_SAPI !== 'cli' || ENVIRONMENT !== 'development' || !is_string($user)
             || (!$inspect && (
-                count($params) !== 4 || !in_array($operation, ['capture', 'retry', 'resend'], true)
+                count($params) !== 4 || !in_array($operation, ['deliver', 'retry', 'resend'], true)
                 || !is_string($delivery) || !array_key_exists('confirm', $params) || $params['confirm'] !== null
             ))
         ) {
@@ -68,6 +74,9 @@ final class BootstrapInvitation extends BaseCommand
             CLI::write('Original activation delivery ID: '.$original->toString());
             $queries = Services::accountBootstrapQueries();
             $userView = $queries->fetch(new GetUserById($userId));
+            if ($inspect && $userView instanceof UserView) {
+                CLI::write('Current User state: '.$userView->getState()->value);
+            }
             $invitation = $queries->fetch(new FindInvitationDeliveryStatus($userId));
             if (
                 !$userView instanceof UserView || !$invitation instanceof InvitationDeliveryStatusView
@@ -79,7 +88,6 @@ final class BootstrapInvitation extends BaseCommand
             }
 
             if ($deliveryId === null) {
-                CLI::write('Current User state: '.$userView->getState()->value);
                 CLI::write('Current activation delivery ID: '.$invitation->getActivationDeliveryId()->toString());
                 CLI::write('Current delivery status: '.$invitation->getStatus()->value);
                 CLI::write('Current expiry: '.$invitation->getExpiresAt()->format(DATE_ATOM));
@@ -95,13 +103,13 @@ final class BootstrapInvitation extends BaseCommand
 
             $actor = Services::accountBootstrapActor();
             $command = match ($operation) {
-                'capture' => new DeliverUserInvitation($actor, $userId, $deliveryId),
+                'deliver' => new DeliverUserInvitation($actor, $userId, $deliveryId),
                 'retry' => new RetryInvitationDelivery($actor, $userId, $deliveryId),
                 'resend' => new ResendInvitationDelivery($actor, $userId, $deliveryId),
                 default => throw new StateConflict()
             };
-            Services::accountBootstrapInvitationBus($operation === 'capture' ? $deliveryId : null)->execute($command);
-            if ($operation === 'capture') {
+            Services::accountBootstrapInvitationBus($operation === 'deliver' ? $deliveryId : null)->execute($command);
+            if ($operation === 'deliver') {
                 $current = $queries->fetch(new FindInvitationDeliveryStatus($userId));
                 if (
                     !$current instanceof InvitationDeliveryStatusView || !$current->isBootstrap()
