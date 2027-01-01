@@ -5,7 +5,7 @@
 ## Current decision overlay
 
 The maintainer subsequently accepted the engineering direction in
-[TICKET-00009's decision record](tickets/00009-TICKET.md#maintainer-decision--recorded-2026-10-24):
+[TICKET-00009's decision record](tickets/archive/00009-TICKET.md#maintainer-decision--recorded-2026-10-24):
 run the complete suite exactly once, collect coverage in that run and aim for 100% meaningful owned-behavior
 coverage, primarily from units with integration contribution allowed. Keep CodeIgniter native. Use Fight Common's
 PHPCS standard, Deptrac, PHPStan and Rector, and inventory/adapt Fight Agent OS's existing and planned checks.
@@ -15,17 +15,17 @@ That decision supersedes this proposal's unresolved coverage choice and acceptan
 exact Unit-only 100% and a separate hard Domain/Application-only threshold are not the selected policy. Concrete
 versions, driver, analysis settings and exceptions below remain recommendations to qualify, not individually
 approved facts. The maintainer subsequently approved
-[TASK-00015/00016/00017](tickets/00009-TICKET.md#approved-task-decomposition), now written for coding checks,
+[TASK-00015/00016/00017](tickets/archive/00009-TICKET.md#approved-task-decomposition), now written for coding checks,
 single-run coverage and complete read-only orchestration respectively. TASK-00015's candidate A has independent
 Review acceptance and applicable non-visual QA PASS, with [qualified native rules/exceptions](agents/php-standards.md).
 At the administrative-closeout checkpoint, publication and final remote-head verification remain pending in its
 durable Land receipt; coverage and stronger orchestration remain unfinished. Select execution through the TASK Board. The original proposal below is retained as evidence of its original scope and
 recommendations.
 
-Read this with [TICKET-00009](tickets/00009-TICKET.md)'s current engineering contract, not as permission to
+Read this with [TICKET-00009](tickets/archive/00009-TICKET.md)'s current engineering contract, not as permission to
 change code or install tools. At proposal delivery, adoption by default was approved but concrete choices awaited
-maintainer acceptance. [TICKET-00007](tickets/00007-TICKET.md) owns this artifact;
-[TASK-00010](tasks/00010-TASK.md) records its original local verification; current enforcement planning is owned
+maintainer acceptance. [TICKET-00007](tickets/archive/00007-TICKET.md) owns this artifact;
+[TASK-00010](tasks/archive/00010-TASK.md) records its original local verification; current enforcement planning is owned
 by TICKET-00009 and its new TASKs.
 Local [architecture](../ARCHITECTURE.md), [instructions](../AGENTS.md) and
 [planning conventions](CONVENTIONS.md) remain canonical.
@@ -314,7 +314,7 @@ Local success, hosted status, independent review, QA, PR and merge are separate 
 
 ### Legacy T-00005: separate unmerged proposal, not upstream T-00007
 
-[Migration](MIGRATION.md) reserves TASK-00005; [retirement completion](tasks/00007-TASK.md#completion-notes)
+[Migration](MIGRATION.md) reserves TASK-00005; [retirement completion](tasks/archive/00007-TASK.md#completion-notes)
 records its earlier read-only inspection and conflict with certification/clean-clone assumptions. At this
 inspection, `git worktree list` registered **only the selected checkout**. Branch
 `feature/t00005-canonical-quality-gate` exists at `34481cb46f8dbf575de6a41f1d5a17dbc81235ac`, but its committed tree

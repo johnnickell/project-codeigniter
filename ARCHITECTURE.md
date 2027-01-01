@@ -143,7 +143,7 @@ selection. It does not authorize HTTPS enrollment.
 The diagrams omit public schemas, most failure branches, the shared ingress implementation and out-of-scope journeys.
 Transaction boundaries and header compatibility are separate from independent acceptance and production deployment.
 
-StreamId tuple/hash/JSON migration consequences are documented in the [README](README.md#stable-package-baseline).
+StreamId tuple/hash/JSON migration consequences are documented in the [README](https://github.com/johnnickell/project-codeigniter/blob/dbfe843f547000a5ce96eb6f1a80ad4064045a6a/README.md#stable-package-baseline).
 
 ## Users directory and status changes
 

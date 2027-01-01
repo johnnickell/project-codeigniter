@@ -25,7 +25,7 @@ resolved or excluded, and the map links to its resulting EPIC, requirement TICKE
 ## Notes
 
 - WF-001 targets the latest stable releases of both packages. This replaces the map's original pins and is
-  separate from the earlier upgrade under [TICKET-00008](../tickets/00008-TICKET.md). An audit is not adoption.
+  separate from the earlier upgrade under [TICKET-00008](../tickets/archive/00008-TICKET.md). An audit is not adoption.
 - This is a decision-only map. It introduces no application API, database schema, environment variable, package
   dependency, runtime behavior, or release claim.
 - The runtime policy targets local development only; it is not implemented or certified by this map.
@@ -108,7 +108,7 @@ against an unfinished reference.
 ## Frontier
 
 [WF-001 — Released Package Contract Audit](tickets/WF-001-released-package-contract-audit.md) remains the
-next frontier. [TASK-00003](../tasks/00003-TASK.md) installed AccessControl 0.13.0 with Common 2.0.0, lifting
+next frontier. [TASK-00003](../tasks/archive/00003-TASK.md) installed AccessControl 0.13.0 with Common 2.0.0, lifting
 [the earlier compatibility hold](research/wf-001-latest-stable-pair.md). Inventory and classify the released
 consumer contract before advancing the dependent decisions.
 

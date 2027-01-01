@@ -35,7 +35,8 @@ final class PlanningViews
         $board = 'planning/tasks/BOARD.md';
         $tasks = array_filter(
             $live,
-            static fn (string $id): bool => str_starts_with($id, 'TASK-'),
+            static fn (string $id): bool => str_starts_with($id, 'TASK-')
+                && !in_array($live[$id][1]['status'], Planning::TERMINAL, true),
             ARRAY_FILTER_USE_KEY
         );
         $rank = static fn (string $id): array => [(int) (($tasks[$id][1]['order'] ?? '') ?: 999999), $id];
@@ -113,7 +114,7 @@ final class PlanningViews
     private function board(string $board, array $tasks): string
     {
         $groups = array_fill_keys([
-            'Active Work', 'Ready Frontier', 'Waiting', 'Needs Info', 'Human Action', 'Needs Triage', 'Recently Closed'
+            'Active Work', 'Ready Frontier', 'Waiting', 'Needs Info', 'Human Action', 'Needs Triage'
         ], []);
         foreach ($tasks as $id => [$path, $data]) {
             $blockers = array_filter(Planning::dependencies($data), fn (string $key): bool =>
@@ -124,7 +125,6 @@ final class PlanningViews
                 'needs-info' => 'Needs Info',
                 'ready-for-human' => 'Human Action',
                 'needs-triage' => 'Needs Triage',
-                'done', 'wontfix' => 'Recently Closed',
                 default => $blockers === [] ? 'Ready Frontier' : 'Waiting'
             };
             $parent = $data['ticket'] ?? '';
@@ -143,14 +143,14 @@ final class PlanningViews
             ];
         }
         $sections = [];
-        foreach ($groups as $name => $rows) {
+        foreach (array_filter($groups) as $name => $rows) {
             $sections[] = '## '.$name."\n\n".self::table(
                 ['Order', 'TASK ID', 'Title', 'Parent TICKET', 'Status', 'Blocked by', 'PR'],
                 $rows
             );
         }
 
-        return implode("\n\n", $sections);
+        return $sections === [] ? 'No open TASKs.' : implode("\n\n", $sections);
     }
 
     /**

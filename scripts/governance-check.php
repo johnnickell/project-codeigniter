@@ -9,8 +9,7 @@ $required = [
     'SECURITY.md',
     'planning/CONVENTIONS.md',
     'planning/README.md',
-    'planning/tasks/BOARD.md',
-    'planning/tasks/00001-TASK.md'
+    'planning/tasks/BOARD.md'
 ];
 
 foreach ($required as $path) {

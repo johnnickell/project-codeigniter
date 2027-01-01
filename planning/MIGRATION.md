@@ -1,6 +1,6 @@
 # EPIC → TICKET → TASK migration
 
-Approved by the maintainer and implemented under [TASK-00008](tasks/00008-TASK.md), starting from repository
+Approved by the maintainer and implemented under [TASK-00008](tasks/archive/00008-TASK.md), starting from repository
 revision `2699ceb` on 2026-09-27. Planning is the first adoption priority; the migration grants no dependency,
 production behavior, release, or deployment changes.
 
@@ -12,16 +12,16 @@ metadata and this table preserve provenance; old Git revisions retain the origin
 
 | Former identity/path | Canonical record | Current parent / disposition |
 |---|---|---|
-| PRD-00001 · `specs/00001-PRD.md` | [TICKET-00001](tickets/00001-TICKET.md) | EPIC-00001; completed foundation requirement |
-| PRD-00002 · `specs/00002-PRD.md` | [TICKET-00002](tickets/00002-TICKET.md) | EPIC-00001; completed candidate integration, not current stable adoption |
-| T-00001 · `tickets/00001-TICKET.md` | [TASK-00001](tasks/00001-TASK.md) | TICKET-00001; done, historical verification preserved |
-| T-00002 · `tickets/00002-TICKET.md` | [TASK-00002](tasks/00002-TASK.md) | TICKET-00002; done; completed blocker edge to TASK-00004 retained |
-| T-00003 · `tickets/00003-TICKET.md` | [TASK-00003](tasks/00003-TASK.md) | Separated into TICKET-00003; still needs-info for Common 2.0 |
-| T-00004 · `tickets/00004-TICKET.md` | [TASK-00004](tasks/00004-TASK.md) | TICKET-00002; done, service-profile evidence preserved |
+| PRD-00001 · `specs/00001-PRD.md` | [TICKET-00001](tickets/archive/00001-TICKET.md) | EPIC-00001; completed foundation requirement |
+| PRD-00002 · `specs/00002-PRD.md` | [TICKET-00002](tickets/archive/00002-TICKET.md) | EPIC-00001; completed candidate integration, not current stable adoption |
+| T-00001 · `tickets/00001-TICKET.md` | [TASK-00001](tasks/archive/00001-TASK.md) | TICKET-00001; done, historical verification preserved |
+| T-00002 · `tickets/00002-TICKET.md` | [TASK-00002](tasks/archive/00002-TASK.md) | TICKET-00002; done; completed blocker edge to TASK-00004 retained |
+| T-00003 · `tickets/00003-TICKET.md` | [TASK-00003](tasks/archive/00003-TASK.md) | Separated into TICKET-00003; still needs-info for Common 2.0 |
+| T-00004 · `tickets/00004-TICKET.md` | [TASK-00004](tasks/archive/00004-TASK.md) | TICKET-00002; done, service-profile evidence preserved |
 | T-00005 in a separate unmerged worktree | TASK-00005 reserved; no canonical live record imported | Worktree untouched; scope/status/certification assumptions need explicit reconciliation |
-| T-00006 · `tickets/00006-TICKET.md` | [TASK-00006](tasks/00006-TASK.md) | TICKET-00002; done, historical re-certification preserved |
-| T-00007 from `2699ceb` · `tickets/00007-TICKET.md` | [TASK-00007](tasks/00007-TASK.md) | Reparented to TICKET-00004; approved retirement, local implementation done, review pending |
-| `tickets/BOARD.md` | [TASK Board](tasks/BOARD.md) | Generated from TASK metadata, not a hand-maintained frontier |
+| T-00006 · `tickets/00006-TICKET.md` | [TASK-00006](tasks/archive/00006-TASK.md) | TICKET-00002; done, historical re-certification preserved |
+| T-00007 from `2699ceb` · `tickets/00007-TICKET.md` | [TASK-00007](tasks/archive/00007-TASK.md) | Reparented to TICKET-00004; approved retirement, local implementation done, review pending |
+| `tasks/BOARD.md` | [TASK Board](tasks/BOARD.md) | Generated from TASK metadata, not a hand-maintained frontier |
 
 Historical bodies retain old IDs/terms where they describe the original decision or verification. Their migration
 notes point here; those names are not active metadata or a second planning system. In particular, TASK-00007's
@@ -41,11 +41,11 @@ silently marked complete. The upstream dependency lock is preserved, not qualifi
 
 ## Current hierarchy
 
-- [EPIC-00001 — Governed starter and package integration](epics/00001-EPIC.md)
+- [EPIC-00001 — Governed starter and package integration](epics/archive/00001-EPIC.md)
   - TICKET-00001 → TASK-00001: foundation, done.
   - TICKET-00002 → TASK-00002, TASK-00004, TASK-00006: historical candidate integration, done.
   - TICKET-00003 → TASK-00003: future Common 2.0 authority, needs-info.
-- [EPIC-00002 — Fight packages and Agent OS conventions adoption](epics/00002-EPIC.md)
+- [EPIC-00002 — Fight packages and Agent OS conventions adoption](epics/archive/00002-EPIC.md)
   - TICKET-00004 → TASK-00007: approved certification retirement, implemented; review pending.
   - TICKET-00005 → TASK-00008: approved first-priority planning migration.
   - TICKET-00006 → TASK-00009: qualification scope/creation approved; execution not started, requirement needs-info.

@@ -17,7 +17,7 @@ verification remain separate.
 
 The active map's [frontier](codeigniter-access-control-application-map.md#frontier) is now
 [WF-001 — Released Package Contract Audit](tickets/WF-001-released-package-contract-audit.md).
-[TASK-00003](../tasks/00003-TASK.md) installed AccessControl 0.13.0 with Common 2.0.0 in isolation. The
+[TASK-00003](../tasks/archive/00003-TASK.md) installed AccessControl 0.13.0 with Common 2.0.0 in isolation. The
 compatibility hold is lifted; the full contract audit remains open. See the [TASK Board](../tasks/BOARD.md)
 and [Roadmap](../ROADMAP.md) for other work.
 
