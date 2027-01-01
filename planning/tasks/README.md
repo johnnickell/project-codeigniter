@@ -43,4 +43,5 @@ Legacy TASK-00005 is reserved; see [MIGRATION.md](../MIGRATION.md). [Archived TA
 | [TASK-00046](00046-TASK.md) | Adopt atomic Super Admin bootstrap through Spark | done | — |
 | [TASK-00047](00047-TASK.md) | Move fresh CodeIgniter account installs to PostgreSQL | done | — |
 | [TASK-00052](00052-TASK.md) | Use Fight Common for application-wide form validation | done | — |
+| [TASK-00053](00053-TASK.md) | Restrict Spark bootstrap to the first User and align recovery | ready-for-agent | — |
 <!-- /planning:records -->

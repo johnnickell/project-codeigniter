@@ -27,7 +27,7 @@ and [earlier decisions](https://github.com/johnnickell/project-codeigniter/blob/
 
 | Order | TASK ID | Title | Parent TICKET | Status | Blocked by | PR |
 |---|---|---|---|---|---|---|
-| None | — | — | — | — | — | — |
+| 1 | [TASK-00053](00053-TASK.md) | Restrict Spark bootstrap to the first User and align recovery | — (standalone chore) | ready-for-agent | — | — |
 
 ## Waiting
 
