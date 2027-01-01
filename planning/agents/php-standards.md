@@ -109,7 +109,7 @@ These are individual local observations, not enforced limits or hosted capacity 
 resource caps; idle app/web snapshots were about 55/9 MiB. PCNTL remains absent (queue signal warning); PHPUnit
 still proves bounded job processing/retry. TASK-00016 adds measurement to the existing single PHPUnit run. See [the gate contract](../../docs/engineering/LOCAL_TOOLING.md#the-once-only-build)
 for TASK-00017's read-only checks and concurrency controls.
-The [provider inventory](../tickets/00009-TICKET.md#existing-and-planned-provider-check-inventory) owns applicable,
+The [provider inventory](../tickets/archive/00009-TICKET.md#existing-and-planned-provider-check-inventory) owns applicable,
 N/A and deferred checks. Unavailable upstream AI advisors are not installed, simulated, called or required.
 
 ## Test quality and suite balance

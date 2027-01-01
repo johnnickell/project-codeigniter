@@ -2,7 +2,7 @@
 
 ## Question and short answer
 
-For [TASK-00009](../../tasks/00009-TASK.md) / [TICKET-00006](../../tickets/00006-TICKET.md), which latest
+For [TASK-00009](../../tasks/archive/00009-TASK.md) / [TICKET-00006](../../tickets/archive/00006-TICKET.md), which latest
 published stable releases can this CodeIgniter consumer install, and what must a subsequent upgrade preserve?
 
 **Recommend Common v1.4.0 + AccessControl v0.8.0 for human acceptance, not automatic adoption.** Both are the
@@ -10,7 +10,7 @@ latest stable versions observed on 2026-10-24 UTC in their publishers' GitHub re
 Packagist stable metadata ([Common][C-release], [AccessControl][A-release], [registries]). An isolated registry
 installation of the exact pair against this project's copied constraints succeeded. AccessControl's breaking pre-v1 minor is Composer-stable,
 not a promise of API stability. No Common 2.x tag/release was present in the inspected inventories; the
-[TASK-00003](../../tasks/00003-TASK.md) ownership/artifact gate is therefore not triggered or satisfied.
+[TASK-00003](../../tasks/archive/00003-TASK.md) ownership/artifact gate is therefore not triggered or satisfied.
 
 **Adoption remains unresolved:** the maintainer must accept the bounded upgrade and the inherited security
 refresh described below. This report does not qualify application journeys, implement repositories, allocate an
@@ -233,7 +233,7 @@ must not override the sampled artifact: this release still exposes the legacy co
 
 ## Bounded upgrade and meaningful consumer verification proposal
 
-For [TICKET-00008](../../tickets/00008-TICKET.md), after maintainer acceptance and rechecking latest releases:
+For [TICKET-00008](../../tickets/archive/00008-TICKET.md), after maintainer acceptance and rechecking latest releases:
 
 1. Pin the qualified stable pair deliberately (Common 1.4.0; AccessControl 0.8.0 / a deliberately bounded 0.8
    line), remove superseded dev aliases/VCS overrides as justified, and accept the narrow HttpFoundation 8.1.9
@@ -290,7 +290,7 @@ gates and all other independent prerequisites are unchanged.
   manifest and receipt checks validate these documentation corrections; no product regression test or runtime
   repair is appropriate or authorized. Original receipts and independent reports remain unchanged.
 - The canonical local gate runs the **unchanged project installation**, not this scratch installation. Its results
-  and warnings are recorded in [TASK-00009](../../tasks/00009-TASK.md); independent review acceptance and applicable
+  and warnings are recorded in [TASK-00009](../../tasks/archive/00009-TASK.md); independent review acceptance and applicable
   QA PASS are recorded there, while hosted evidence remains separate. SHA-256 inventories protect dependency-state
   claims, not provenance/signature attestation.
 

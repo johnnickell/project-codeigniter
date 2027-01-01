@@ -20,7 +20,7 @@ policy acceptance, independent review, PR approval or merge into `develop`.
 ## Current engineering decision
 
 The reconciliation below preserves historical inputs, not current unresolved questions. The maintainer's later
-[decision under TICKET-00009](tickets/00009-TICKET.md#maintainer-decision--recorded-2026-10-24) supersedes the
+[decision under TICKET-00009](tickets/archive/00009-TICKET.md#maintainer-decision--recorded-2026-10-24) supersedes the
 Unit-only coverage proposal: run the complete suite exactly once and collect coverage in that run, aiming for
 100% meaningful owned behavior primarily through unit tests with integration contribution allowed. Keep separate
 attribution. Native CodeIgniter remains; Fight Common PHPCS, Deptrac, PHPStan, Rector and applicable existing/planned
@@ -31,10 +31,10 @@ historical evidence.
 ## Identity collision and requirement disposition
 
 That upstream legacy T-00007 is distinct from this branch's legacy retirement T-00007, created in `2699ceb` and
-migrated to [TASK-00007](tasks/00007-TASK.md). Resolve old references by source revision, not number/path alone.
+migrated to [TASK-00007](tasks/archive/00007-TASK.md). Resolve old references by source revision, not number/path alone.
 Do not falsely merge their completion claims or allocate an already-used identity. The upstream handoff is retained
-as requirement input under [TICKET-00007](tickets/00007-TICKET.md), with decisions owned by
-[TASK-00010](tasks/00010-TASK.md) after [TASK-00009](tasks/00009-TASK.md)'s package findings.
+as requirement input under [TICKET-00007](tickets/archive/00007-TICKET.md), with decisions owned by
+[TASK-00010](tasks/archive/00010-TASK.md) after [TASK-00009](tasks/archive/00009-TASK.md)'s package findings.
 
 | Upstream requirement | Current disposition / owner |
 |---|---|
@@ -57,7 +57,7 @@ as executable policy by this migration. Human acceptance of TASK-00010's proposa
   historically completed candidate-integration TICKET-00002.
 - Keep retirement deletions for the modified receipt, lowest lock and digest. Their upstream bytes remain in Git
   history; no recurring certification obligations are restored.
-- Retire the old `specs/00002-PRD.md` and `tickets/BOARD.md` paths, preserving their intent as described above.
+- Retire the old `specs/00002-PRD.md` and `tasks/BOARD.md` paths, preserving their intent as described above.
   This is migration reconciliation, not an archive operation.
 - Preserve `composer.lock` exactly from integrated `develop`, including AccessControl
   `dev-develop@7f55c0adb8fade06d03ec92212111eb6060d48ec` and its Common metadata changes. Common remains

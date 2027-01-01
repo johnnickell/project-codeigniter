@@ -71,7 +71,7 @@ counts a line at most once per suite. Suite counts can overlap; do not add them 
 A file with no executable lines is different from an executable file with no hits. The absent owned Domain and
 Application layers are N/A, not 100%. Line coverage is neither branch/path coverage nor proof of correctness.
 Aim for 100% meaningful owned behavior, primarily via units, without a new percentage gate. See
-[TASK-00016](../planning/tasks/00016-TASK.md#completion-notes) for the initial measurements and gap disposition.
+[TASK-00016](../planning/tasks/archive/00016-TASK.md#completion-notes) for the initial measurements and gap disposition.
 
 The denominator includes the complete `app/` PHP tree, `public/` PHP, `spark`, and `preload.php`:
 

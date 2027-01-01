@@ -2,45 +2,10 @@
 
 ## Lightweight work routing
 
-For “What's next?”, `next`, or an unqualified `/ask-matt`, use the routing entry in root AGENTS.md.
-This read-only path precedes general orientation; full implementation, review, QA and delivery requirements
-still apply when the selected workflow is invoked.
-
-1. Run the documented read-only planning validator once when available. Failure stops selection with the
-   actual error and planning-owner handoff; do not refresh views. Without a validator, disclose that limitation
-   and check selected record metadata against the authored Board; do not claim generated freshness.
-2. Read only the Board's current human decision, active work, and (if no active work) first ready entry.
-   Use local section names and authoritative order. Return all active TASKs, not a new winner. Inspect selected
-   TASK metadata and its current handoff, plus blocker metadata only as needed. An unresolved contradiction
-   is a named input gap, not permission to audit every record or infer acceptance from `done`.
-3. Read the Wayfinder index's map-status/frontier inventory. Closed or decision-complete maps need no historical
-   reread. For active/open maps, read only current frontier and decision/dependency status or explicit external
-   prerequisite evidence needed for availability. Unknown state or an absent frontier needs its owner's input.
-   Multiple available maps remain independent choices; no global priority is implied.
-4. Use the Board/Roadmap's current planning handoff for unfinished decomposition, including closed maps.
-   Verify the named phase in the owning record's current progress/approval section. Map closure, parent status
-   and child counts do not prove complete decomposition. If the handoff is missing or contradictory, report
-   the missing phase/owner; do not reconstruct it by reading every closed map and descendant.
-5. Read canonical review/QA identity and disposition only when they change the selected route. Unresolved
-   identity is an evidence handoff, never acceptance. Confirm a suggested skill from supplied capability
-   metadata/bindings; load its full instructions and references when invoked, not merely to recommend it.
-
-Prefer heading searches and bounded section reads. Aim to retrieve no more than about 24,000 characters
-of routing evidence; stop with a precise unresolved input before exceeding that scope unless the user requests
-a deeper audit. Do not read append-only task histories, other worktrees' entire tasks, general architecture,
-or all receiving skills to produce a recommendation. Return TASK, WAYFINDER, and relevant PLANNING/HUMAN INPUT;
-stop without invoking a workflow or changing files. Missing indexes are reported, not fabricated.
-
-During authorized planning updates, keep current Board/Roadmap handoffs source-linked and concise: target,
-phase, pending decision/owner. Keep Wayfinder inventory/frontier pointers current. These are navigation aids,
-not another backlog or proof of delivery. Preserve generated sections and all historical decisions.
-
-Routing sources: [TASK Board](tasks/BOARD.md), [Wayfinder inventory](wayfinder/README.md), [Roadmap](ROADMAP.md).
-
-Individual Markdown records own requirements, status, dependencies, and execution priority. Boards, indexes, and
-Roadmap status tables are generated views. Authored strategy and decision narratives remain editable. These local
-rules adopt the Fight Agent OS structure; [MIGRATION.md](MIGRATION.md) preserves the old identities and
-[SOURCE-NOTICE.md](SOURCE-NOTICE.md) records the inspected baseline and tooling provenance.
+For “what’s next?”, run `./bin/planning-check` once and read the [Board](tasks/BOARD.md).
+Report human decisions and active work first. Otherwise recommend the first authorized, unblocked
+ready TASK in Board order. If none qualifies, identify the first hold and what clears it.
+Open only the records needed to explain the choice. A recommendation does not start work.
 
 ## Independent QA and evidence
 
@@ -159,31 +124,10 @@ recorded facts. A done planning migration or historical candidate integration do
 
 ## Generated views and work routing
 
-`tasks/BOARD.md` shows Active Work, Ready Frontier, Waiting, Needs Info, Human Action, Needs Triage, and Recently
-Closed. Every section shows Order, TASK ID, Title, Parent TICKET, Status, Blocked by, and PR. Parent and blocker
-cells link to records; parent labels include titles. Live and archived indexes are separate.
-
-For an unqualified "What's next?" or `/ask-matt`, report the current human decision/question and active TASK;
-otherwise report the first executable TASK in Ready Frontier. Do not start a second TASK merely because its ID
-is lower. If no TASK is executable, say so and consult the Roadmap Planning Frontier and Wayfinder index for the
-next planning decision. Authored priority belongs in record metadata, not edited generated rows.
-
-`ROADMAP.md` retains strategy and milestone narrative with generated EPIC status and Planning Frontier sections.
-The frontier shows non-terminal EPICs without TICKETs and TICKETs without TASKs. Eligible parents close under
-[Automatic parent completion](#automatic-parent-completion). Planning operations are not fabricated executable Board rows.
-Live EPICs/TICKETs have generated child tables. Historical completion prose is evidence, not a second status store.
-
-Generated sections use `<!-- planning:NAME -->` and `<!-- /planning:NAME -->`. After source-record edits:
-
-```sh
-./bin/planning-check --write
-./bin/planning-check
-```
-
-The first validates records/links and refreshes marked sections. The second is read-only and rejects stale views,
-invalid IDs/parents/statuses, broken links, and dependency cycles. `./bin/build` runs only the read-only check.
-Validate tooling directly; do not add product-suite tests of Markdown, wrappers, generated views, or deliberately
-invalid planning fixtures. New archive indexes may be empty; their existence does not authorize archiving.
+Edit the owning record. Run `./bin/planning-check --write` to refresh parents, indexes and the
+[Board](tasks/BOARD.md), then `./bin/planning-check` to verify. The Board lists open TASKs by
+status and priority. Keep strategy in the [Roadmap](ROADMAP.md) and history in the archive.
+Archive only on request with `./bin/archive-planning`.
 
 ## Wayfinder
 

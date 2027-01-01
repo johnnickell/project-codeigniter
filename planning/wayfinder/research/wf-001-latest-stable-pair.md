@@ -1,7 +1,7 @@
 # WF-001 latest stable release compatibility
 
 **Historical check.** AccessControl 0.12.0 excluded Common 2.0.0 at the time of this check. The subsequent
-[TASK-00003 trial](../../tasks/00003-TASK.md) installed AccessControl 0.13.0 with Common 2.0.0. See
+[TASK-00003 trial](../../tasks/archive/00003-TASK.md) installed AccessControl 0.13.0 with Common 2.0.0. See
 [WF-001](../tickets/WF-001-released-package-contract-audit.md) for the remaining audit.
 
 ## Question
@@ -19,4 +19,4 @@ No. Packagist lists Fight Common **2.0.0** and Fight AccessControl **0.12.0** as
 
 ## Next
 
-Wait for an AccessControl stable release that supports Common 2.x, then recheck both latest stable releases and verify an isolated Composer install before auditing. Do not fall back to Common 1.x without a new scope decision. This check did not run Composer or change the project dependencies. The separate [Common 2.0 migration investigation](../../tasks/00003-TASK.md) keeps its own requirements and status.
+Wait for an AccessControl stable release that supports Common 2.x, then recheck both latest stable releases and verify an isolated Composer install before auditing. Do not fall back to Common 1.x without a new scope decision. This check did not run Composer or change the project dependencies. The separate [Common 2.0 migration investigation](../../tasks/archive/00003-TASK.md) keeps its own requirements and status.
