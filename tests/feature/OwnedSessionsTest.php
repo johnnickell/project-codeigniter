@@ -9,6 +9,7 @@ use App\Database\Migrations\CreateAccountSessions;
 use App\Database\Migrations\CreateAccountUsers;
 use App\Persistence\AccountPermissions;
 use App\Persistence\AccountPolicy;
+use App\Persistence\AccountRoles;
 use App\Persistence\AccountSessionStore;
 use App\Persistence\AccountUserStore;
 use CodeIgniter\Database\BaseConnection;
@@ -26,6 +27,8 @@ use Fight\AccessControl\Domain\AccessControl\RefreshSession\RefreshCredential;
 use Fight\AccessControl\Domain\AccessControl\RefreshSession\RefreshSession;
 use Fight\AccessControl\Domain\AccessControl\RefreshSession\RefreshSessionId;
 use Fight\AccessControl\Domain\AccessControl\Role\Role;
+use Fight\AccessControl\Domain\AccessControl\Role\RoleId;
+use Fight\AccessControl\Domain\AccessControl\Role\RoleName;
 use Fight\AccessControl\Domain\AccessControl\Role\RoleRepository;
 use Fight\AccessControl\Domain\AccessControl\User\PasswordHash;
 use Fight\AccessControl\Domain\AccessControl\User\User;
@@ -75,11 +78,20 @@ final class OwnedSessionsTest extends CIUnitTestCase
 
         $users = new AccountUserStore($this->connection);
         $owner = $this->pending('owner@example.test');
-        $role = (new AccountPolicy($this->connection))->administrator();
+        $policy = new AccountPolicy($this->connection);
+        $role = $policy->administrator();
+        $member = Role::defineManaged(
+            RoleId::fromString(AccountPolicy::MEMBER_ROLE_ID),
+            RoleName::fromString(AccountPolicy::MEMBER_ROLE_NAME),
+            [],
+            $this->now
+        );
         $owner->assignRole($role->getId(), $this->now);
+        $owner->assignRole($member->getId(), $this->now);
         $foreign = $this->pending('other@example.test');
         self::assertTrue($this->connection->transBegin());
-        self::assertTrue($users->addWithRoleAssignments($owner, [$role]));
+        $policy->addMember($member);
+        self::assertTrue($users->addWithRoleAssignments($owner, [$role, $member]));
         $users->add($foreign);
         $this->current = $this->activate($users, $owner, $this->currentCredential);
         $this->foreign = $this->activate($users, $foreign, RefreshCredential::fromString(bin2hex(random_bytes(32))));
@@ -227,7 +239,13 @@ final class OwnedSessionsTest extends CIUnitTestCase
             $role->getRevision()
         );
         $roles = $this->createMock(RoleRepository::class);
-        $roles->expects(self::atLeastOnce())->method('getByIds')->with([$role->getId()])->willReturn([$narrow]);
+        $catalog = new AccountRoles(new AccountPolicy($this->connection));
+        $roles->expects(self::atLeastOnce())->method('getByIds')->willReturnCallback(
+            static fn (array $ids): array => array_map(
+                static fn (Role $stored): Role => $stored->getId()->equals($narrow->getId()) ? $narrow : $stored,
+                $catalog->getByIds(array_values($ids))
+            )
+        );
         $roles->method('getByName')->willReturn($narrow);
         Services::injectMock('accountRoles', $roles);
     }

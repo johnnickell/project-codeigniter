@@ -67,12 +67,14 @@ use Fight\AccessControl\Application\AccessControl\User\Authentication\TokenIssue
 use Fight\AccessControl\Application\AccessControl\User\Authentication\UserAuthentication;
 use Fight\AccessControl\Application\AccessControl\User\CommandHandler\DisableUserHandler;
 use Fight\AccessControl\Application\AccessControl\User\CommandHandler\EnableUserHandler;
+use Fight\AccessControl\Application\AccessControl\User\CommandHandler\InvitePendingUserHandler;
 use Fight\AccessControl\Application\AccessControl\User\CommandHandler\RestoreUserHandler;
 use Fight\AccessControl\Application\AccessControl\User\PasswordManagement;
 use Fight\AccessControl\Application\AccessControl\User\QueryHandler\GetUserByIdHandler;
 use Fight\AccessControl\Application\AccessControl\User\QueryHandler\ListUsersHandler;
 use Fight\AccessControl\Application\AccessControl\User\Security\AuthenticationTokenPolicy;
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationDeliveryId;
+use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationGrant;
 use Fight\AccessControl\Domain\AccessControl\Audit\SystemId;
 use Fight\AccessControl\Domain\AccessControl\Authorization\AuthenticatedUserPrincipal;
 use Fight\AccessControl\Domain\AccessControl\ManagedPolicy\ManagedPolicy;
@@ -525,31 +527,10 @@ class Services extends BaseService
     public static function accountBootstrapBus(): SynchronousCommandBus
     {
         self::requireLocalBootstrap();
-        $settings = config(AccountTransport::class);
-        $secrets = new InvitationSecrets($settings->activationEncryptionKey());
-        $permissions = [];
-        foreach (AccountPermissions::MANAGED as $id => $name) {
-            $permissions[] = ['id' => $id, 'name' => $name, 'tier' => PermissionTier::ADMIN_SAFE->value];
-        }
-        $managedPolicy = ManagedPolicy::fromArray([
-            'permissions'               => $permissions,
-            'roles'                     => [
-                [
-                    'id'             => AccountPolicy::ROLE_ID,
-                    'name'           => Role::SUPER_ADMIN_NAME,
-                    'permission_ids' => array_keys(AccountPermissions::MANAGED)
-                ],
-                [
-                    'id'             => AccountPolicy::MEMBER_ROLE_ID,
-                    'name'           => AccountPolicy::MEMBER_ROLE_NAME,
-                    'permission_ids' => []
-                ]
-            ],
-            'referenced_permission_ids' => []
-        ]);
+        $secrets = new InvitationSecrets(config(AccountTransport::class)->activationEncryptionKey());
         $router = new InMemoryCommandRouter();
         $router->registerHandler(BootstrapSuperAdminHandler::commandRegistration(), new BootstrapSuperAdminHandler(
-            $managedPolicy,
+            self::accountManagedPolicy(),
             static::accountBootstrapEvidence(),
             static::accountUserStore(),
             static::accountRoles(),
@@ -589,36 +570,47 @@ class Services extends BaseService
     {
         self::requireLocalBootstrap();
         $grants = static::accountActivationStore();
-        $settings = config(AccountTransport::class);
-        $secrets = new InvitationSecrets($settings->activationEncryptionKey());
-        $transactions = static::fightTransactionalUnitOfWork();
-        $clock = new AccountClock();
-        $events = static::fightSynchronousEventDispatcher();
-        $router = new InMemoryCommandRouter();
-        if ($capture === null) {
-            $router->registerHandler(
-                RetryInvitationDeliveryHandler::commandRegistration(),
-                new RetryInvitationDeliveryHandler($grants, $transactions, $clock, $events)
-            );
-            $router->registerHandler(
-                ResendInvitationDeliveryHandler::commandRegistration(),
-                new ResendInvitationDeliveryHandler($grants, $transactions, $secrets, $secrets, $clock, $events)
-            );
-        } else {
+        if ($capture !== null) {
             $grant = $grants->getByDeliveryId($capture);
             if ($grant === null || !$grant->isBootstrap()) {
                 throw new RuntimeException('The exact bootstrap grant is unavailable.');
             }
-            $provider = new PrivateInvitationCapture(
-                rtrim(WRITEPATH, '/').'/account-capture',
-                $settings->origin,
-                $grant
-            );
-            $router->registerHandler(
-                DeliverUserInvitationHandler::commandRegistration(),
-                new DeliverUserInvitationHandler($grants, $transactions, $secrets, $provider, $clock, $events)
-            );
+
+            return self::localInvitationCaptureBus($grant);
         }
+        $secrets = new InvitationSecrets(config(AccountTransport::class)->activationEncryptionKey());
+        $transactions = static::fightTransactionalUnitOfWork();
+        $clock = new AccountClock();
+        $events = static::fightSynchronousEventDispatcher();
+        $router = new InMemoryCommandRouter();
+        $router->registerHandler(
+            RetryInvitationDeliveryHandler::commandRegistration(),
+            new RetryInvitationDeliveryHandler($grants, $transactions, $clock, $events)
+        );
+        $router->registerHandler(
+            ResendInvitationDeliveryHandler::commandRegistration(),
+            new ResendInvitationDeliveryHandler($grants, $transactions, $secrets, $secrets, $clock, $events)
+        );
+
+        return new RoutingCommandBus($router);
+    }
+
+    /**
+     * Composes the private capture provider for one exact admitted local delivery
+     */
+    public static function localInvitationCaptureBus(ActivationGrant $grant): SynchronousCommandBus
+    {
+        self::requireLocalBootstrap();
+        $settings = config(AccountTransport::class);
+        $router = new InMemoryCommandRouter();
+        $router->registerHandler(DeliverUserInvitationHandler::commandRegistration(), new DeliverUserInvitationHandler(
+            static::accountActivationStore(),
+            static::fightTransactionalUnitOfWork(),
+            new InvitationSecrets($settings->activationEncryptionKey()),
+            new PrivateInvitationCapture(rtrim(WRITEPATH, '/').'/account-capture', $settings->origin, $grant),
+            new AccountClock(),
+            static::fightSynchronousEventDispatcher()
+        ));
 
         return new RoutingCommandBus($router);
     }
@@ -1138,6 +1130,10 @@ class Services extends BaseService
 
         $container = new Container();
         $container->factory(
+            InvitePendingUserHandler::class,
+            static fn (): InvitePendingUserHandler => self::accountInvitePendingUserHandler()
+        );
+        $container->factory(
             RequestPasswordResetHandler::class,
             static fn(): RequestPasswordResetHandler => static::accountRequestPasswordResetHandler()
         );
@@ -1160,6 +1156,7 @@ class Services extends BaseService
         }
 
         $router = new ServiceAwareCommandRouter(static::fightServiceContainer());
+        $router->registerHandler(InvitePendingUserHandler::commandRegistration(), InvitePendingUserHandler::class);
         $router->registerHandler(RevokeSession::class, RevokeSessionHandler::class);
         if (config(AccountTransport::class)->canStageLocalPasswordResets()) {
             $router->registerHandler(RequestPasswordReset::class, RequestPasswordResetHandler::class);
@@ -1227,6 +1224,55 @@ class Services extends BaseService
 
         return new Flysystem(
             new LocalFilesystemAdapter(config('FightCommon')->storagePath)
+        );
+    }
+
+    /**
+     * Defines the installation's fixed managed policy for bootstrap and invitation issuance
+     */
+    private static function accountManagedPolicy(): ManagedPolicy
+    {
+        $permissions = [];
+        foreach (AccountPermissions::MANAGED as $id => $name) {
+            $permissions[] = ['id' => $id, 'name' => $name, 'tier' => PermissionTier::ADMIN_SAFE->value];
+        }
+
+        return ManagedPolicy::fromArray([
+            'permissions'               => $permissions,
+            'roles'                     => [
+                [
+                    'id'             => AccountPolicy::ROLE_ID,
+                    'name'           => Role::SUPER_ADMIN_NAME,
+                    'permission_ids' => array_keys(AccountPermissions::MANAGED)
+                ],
+                [
+                    'id'             => AccountPolicy::MEMBER_ROLE_ID,
+                    'name'           => AccountPolicy::MEMBER_ROLE_NAME,
+                    'permission_ids' => []
+                ]
+            ],
+            'referenced_permission_ids' => []
+        ]);
+    }
+
+    /**
+     * Composes ordinary invitation writes on the same native connection
+     */
+    private static function accountInvitePendingUserHandler(): InvitePendingUserHandler
+    {
+        $secrets = new InvitationSecrets(config(AccountTransport::class)->activationEncryptionKey());
+
+        return new InvitePendingUserHandler(
+            static::accountUserStore(),
+            static::accountActivationStore(),
+            static::fightTransactionalUnitOfWork(),
+            $secrets,
+            $secrets,
+            new AccountClock(),
+            static::fightSynchronousEventDispatcher(),
+            new AccountLifecycleAudit(db_connect()),
+            self::accountManagedPolicy(),
+            static::accountRoles()
         );
     }
 

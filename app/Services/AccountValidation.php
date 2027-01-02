@@ -51,7 +51,7 @@ final class AccountValidation
             $body = self::declaredInput($validation, $request);
 
             return match ($form) {
-                'password_reset_request'    => ['form' => $form, 'email' => self::resetEmail($body)],
+                'password_reset_request'    => ['form' => $form, 'email' => self::declaredEmail($body)],
                 'password_reset_completion' => ['form' => $form] + self::credentialInput($body),
                 'password_change'           => [
                     'form'     => $form,
@@ -110,11 +110,11 @@ final class AccountValidation
     }
 
     /**
-     * Converts the submitted reset email
+     * Converts a validated form email to the package value
      *
      * @param array<string, mixed> $body
      */
-    private static function resetEmail(#[SensitiveParameter] array $body): EmailAddress
+    public static function declaredEmail(#[SensitiveParameter] array $body): EmailAddress
     {
         try {
             return EmailAddress::fromString(self::email($body['email'] ?? null));
