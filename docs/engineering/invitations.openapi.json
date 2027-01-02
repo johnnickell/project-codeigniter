@@ -13,6 +13,7 @@
           "schema": {"type": "string", "format": "uri", "pattern": "^https://"}
         }],
         "requestBody": {
+          "description": "A JSON object with unique member names; repeating email is invalid even when both values match.",
           "required": true,
           "content": {"application/json": {"schema": {
             "type": "object", "required": ["email"], "additionalProperties": false,
@@ -45,9 +46,12 @@
             "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
           },
           "503": {
-            "description": "Account configuration unavailable before dispatch.",
+            "description": "Account configuration unavailable before dispatch. No User ID is returned.",
             "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}},
-            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+            "content": {"application/json": {"schema": {
+              "type": "object", "required": ["status", "message"], "additionalProperties": false,
+              "properties": {"status": {"const": "error"}, "message": {"type": "string"}}
+            }}}
           }
         }
       }

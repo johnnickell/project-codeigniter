@@ -30,7 +30,7 @@ final class AccountValidationTest extends TestCase
             'rules' => 'required|type[string]|min_length[1]|max_length[12]'
         ]]);
         $this->expectException(InvalidInput::class);
-        AccountValidation::declaredInput($validation, $this->request(['email' => 'synthetic@example.test']));
+        AccountValidation::declaredInput($validation, ['email' => 'synthetic@example.test']);
     }
 
     public function test_password_input_suppresses_exception_arguments_only_during_validation(): void

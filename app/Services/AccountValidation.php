@@ -25,15 +25,16 @@ use SensitiveParameter;
 final class AccountValidation
 {
     /**
-     * Decodes and validates the submitted form once
+     * Validates the decoded form against its declaration
+     *
+     * @phpstan-param array<string, mixed> $body
      *
      * @return array<string, mixed>
      */
-    public static function declaredInput(Validation $validation, #[SensitiveParameter] IncomingRequest $request): array
+    public static function declaredInput(Validation $validation, #[SensitiveParameter] array $body): array
     {
         try {
-            return (new ValidationService())->validateDeclared(AccountSessions::payload($request), $validation)
-                ->toArray();
+            return (new ValidationService())->validateDeclared($body, $validation)->toArray();
         } catch (ValidationException $failure) {
             throw FormMetadata::validationFailure($validation, $failure);
         }
@@ -48,7 +49,7 @@ final class AccountValidation
     {
         return PasswordTrace::withoutArguments(static function () use ($validation, $request): array {
             $form = $validation->formName();
-            $body = self::declaredInput($validation, $request);
+            $body = self::declaredInput($validation, AccountSessions::payload($request));
 
             return match ($form) {
                 'password_reset_request'    => ['form' => $form, 'email' => self::declaredEmail($body)],

@@ -52,7 +52,7 @@ deptrac:
     - name: AccountConsole
       collectors:
         - type: directory
-          value: app/Commands/(BootstrapAdministrator|BootstrapInvitation|CaptureInvitations|CapturePasswordResets|MigrateFreshAccounts)\.php$
+          value: app/Commands/(BootstrapAdministrator|BootstrapInvitation|CapturePasswordResets|MigrateFreshAccounts)\.php$
     - name: FormValidation
       collectors:
         - type: directory
@@ -131,7 +131,7 @@ deptrac:
           value: ^(?!Symfony\\Component\\HttpFoundation\\AcceptHeader$)(Symfony|Twig|Twilio|GuzzleHttp|League|Psr\\Http)\\.*
   ruleset:
     Controllers: [PresentationSupport, AccountHttp, Framework, LoggingContract, CommonApplication, HeaderNegotiation]
-    InvitationHttp: [Controllers, AccountHttp, BrowserTransport, Framework, LoggingContract, AccessControlDomain, CommonApplication]
+    InvitationHttp: [Controllers, Composition, AccountHttp, BrowserTransport, Framework, LoggingContract, AccessControlDomain, CommonApplication]
     PasswordHttp: [Controllers, Composition, AccountHttp, AccountFilter, BrowserTransport, Framework, LoggingContract, AccountUseCases, AccountNativePermission, AccessControlDomain, CommonDomain, CommonApplication]
     PresentationSupport: []
     AccountHttp: [Framework, BrowserTransport, FormValidation, AccountPersistence, AccountUseCases, AccountNativePermission, AccessControlDomain, CommonDomain, CommonApplication, CommonAdapters]

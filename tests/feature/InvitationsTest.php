@@ -125,6 +125,9 @@ final class InvitationsTest extends CIUnitTestCase
         yield 'missing origin' => [self::BODY, 'admin', '', 403];
         yield 'invalid email' => ['{"email":"invalid"}', 'admin', self::ORIGIN, 400];
         yield 'malformed JSON' => ['{"email":', 'admin', self::ORIGIN, 400];
+        yield 'duplicate email' => [
+            '{"email":"invitee@example.test","email":"invitee@example.test"}', 'admin', self::ORIGIN, 400
+        ];
         yield 'role supplied' => ['{"email":"invitee@example.test","role":"ROLE_USER"}', 'admin', self::ORIGIN, 400];
         yield 'target supplied' => ['{"email":"invitee@example.test","user_id":"target"}', 'admin', self::ORIGIN, 400];
         yield 'actor supplied' => ['{"email":"invitee@example.test","actor_id":"actor"}', 'admin', self::ORIGIN, 400];
@@ -144,6 +147,22 @@ final class InvitationsTest extends CIUnitTestCase
         }, $origin);
         $result->assertStatus($status);
         self::assertSame('no-store', $result->response()->getHeaderLine('Cache-Control'));
+    }
+
+    public function test_missing_invitation_key_refuses_before_dispatch_without_a_user_id(): void
+    {
+        config(AccountTransport::class)->invitationKey = '';
+        $bus = $this->createMock(SynchronousCommandBus::class);
+        $bus->expects(self::never())->method('execute');
+        Services::injectMock('fightSynchronousCommandBus', $bus);
+
+        $result = $this->postInvitation(self::BODY, $this->adminToken);
+        $result->assertStatus(503);
+        self::assertSame('no-store', $result->response()->getHeaderLine('Cache-Control'));
+        self::assertSame([
+            'status'  => 'error',
+            'message' => 'Service unavailable.'
+        ], json_decode((string) $result->getJSON(), true));
     }
 
     public function test_uncertain_dispatch_uses_the_original_id_and_does_not_repeat_it(): void

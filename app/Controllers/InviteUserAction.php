@@ -9,12 +9,14 @@ use App\Services\AccountReads;
 use App\Services\AccountValidation;
 use App\Services\BrowserTransport;
 use CodeIgniter\HTTP\ResponseInterface;
+use Config\AccountTransport;
 use Fight\AccessControl\Domain\AccessControl\Authorization\AuthenticatedUserPrincipal;
 use Fight\AccessControl\Domain\AccessControl\User\Command\InvitePendingUser;
 use Fight\AccessControl\Domain\AccessControl\User\UserId;
 use Fight\Common\Application\Attribute\Validation;
 use Fight\Common\Application\Error\Exception\AuthenticationRequired;
 use Fight\Common\Application\Error\Exception\StateConflict;
+use Fight\Common\Application\Validation\Data\JsonObjectDecoder;
 use ReflectionMethod;
 use Throwable;
 
@@ -37,7 +39,9 @@ final class InviteUserAction extends BaseController
             }
             $method = new ReflectionMethod($this, __FUNCTION__);
             $validation = $method->getAttributes(Validation::class)[0]->newInstance();
-            $email = AccountValidation::declaredEmail(AccountValidation::declaredInput($validation, $request));
+            $body = JsonObjectDecoder::decode(BrowserTransport::jsonBody($request));
+            $email = AccountValidation::declaredEmail(AccountValidation::declaredInput($validation, $body));
+            config(AccountTransport::class)->activationEncryptionKey();
             $id = UserId::generate();
             $command = new InvitePendingUser($principal->getUserId(), $id, $email);
             $bus = service('fightSynchronousCommandBus');

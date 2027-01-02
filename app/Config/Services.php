@@ -74,7 +74,6 @@ use Fight\AccessControl\Application\AccessControl\User\QueryHandler\GetUserByIdH
 use Fight\AccessControl\Application\AccessControl\User\QueryHandler\ListUsersHandler;
 use Fight\AccessControl\Application\AccessControl\User\Security\AuthenticationTokenPolicy;
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationDeliveryId;
-use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationGrant;
 use Fight\AccessControl\Domain\AccessControl\Audit\SystemId;
 use Fight\AccessControl\Domain\AccessControl\Authorization\AuthenticatedUserPrincipal;
 use Fight\AccessControl\Domain\AccessControl\ManagedPolicy\ManagedPolicy;
@@ -570,47 +569,36 @@ class Services extends BaseService
     {
         self::requireLocalBootstrap();
         $grants = static::accountActivationStore();
-        if ($capture !== null) {
-            $grant = $grants->getByDeliveryId($capture);
-            if ($grant === null || !$grant->isBootstrap()) {
-                throw new RuntimeException('The exact bootstrap grant is unavailable.');
-            }
-
-            return self::localInvitationCaptureBus($grant);
-        }
-        $secrets = new InvitationSecrets(config(AccountTransport::class)->activationEncryptionKey());
+        $settings = config(AccountTransport::class);
+        $secrets = new InvitationSecrets($settings->activationEncryptionKey());
         $transactions = static::fightTransactionalUnitOfWork();
         $clock = new AccountClock();
         $events = static::fightSynchronousEventDispatcher();
         $router = new InMemoryCommandRouter();
-        $router->registerHandler(
-            RetryInvitationDeliveryHandler::commandRegistration(),
-            new RetryInvitationDeliveryHandler($grants, $transactions, $clock, $events)
-        );
-        $router->registerHandler(
-            ResendInvitationDeliveryHandler::commandRegistration(),
-            new ResendInvitationDeliveryHandler($grants, $transactions, $secrets, $secrets, $clock, $events)
-        );
-
-        return new RoutingCommandBus($router);
-    }
-
-    /**
-     * Composes the private capture provider for one exact admitted local delivery
-     */
-    public static function localInvitationCaptureBus(ActivationGrant $grant): SynchronousCommandBus
-    {
-        self::requireLocalBootstrap();
-        $settings = config(AccountTransport::class);
-        $router = new InMemoryCommandRouter();
-        $router->registerHandler(DeliverUserInvitationHandler::commandRegistration(), new DeliverUserInvitationHandler(
-            static::accountActivationStore(),
-            static::fightTransactionalUnitOfWork(),
-            new InvitationSecrets($settings->activationEncryptionKey()),
-            new PrivateInvitationCapture(rtrim(WRITEPATH, '/').'/account-capture', $settings->origin, $grant),
-            new AccountClock(),
-            static::fightSynchronousEventDispatcher()
-        ));
+        if ($capture === null) {
+            $router->registerHandler(
+                RetryInvitationDeliveryHandler::commandRegistration(),
+                new RetryInvitationDeliveryHandler($grants, $transactions, $clock, $events)
+            );
+            $router->registerHandler(
+                ResendInvitationDeliveryHandler::commandRegistration(),
+                new ResendInvitationDeliveryHandler($grants, $transactions, $secrets, $secrets, $clock, $events)
+            );
+        } else {
+            $grant = $grants->getByDeliveryId($capture);
+            if ($grant === null || !$grant->isBootstrap()) {
+                throw new RuntimeException('The exact bootstrap grant is unavailable.');
+            }
+            $provider = new PrivateInvitationCapture(
+                rtrim(WRITEPATH, '/').'/account-capture',
+                $settings->origin,
+                $grant
+            );
+            $router->registerHandler(
+                DeliverUserInvitationHandler::commandRegistration(),
+                new DeliverUserInvitationHandler($grants, $transactions, $secrets, $provider, $clock, $events)
+            );
+        }
 
         return new RoutingCommandBus($router);
     }

@@ -164,18 +164,15 @@ If the browser cannot confirm activation, the form clears the invitation and pas
 and links to `/login`. Check access by signing in. If sign-in fails, contact the operator. An
 absent User, missing invitation or failed read does not establish that setup rolled back.
 
-## Issue and capture an ordinary invitation
+## Issue an ordinary invitation
 
 The [HTTP contract](invitations.openapi.json) requires a live Bearer User with `INVITE_USERS` and the exact
 configured HTTPS Origin. Send only `email`. The response identifies the pending User, not the delivery.
 If recording cannot be confirmed, retain the returned User ID and do not resubmit. The starter does not
 provide ordinary invitation inspection; operators need a separately authorized exact lookup to reconcile it.
 
-On the selected development checkout, `./bin/spark account:capture-invitations` processes up to 20 due
-activation deliveries in the existing private mode-0700 `writable/account-capture/`. The bootstrap generation
-stays with its separate command. The worker claims existing work before writing a capture file; a retryable
-capture failure leaves the same work recoverable and does not create a new invitation. No production mail
-provider is configured. Keep capture files and complete links out of evidence and logs.
+The starter stages encrypted delivery work but does not ship an ordinary invitation capture command or a
+production mail provider. Local QA capture is limited to synthetic invitations issued by its disposable fixture.
 
 ## Recover a password or change it while signed in
 
