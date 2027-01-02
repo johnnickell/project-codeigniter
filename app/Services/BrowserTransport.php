@@ -15,6 +15,7 @@ use Fight\Common\Application\Error\Exception\PermissionDenied;
 use Fight\Common\Application\Error\Exception\ServiceUnavailable;
 use Fight\Common\Application\Http\JSend\JSendEnvelope;
 use Fight\Common\Domain\Type\Arrayable;
+use SensitiveParameter;
 use Throwable;
 
 /**
@@ -34,6 +35,20 @@ final class BrowserTransport
         $value = $header instanceof Header ? $header->getValue() : null;
 
         return is_string($value) && $value !== '' && !str_contains($value, ',') ? $value : null;
+    }
+
+    /**
+     * Checks the media type and bounds the JSON submission before decoding
+     */
+    public static function jsonBody(#[SensitiveParameter] IncomingRequest $request): string
+    {
+        $mediaType = strtolower(explode(';', self::header($request, 'Content-Type') ?? '', 2)[0]);
+        $body = $request->getBody();
+        if ($mediaType !== 'application/json' || !is_string($body) || strlen($body) > 4096) {
+            throw new InvalidInput();
+        }
+
+        return $body;
     }
 
     /**

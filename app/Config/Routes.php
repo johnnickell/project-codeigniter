@@ -51,6 +51,14 @@ $routes->post('api/v1/auth/password/change', 'Password\\ChangePasswordAction::ha
     'filter' => 'passwordAction:password_change,'.AccountPermissions::READ_SELF
 ]);
 
+$routes->post('api/v1/invitations', '\\App\\Controllers\\InviteUserAction::handle', [
+    'filter'                     => 'accountPermission',
+    PermissionDeclaration::class => new PermissionDeclaration(
+        AdmissionMode::PROTECTED,
+        [PermissionName::fromString(AccountPermissions::INVITE_USERS)]
+    )
+]);
+
 $directory = new PermissionDeclaration(
     AdmissionMode::PROTECTED,
     [PermissionName::fromString(AccountPermissions::READ_USERS)]

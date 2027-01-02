@@ -22,6 +22,9 @@ use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationGrant;
 use Fight\AccessControl\Domain\AccessControl\ActivationGrant\ActivationOrigin;
 use Fight\AccessControl\Domain\AccessControl\Audit\SystemId;
 use Fight\AccessControl\Domain\AccessControl\Bootstrap\BootstrapEvidence;
+use Fight\AccessControl\Domain\AccessControl\Role\Role;
+use Fight\AccessControl\Domain\AccessControl\Role\RoleId;
+use Fight\AccessControl\Domain\AccessControl\Role\RoleName;
 use Fight\AccessControl\Domain\AccessControl\User\User;
 use Fight\AccessControl\Domain\AccessControl\User\UserId;
 use Fight\Common\Domain\Value\Internet\EmailAddress;
@@ -102,8 +105,16 @@ final class BootstrapConsoleTest extends CIUnitTestCase
             $grants = new AccountActivationStore($db, $users);
             $now = new DateTimeImmutable();
             $user = User::invite(UserId::generate(), EmailAddress::fromString('bootstrap@example.test'), $now);
-            $admin = new AccountPolicy($db)->administrator();
+            $policy = new AccountPolicy($db);
+            $admin = $policy->administrator();
+            $member = Role::defineManaged(
+                RoleId::fromString(AccountPolicy::MEMBER_ROLE_ID),
+                RoleName::fromString(AccountPolicy::MEMBER_ROLE_NAME),
+                [],
+                $now
+            );
             $user->assignRole($admin->getId(), $now);
+            $user->assignRole($member->getId(), $now);
             $secrets = new InvitationSecrets($key);
             $credential = $secrets->generate();
             $grant = ActivationGrant::issue(
@@ -118,7 +129,8 @@ final class BootstrapConsoleTest extends CIUnitTestCase
             );
 
             self::assertTrue($db->transBegin());
-            self::assertTrue($users->addWithRoleAssignments($user, [$admin]));
+            $policy->addMember($member);
+            self::assertTrue($users->addWithRoleAssignments($user, [$admin, $member]));
             self::assertTrue($grants->add($grant));
             new AccountBootstrapEvidence($db)->add(new BootstrapEvidence(
                 SystemId::generate(),

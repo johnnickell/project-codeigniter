@@ -1,0 +1,96 @@
+{
+  "openapi": "3.1.0",
+  "info": {"title": "Account invitations", "version": "1"},
+  "paths": {
+    "/api/v1/invitations": {
+      "post": {
+        "operationId": "inviteUser",
+        "description": "Requires a live User with INVITE_USERS and the exact configured HTTPS Origin and Host. No query parameters. This operation does not authorize inspection, directory or Role operations.",
+        "security": [{"bearer": []}],
+        "parameters": [{
+          "in": "header", "name": "Origin", "required": true,
+          "description": "Exact configured HTTPS account origin.",
+          "schema": {"type": "string", "format": "uri", "pattern": "^https://"}
+        }],
+        "requestBody": {
+          "description": "A JSON object with unique member names; repeating email is invalid even when both values match.",
+          "required": true,
+          "content": {"application/json": {"schema": {
+            "type": "object", "required": ["email"], "additionalProperties": false,
+            "properties": {"email": {"type": "string", "format": "email", "minLength": 1, "maxLength": 254}}
+          }}}
+        },
+        "responses": {
+          "201": {
+            "description": "Invitation recorded. This does not confirm sending, receipt or activation.",
+            "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}},
+            "content": {"application/json": {"schema": {
+              "type": "object", "required": ["status", "data"], "additionalProperties": false,
+              "properties": {"status": {"const": "success"}, "data": {"$ref": "#/components/schemas/UserReference"}}
+            }}}
+          },
+          "400": {"$ref": "#/components/responses/Refused", "description": "Invalid request or body."},
+          "401": {
+            "description": "Missing or invalid User authentication.",
+            "headers": {
+              "Cache-Control": {"$ref": "#/components/headers/NoStore"},
+              "WWW-Authenticate": {"schema": {"const": "Bearer"}}
+            },
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Refusal"}}}
+          },
+          "403": {"$ref": "#/components/responses/Refused", "description": "Origin or live permission denied."},
+          "409": {"$ref": "#/components/responses/Refused", "description": "The email is already claimed or the Role reference changed."},
+          "500": {
+            "description": "Internal failure. If data.user_id is present the invitation may have been recorded; retain that original ID and do not resubmit without separately authorized exact inspection.",
+            "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}},
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "503": {
+            "description": "Account configuration unavailable before dispatch. No User ID is returned.",
+            "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}},
+            "content": {"application/json": {"schema": {
+              "type": "object", "required": ["status", "message"], "additionalProperties": false,
+              "properties": {"status": {"const": "error"}, "message": {"type": "string"}}
+            }}}
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {"bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"}},
+    "headers": {"NoStore": {"required": true, "schema": {"const": "no-store"}}},
+    "responses": {
+      "Refused": {
+        "description": "The request was refused.",
+        "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}},
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Refusal"}}}
+      }
+    },
+    "schemas": {
+      "UserReference": {
+        "type": "object", "required": ["user_id"], "additionalProperties": false,
+        "properties": {"user_id": {"type": "string", "format": "uuid"}}
+      },
+      "Refusal": {
+        "type": "object", "required": ["status", "data"], "additionalProperties": false,
+        "properties": {
+          "status": {"const": "fail"},
+          "data": {"oneOf": [
+            {"type": "object", "required": ["message"], "additionalProperties": false, "properties": {"message": {"type": "string"}}},
+            {"type": "object", "required": ["fields"], "additionalProperties": false, "properties": {
+              "fields": {"type": "object", "properties": {"body.email": {"type": "array", "items": {"type": "string"}}}, "additionalProperties": false}
+            }}
+          ]}
+        }
+      },
+      "Error": {
+        "type": "object", "required": ["status", "message"], "additionalProperties": false,
+        "properties": {
+          "status": {"const": "error"}, "message": {"type": "string"},
+          "data": {"$ref": "#/components/schemas/UserReference"}
+        }
+      }
+    }
+  }
+}

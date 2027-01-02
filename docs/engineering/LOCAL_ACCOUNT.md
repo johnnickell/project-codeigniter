@@ -164,6 +164,16 @@ If the browser cannot confirm activation, the form clears the invitation and pas
 and links to `/login`. Check access by signing in. If sign-in fails, contact the operator. An
 absent User, missing invitation or failed read does not establish that setup rolled back.
 
+## Issue an ordinary invitation
+
+The [HTTP contract](invitations.openapi.json) requires a live Bearer User with `INVITE_USERS` and the exact
+configured HTTPS Origin. Send only `email`. The response identifies the pending User, not the delivery.
+If recording cannot be confirmed, retain the returned User ID and do not resubmit. The starter does not
+provide ordinary invitation inspection; operators need a separately authorized exact lookup to reconcile it.
+
+The starter stages encrypted delivery work but does not ship an ordinary invitation capture command or a
+production mail provider. Local QA capture is limited to synthetic invitations issued by its disposable fixture.
+
 ## Recover a password or change it while signed in
 
 Use the exact HTTPS checkout with an active synthetic account and `CI_ENVIRONMENT = development`. Start at

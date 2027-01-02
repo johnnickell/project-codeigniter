@@ -43,7 +43,7 @@ final readonly class AccountSessions
     public static function payload(IncomingRequest $request): array
     {
         try {
-            $json = json_decode(self::jsonBody($request), false, 4, JSON_THROW_ON_ERROR);
+            $json = json_decode(BrowserTransport::jsonBody($request), false, 4, JSON_THROW_ON_ERROR);
         } catch (JsonException) {
             throw new InvalidInput();
         }
@@ -74,10 +74,10 @@ final readonly class AccountSessions
         try {
             if ($validation === null) {
                 // Refresh and logout already require an empty object.
-                $body = JsonObjectDecoder::decode(self::jsonBody($request));
+                $body = JsonObjectDecoder::decode(BrowserTransport::jsonBody($request));
             } else {
                 $body = PasswordTrace::withoutArguments(static fn (): array =>
-                    AccountValidation::declaredInput($validation, $request));
+                    AccountValidation::declaredInput($validation, self::payload($request)));
             }
             $tokens = match ($action) {
                 'login'    => $this->login($body),
@@ -108,20 +108,6 @@ final readonly class AccountSessions
 
             return AccountReads::error($response, $failure);
         }
-    }
-
-    /**
-     * Checks the media type and bounds the JSON submission before decoding
-     */
-    private static function jsonBody(#[SensitiveParameter] IncomingRequest $request): string
-    {
-        $mediaType = strtolower(explode(';', BrowserTransport::header($request, 'Content-Type') ?? '', 2)[0]);
-        $body = $request->getBody();
-        if ($mediaType !== 'application/json' || !is_string($body) || strlen($body) > 4096) {
-            throw new InvalidInput();
-        }
-
-        return $body;
     }
 
     /**

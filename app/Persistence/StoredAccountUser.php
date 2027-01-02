@@ -32,6 +32,7 @@ final class StoredAccountUser extends User
         if (
             !hash_equals(StoredRefreshSession::text($row['email_digest']), hash('sha256', $email->canonical()))
             || ($state === UserState::PENDING_ACTIVATION) !== ($hash === null)
+            || ($row['role_id'] !== null && $row['member_role_id'] !== AccountPolicy::MEMBER_ROLE_ID)
         ) {
             throw new RuntimeException('Invalid stored account identity.');
         }

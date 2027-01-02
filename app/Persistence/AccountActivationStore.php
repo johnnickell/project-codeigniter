@@ -25,7 +25,7 @@ use RuntimeException;
 /**
  * Class AccountActivationStore
  *
- * Persists initial and restoration activation generations; capture stays scoped to the reserved administrator.
+ * Persists initial and restoration activation generations and durable delivery.
  */
 final readonly class AccountActivationStore implements ActivationGrantRepository
 {
@@ -43,23 +43,27 @@ final readonly class AccountActivationStore implements ActivationGrantRepository
      */
     public function findDue(DateTimeImmutable $at, int $limit): array
     {
-        $grant = $this->reservedGrant();
-        $delivery = $grant?->getDelivery();
-        if ($limit < 1 || $grant === null || $delivery === null || !$grant->isUsableAt($at)) {
+        if ($limit < 1) {
             return [];
         }
-        if (!$delivery->isDueAt($at)) {
-            return [];
+        $due = [];
+        foreach ($this->latestGrants() as $grant) {
+            $delivery = $grant->getDelivery();
+            if ($grant->isUsableAt($at) && $delivery->isDueAt($at)) {
+                $due[] = new DueCredentialDelivery(
+                    $grant->purpose(),
+                    $delivery->getId(),
+                    $grant->getUserId(),
+                    $delivery->getNextAttemptAt(),
+                    $grant->getRevision(),
+                    $delivery->getStatus()
+                );
+            }
         }
+        usort($due, static fn (DueCredentialDelivery $a, DueCredentialDelivery $b): int =>
+            [$a->getDueAt(), $a->getDeliveryId()->toString()] <=> [$b->getDueAt(), $b->getDeliveryId()->toString()]);
 
-        return [new DueCredentialDelivery(
-            $grant->purpose(),
-            $delivery->getId(),
-            $grant->getUserId(),
-            $delivery->getNextAttemptAt(),
-            $grant->getRevision(),
-            $delivery->getStatus()
-        )];
+        return array_slice($due, 0, $limit);
     }
 
     /**
@@ -67,24 +71,31 @@ final readonly class AccountActivationStore implements ActivationGrantRepository
      */
     public function findExpired(DateTimeImmutable $at, int $limit): array
     {
-        $grant = $this->reservedGrant();
-        $delivery = $grant?->getDelivery();
-        if ($limit < 1 || $grant === null || !$grant->isIssued() || $delivery === null) {
+        if ($limit < 1) {
             return [];
         }
-        if (!$delivery->isExpirableAt($at)) {
-            return [];
+        $expired = [];
+        foreach ($this->latestGrants() as $grant) {
+            $delivery = $grant->getDelivery();
+            if ($grant->isIssued() && $delivery->isExpirableAt($at)) {
+                $expired[] = new ExpiredCredentialDelivery(
+                    $grant->purpose(),
+                    $delivery->getId(),
+                    $grant->getUserId(),
+                    null,
+                    $grant->getExpiresAt(),
+                    $grant->getRevision(),
+                    $delivery->getStatus()
+                );
+            }
         }
+        usort($expired, static function (ExpiredCredentialDelivery $a, ExpiredCredentialDelivery $b): int {
+            $time = $a->getExpiresAt() <=> $b->getExpiresAt();
 
-        return [new ExpiredCredentialDelivery(
-            $grant->purpose(),
-            $delivery->getId(),
-            $grant->getUserId(),
-            null,
-            $grant->getExpiresAt(),
-            $grant->getRevision(),
-            $delivery->getStatus()
-        )];
+            return $time !== 0 ? $time : $a->getDeliveryId()->toString() <=> $b->getDeliveryId()->toString();
+        });
+
+        return array_slice($expired, 0, min(100, $limit));
     }
 
     /**
@@ -121,11 +132,11 @@ final readonly class AccountActivationStore implements ActivationGrantRepository
         $this->requireTransaction();
         $userId = $activationGrant->getUserId();
         $delivery = $activationGrant->getDelivery();
-        $user = $this->users->getById($userId);
-        $reserved = (new AccountPolicy($this->db))->reservedAdministrator();
+        $user = $this->users->lockRecoveryUser($userId);
+        $reserved = (new AccountPolicy($this->db))->reservedAdministrator()?->equals($userId) ?? false;
         if (
-            $reserved === null || !$reserved->equals($userId) || $user === null
-            || !$activationGrant->isBootstrap() || !$activationGrant->isIssued()
+            $activationGrant->isBootstrap() !== $reserved || $user?->getState() !== UserState::PENDING_ACTIVATION
+            || !$activationGrant->isIssued()
             || $activationGrant->getRevision() !== 0
             || $activationGrant->getOrigin() !== ActivationOrigin::PRIVATE_INVITATION
             || !$delivery->isPristine() || !$delivery->getUserId()->equals($userId)
@@ -298,6 +309,33 @@ final readonly class AccountActivationStore implements ActivationGrantRepository
     }
 
     /**
+     * Streams the latest generation per User without accumulating grant snapshots
+     *
+     * @return iterable<ActivationGrant>
+     */
+    private function latestGrants(): iterable
+    {
+        $table = $this->db->protectIdentifiers('account_activation_grants', true);
+        $result = $this->db->query(
+            <<<SQL
+            SELECT g.* FROM $table g WHERE NOT EXISTS (
+                SELECT 1 FROM $table n WHERE n.user_id = g.user_id AND n.generation > g.generation
+            )
+            SQL
+        );
+        if (!$result instanceof BaseResult) {
+            throw new RuntimeException('Could not read latest activation generations.');
+        }
+        try {
+            while (is_array($row = $result->getUnbufferedRow('array'))) {
+                yield StoredActivationGrant::restore($row);
+            }
+        } finally {
+            $result->freeResult();
+        }
+    }
+
+    /**
      * Reads the latest activation generation without dropping earlier terminal authority
      *
      * @return array<string, mixed>|null
@@ -358,16 +396,6 @@ final readonly class AccountActivationStore implements ActivationGrantRepository
             CredentialDeliveryStatus::PERMANENT_FAILURE => $current->failDeliveryPermanently($token, $outcome),
             default => null
         };
-    }
-
-    /**
-     * Reads the single grant for the reserved administrator
-     */
-    private function reservedGrant(): ?ActivationGrant
-    {
-        $id = (new AccountPolicy($this->db))->reservedAdministrator();
-
-        return $id === null ? null : $this->getLatestByUserId($id);
     }
 
     /**

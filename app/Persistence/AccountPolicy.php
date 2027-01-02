@@ -95,6 +95,36 @@ final readonly class AccountPolicy
     }
 
     /**
+     * Acquires locks on stored Role definitions before reading their complete state
+     *
+     * @param string[] $ids
+     * @param boolean  $reserveAdministrator
+     *
+     * @phpstan-param list<string> $ids
+     */
+    public function fenceReferences(array $ids, bool $reserveAdministrator): bool
+    {
+        $platform = $this->db->getPlatform();
+        $table = $this->db->protectIdentifiers('account_policy', true);
+        if ($platform === 'SQLite3') {
+            $locked = $this->db->table('account_policy')->whereIn('id', $ids)
+                ->set('role_revision', 'role_revision', false)->update();
+        } else {
+            // Enter the bootstrap guard's catalog-before-Users lock order, even when only reading Roles.
+            if ($platform === 'Postgre' && !$this->db->query("LOCK TABLE $table IN ROW EXCLUSIVE MODE")) {
+                throw new RuntimeException('Could not fence the account policy.');
+            }
+            $lock = $reserveAdministrator ? 'UPDATE' : 'SHARE';
+            $locked = $this->db->query("SELECT id FROM $table WHERE id IN ? ORDER BY id FOR $lock", [$ids]);
+        }
+        if (!$locked) {
+            throw new RuntimeException('Could not fence the managed Role references.');
+        }
+
+        return ($locked instanceof BaseResult ? $locked->getNumRows() : $this->db->affectedRows()) === count($ids);
+    }
+
+    /**
      * Assigns the initial role for one identity without releasing the fence before commit
      */
     public function reserveAdministrator(Role $expected, UserId $userId): bool

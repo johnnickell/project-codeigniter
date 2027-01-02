@@ -189,7 +189,7 @@ final readonly class AccountUserStore implements UserRepository
     }
 
     /**
-     * Inserts the first administrator under the managed policy reservation fence
+     * Inserts an invitation while holding its complete managed Role references
      *
      * @param User   $user
      * @param Role[] $expectedRoles
@@ -201,9 +201,8 @@ final readonly class AccountUserStore implements UserRepository
         $this->requireTransaction();
         $policy = new AccountPolicy($this->db);
         $roles = new AccountRoles($policy);
-        $administrator = $policy->administrator();
         if (
-            !$user->hasRole($administrator->getId()) || $this->outsideSlice($user)
+            $this->outsideSlice($user) || !$user->hasRole(RoleId::fromString(AccountPolicy::MEMBER_ROLE_ID))
             || count($expectedRoles) !== count($user->getRoleIds())
         ) {
             return false;
@@ -211,15 +210,21 @@ final readonly class AccountUserStore implements UserRepository
         $references = [];
         foreach ($expectedRoles as $expected) {
             $id = $expected->getId();
-            if (
-                isset($references[$id->toString()]) || !$user->hasRole($id)
-                || $roles->getById($id)?->hasSameState($expected) !== true
-            ) {
+            if (isset($references[$id->toString()]) || !$user->hasRole($id)) {
                 return false;
             }
-            $references[$id->toString()] = true;
+            $references[$id->toString()] = $expected;
         }
-        if (!$policy->reserveAdministrator($administrator, $user->getId())) {
+        $administrator = $references[AccountPolicy::ROLE_ID] ?? null;
+        if (!$policy->fenceReferences(array_keys($references), $administrator !== null)) {
+            return false;
+        }
+        foreach ($references as $expected) {
+            if ($roles->getById($expected->getId())?->hasSameState($expected) !== true) {
+                return false;
+            }
+        }
+        if ($administrator !== null && !$policy->reserveAdministrator($administrator, $user->getId())) {
             return false;
         }
         $this->insertInvitation($user);
@@ -444,7 +449,7 @@ final readonly class AccountUserStore implements UserRepository
 
         sort($roles);
 
-        $allowed = [[], [AccountPolicy::ROLE_ID], [AccountPolicy::MEMBER_ROLE_ID, AccountPolicy::ROLE_ID]];
+        $allowed = [[], [AccountPolicy::MEMBER_ROLE_ID], [AccountPolicy::MEMBER_ROLE_ID, AccountPolicy::ROLE_ID]];
 
         return !in_array($roles, $allowed, true)
             || $user->getAuthorizationAssignmentRevision() !== count($roles)

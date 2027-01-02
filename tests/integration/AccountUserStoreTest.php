@@ -146,19 +146,24 @@ final class AccountUserStoreTest extends TestCase
         $at = new DateTimeImmutable('2026-12-07T10:00:00+00:00');
         $policy = new AccountPolicy($this->db);
         $role = $policy->administrator();
+        $member = $this->member($at);
         $user = User::invite(UserId::generate(), EmailAddress::fromString('first@example.test'), $at);
         $user->assignRole($role->getId(), $at);
         $second = User::invite(UserId::generate(), EmailAddress::fromString('second@example.test'), $at);
         $second->assignRole($role->getId(), $at);
+        $second->assignRole($member->getId(), $at);
 
         self::assertTrue($this->db->transBegin());
-        self::assertFalse($this->users->addWithRoleAssignments($user, [$role->reconcileManaged(
+        $policy->addMember($member);
+        self::assertFalse($this->users->addWithRoleAssignments($user, [$role]));
+        $user->assignRole($member->getId(), $at);
+        self::assertFalse($this->users->addWithRoleAssignments($user, [$member, $role->reconcileManaged(
             $role->getName(),
             [],
             $at
         )]));
-        self::assertTrue($this->users->addWithRoleAssignments($user, [$role]));
-        self::assertFalse($this->users->addWithRoleAssignments($second, [$role]));
+        self::assertTrue($this->users->addWithRoleAssignments($user, [$role, $member]));
+        self::assertFalse($this->users->addWithRoleAssignments($second, [$role, $member]));
         self::assertTrue($this->db->transCommit());
         self::assertTrue($this->users->getById($user->getId())?->hasRole($role->getId()));
         self::assertNull($this->users->getById($second->getId()));
@@ -196,12 +201,7 @@ final class AccountUserStoreTest extends TestCase
         $policy = new AccountPolicy($this->db);
         $roles = new AccountRoles($policy);
         $admin = $policy->administrator();
-        $member = Role::defineManaged(
-            RoleId::fromString(AccountPolicy::MEMBER_ROLE_ID),
-            RoleName::fromString(AccountPolicy::MEMBER_ROLE_NAME),
-            [],
-            $at
-        );
+        $member = $this->member($at);
         $user = User::invite(UserId::generate(), EmailAddress::fromString('first@example.test'), $at);
         $user->assignRole($admin->getId(), $at);
         $user->assignRole($member->getId(), $at);
@@ -481,6 +481,8 @@ final class AccountUserStoreTest extends TestCase
         $role = $policy->administrator();
         $actor = User::invite(UserId::generate(), EmailAddress::fromString('admin@example.test'), $at);
         $actor->assignRole($role->getId(), $at);
+        $member = $this->member($at);
+        $actor->assignRole($member->getId(), $at);
         $activeActor = clone $actor;
         $activeActor->activate($hash, $at);
         $actorSession = $this->session($activeActor, $at);
@@ -488,7 +490,8 @@ final class AccountUserStoreTest extends TestCase
         $activeTarget = clone $target;
         $activeTarget->activate($hash, $at);
         $this->db->transBegin();
-        self::assertTrue($this->users->addWithRoleAssignments($actor, [$role]));
+        $policy->addMember($member);
+        self::assertTrue($this->users->addWithRoleAssignments($actor, [$role, $member]));
         $this->users->add($target);
         self::assertTrue($this->users->replaceAuthenticationAuthorityAndAddRefreshSession(
             $actor,
@@ -527,6 +530,19 @@ final class AccountUserStoreTest extends TestCase
             self::assertSame(UserState::ACTIVE, $unchanged->getState());
             self::assertSame(2, $unchanged->getAuthenticationAuthorityRevision());
         }
+    }
+
+    /**
+     * Defines the managed baseline for a fresh catalog
+     */
+    private function member(DateTimeImmutable $at): Role
+    {
+        return Role::defineManaged(
+            RoleId::fromString(AccountPolicy::MEMBER_ROLE_ID),
+            RoleName::fromString(AccountPolicy::MEMBER_ROLE_NAME),
+            [],
+            $at
+        );
     }
 
     /**
